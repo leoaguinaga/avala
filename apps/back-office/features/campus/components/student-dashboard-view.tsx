@@ -16,6 +16,7 @@ import {
   Compass,
 } from "lucide-react";
 import { StudentProfile, EnrolledCourse } from "@/features/learning/types";
+import { siteHref } from "@/lib/site-url";
 
 interface StudentDashboardViewProps {
   initialProfile?: StudentProfile;
@@ -180,7 +181,7 @@ export function StudentDashboardView({
           </p>
           <div>
             <Link
-              href="/cursos"
+              href={siteHref("/cursos")}
               className="inline-flex items-center gap-2 rounded-xl bg-[#FD761A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#e05d04]"
             >
               <span>Explorar catálogo de cursos</span>
@@ -297,7 +298,7 @@ export function StudentDashboardView({
             </div>
 
             <Link
-              href="/cursos"
+              href={siteHref("/cursos")}
               className="ml-4 flex shrink-0 items-center gap-1 text-xs font-bold text-[#FD761A] hover:underline"
             >
               <span>Explorar catálogo</span>

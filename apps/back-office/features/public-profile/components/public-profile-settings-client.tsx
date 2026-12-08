@@ -16,6 +16,7 @@ import { GroupCard, GroupHeader, GroupList, GroupRow } from "@/components/avala/
 import { Switch } from "@/components/ui/switch";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { siteHref } from "@/lib/site-url";
 
 interface PublicProfileSettingsClientProps {
   initialSettings: PublicProfileSettingsDto;
@@ -486,7 +487,7 @@ export function PublicProfileSettingsClient({ initialSettings }: PublicProfileSe
         </Button>
 
         <Link
-          href={`/p/${encodeURIComponent(settings.slug)}`}
+          href={siteHref(`/p/${encodeURIComponent(settings.slug)}`)}
           target="_blank"
           rel="noopener noreferrer"
           className={buttonVariants({

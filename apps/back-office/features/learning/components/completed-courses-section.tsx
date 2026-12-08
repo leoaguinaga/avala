@@ -3,20 +3,20 @@
 import Link from "next/link";
 import { CheckCircle2, Award, Share2, Medal } from "lucide-react";
 import { EnrolledCourse } from "@/features/learning/types";
+import { siteHref } from "@/lib/site-url";
 
 interface CompletedCoursesSectionProps {
   courses: EnrolledCourse[];
 }
 
 export function CompletedCoursesSection({ courses }: CompletedCoursesSectionProps) {
-  const handleShare = (courseTitle: string, certCode?: string) => {
-    const text = `¡Certificación aprobada con éxito en ${courseTitle}! Código de auditoría: ${certCode || "Certifox"}`;
+  const handleShare = (courseTitle: string, certCode: string) => {
+    const url = new URL(siteHref(`/v/${certCode}`), window.location.origin).href;
+    const text = `¡Certificación aprobada con éxito en ${courseTitle}! Código de verificación: ${certCode}`;
     if (navigator.share) {
-      navigator
-        .share({ title: courseTitle, text, url: window.location.origin + `/verificar/${certCode}` })
-        .catch(() => {});
+      navigator.share({ title: courseTitle, text, url }).catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.origin + `/verificar/${certCode}`);
+      navigator.clipboard.writeText(url);
       alert(
         "Enlace oficial de certificación copiado al portapapeles para compartir en LinkedIn o redes profesionales.",
       );
@@ -69,24 +69,26 @@ export function CompletedCoursesSection({ courses }: CompletedCoursesSectionProp
               </div>
             </div>
 
-            <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center md:w-auto">
-              <Link
-                href={`/verificar/${course.certificateCode || "CFX-2025-9831"}`}
-                className="shadow-xs inline-flex items-center justify-center gap-2 rounded-xl bg-[#151B2A] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-stone-800 sm:text-sm"
-              >
-                <Award className="h-4 w-4 text-[#FD761A]" />
-                <span>Ver certificado obtenido</span>
-              </Link>
+            {course.certificateCode && (
+              <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:items-center md:w-auto">
+                <Link
+                  href={siteHref(`/v/${course.certificateCode}`)}
+                  className="shadow-xs inline-flex items-center justify-center gap-2 rounded-xl bg-[#151B2A] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-stone-800 sm:text-sm"
+                >
+                  <Award className="h-4 w-4 text-[#FD761A]" />
+                  <span>Ver certificado obtenido</span>
+                </Link>
 
-              <button
-                type="button"
-                onClick={() => handleShare(course.title, course.certificateCode)}
-                title="Compartir en LinkedIn"
-                className="inline-flex items-center justify-center rounded-xl bg-stone-100 p-2.5 text-xs font-bold text-[#0D1C2F] transition-colors hover:bg-stone-200"
-              >
-                <Share2 className="h-4 w-4" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleShare(course.title, course.certificateCode!)}
+                  title="Compartir en LinkedIn"
+                  className="inline-flex items-center justify-center rounded-xl bg-stone-100 p-2.5 text-xs font-bold text-[#0D1C2F] transition-colors hover:bg-stone-200"
+                >
+                  <Share2 className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </article>
         ))}
       </div>

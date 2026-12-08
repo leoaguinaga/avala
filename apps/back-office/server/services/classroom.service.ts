@@ -29,6 +29,7 @@ export async function getClassroomData(
   const course = await prisma.course.findUnique({
     where: { slug: courseSlug },
     include: {
+      organization: { select: { slug: true } },
       instructor: {
         select: {
           id: true,
@@ -80,6 +81,7 @@ export async function getClassroomData(
       course: {
         id: course.id,
         slug: course.slug,
+        orgSlug: course.organization?.slug ?? null,
         title: course.title,
         summary: course.summary,
         category: course.category,
@@ -123,6 +125,7 @@ export async function getClassroomData(
       course: {
         id: course.id,
         slug: course.slug,
+        orgSlug: course.organization?.slug ?? null,
         title: course.title,
         summary: course.summary,
         category: course.category,
@@ -147,6 +150,7 @@ export async function getClassroomData(
       course: {
         id: course.id,
         slug: course.slug,
+        orgSlug: course.organization?.slug ?? null,
         title: course.title,
         summary: course.summary,
         category: course.category,
@@ -218,6 +222,7 @@ export async function getClassroomData(
     course: {
       id: course.id,
       slug: course.slug,
+      orgSlug: course.organization?.slug ?? null,
       title: course.title,
       summary: course.summary,
       category: course.category,

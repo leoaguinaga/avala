@@ -7,8 +7,9 @@ import tailwindcss from "@tailwindcss/vite";
 // Sitio público de Avala. Estático por defecto; las páginas con datos vivos declaran
 // `export const prerender = false` y se sirven como funciones de Vercel (plan 003).
 export default defineConfig({
-  // Dominio definitivo pendiente (plan 003 · decisión abierta 3).
-  site: "https://avala.pe",
+  // Dominio canónico (sitemap, canonical, OG). SITE_URL en Vercel cuando se fije el dominio
+  // definitivo (plan 003 · decisión abierta 3); mientras tanto, avala.pe.
+  site: process.env.SITE_URL || "https://avala.pe",
   output: "static",
   adapter: vercel(),
   integrations: [react()],

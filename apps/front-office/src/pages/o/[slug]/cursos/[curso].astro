@@ -8,7 +8,7 @@ import { coursePageResponse } from "@avala/contracts";
 import PublicLayout from "../../../../layouts/PublicLayout.astro";
 import Certificate from "../../../../components/certificate/Certificate.astro";
 import CourseEnroll, { type GroupLabels } from "../../../../components/course/CourseEnroll.tsx";
-import { getOrNull } from "../../../../lib/api";
+import { getOrNull, clientIp } from "../../../../lib/api";
 import { shortOrgName } from "../../../../lib/catalog";
 import { COURSE_ICONS, iconStroke, type CourseIconName } from "../../../../lib/course-icons";
 import { dayMonth, shortRange, weekdayDayMonth } from "../../../../lib/dates";
@@ -22,7 +22,7 @@ const ok = /^[a-z0-9-]{1,120}$/;
 const data =
   ok.test(slug) && ok.test(curso)
     ? await getOrNull(`/orgs/${slug}/courses/${curso}`, coursePageResponse, {
-        clientIp: Astro.clientAddress,
+        clientIp: clientIp(Astro),
       })
     : null;
 if (!data) return Astro.rewrite("/404");

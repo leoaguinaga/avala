@@ -8,7 +8,7 @@ import type { ProfilePageResponse } from "@avala/contracts";
 import { profilePageResponse } from "@avala/contracts";
 import PublicLayout from "../../layouts/PublicLayout.astro";
 import MiniCert from "../../components/profile/MiniCert.astro";
-import { getOrNull } from "../../lib/api";
+import { getOrNull, clientIp } from "../../lib/api";
 import { apiAssetHref } from "../../lib/links";
 import { badge, button, wrap } from "../../lib/ui";
 
@@ -18,7 +18,7 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 const { usuario = "" } = Astro.params;
 const slug = decodeURIComponent(usuario).trim().toLowerCase();
 const data = /^[a-z0-9._-]{1,60}$/.test(slug)
-  ? await getOrNull(`/profiles/${slug}`, profilePageResponse, { clientIp: Astro.clientAddress })
+  ? await getOrNull(`/profiles/${slug}`, profilePageResponse, { clientIp: clientIp(Astro) })
   : null;
 if (!data) Astro.response.status = 404;
 

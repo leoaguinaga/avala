@@ -18,6 +18,7 @@ import { StudentCertificateItem, EligibleEnrollmentItem } from "../types";
 import { issueCertificateAction, revokeCertificateAction } from "../actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { siteHref } from "@/lib/site-url";
 
 interface CertificatesManagementViewProps {
   role: "STUDENT" | "INSTRUCTOR";
@@ -215,7 +216,7 @@ export function CertificatesManagementView({
                   {/* Actions (AC-16: Ver y Descargar PDF) */}
                   <div className="flex flex-col gap-2.5 lg:col-span-4">
                     <a
-                      href={`/api/certificados/${cert.code}/pdf`}
+                      href={`/api/v1/public/certificates/${cert.code}/pdf`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="shadow-2xs inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#FD761A] px-4 text-xs font-bold text-white transition-colors hover:bg-[#e05d04] sm:text-sm"
@@ -225,7 +226,7 @@ export function CertificatesManagementView({
                     </a>
 
                     <Link
-                      href={`/verificar/${cert.code}`}
+                      href={siteHref(`/v/${cert.code}`)}
                       className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-stone-200 px-4 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
                     >
                       <ShieldCheck className="h-4 w-4 text-[#FD761A]" />
@@ -381,7 +382,7 @@ export function CertificatesManagementView({
                           ) : (
                             <div className="flex items-center justify-end gap-2">
                               <a
-                                href={`/api/certificados/${item.certificateCode}/pdf`}
+                                href={`/api/v1/public/certificates/${item.certificateCode}/pdf`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100 dark:text-stone-300"

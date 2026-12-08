@@ -13,6 +13,7 @@ import { OrgMark } from "@/components/avala/org-mark";
 import { GroupCard, GroupHeader, GroupList, GroupRow } from "@/components/avala/group-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { siteHref } from "@/lib/site-url";
 
 interface AcceptInvitationClientProps {
   invitation: InvitationLookupState;
@@ -284,11 +285,19 @@ export function AcceptInvitationClient({ invitation }: AcceptInvitationClientPro
           />
           <span>
             Acepto los{" "}
-            <Link href="/terminos" target="_blank" className="text-link hover:underline">
+            <Link
+              href={siteHref("/terminos")}
+              target="_blank"
+              className="text-link hover:underline"
+            >
               términos
             </Link>{" "}
             y la{" "}
-            <Link href="/privacidad" target="_blank" className="text-link hover:underline">
+            <Link
+              href={siteHref("/privacidad")}
+              target="_blank"
+              className="text-link hover:underline"
+            >
               política de privacidad
             </Link>
           </span>

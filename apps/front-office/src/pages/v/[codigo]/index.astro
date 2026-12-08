@@ -11,7 +11,7 @@ import CopyButton from "../../../components/verify/CopyButton.astro";
 import ShareButton from "../../../components/verify/ShareButton.astro";
 import Seal from "../../../components/verify/Seal.astro";
 import Icon, { type IconName } from "../../../components/site/Icon.astro";
-import { callApi } from "../../../lib/api";
+import { callApi, clientIp } from "../../../lib/api";
 import { apiAssetHref } from "../../../lib/links";
 import { badge, button, wrap } from "../../../lib/ui";
 
@@ -19,7 +19,7 @@ export const prerender = false;
 
 const raw = decodeURIComponent(Astro.params.codigo ?? "").trim();
 const r = await callApi(`/certificates/${encodeURIComponent(raw)}`, verificationResponse, {
-  clientIp: Astro.clientAddress,
+  clientIp: clientIp(Astro),
 });
 Astro.response.headers.set("Cache-Control", "private, no-store");
 
@@ -143,7 +143,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
           <Icon name="back" />
           Volver
         </a>
-        <header class={head} role="status">
+        <div class={head} role="status">
           <Seal tone="warn" icon="clock" />
           <div>
             <h1 id="h" class={h1}>
@@ -154,7 +154,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
               unos segundos e intenta de nuevo.
             </p>
           </div>
-        </header>
+        </div>
       </section>
     )
   }
@@ -169,7 +169,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
           <Icon name="back" />
           Volver
         </a>
-        <header class={head} role="status">
+        <div class={head} role="status">
           <Seal tone="none" icon="search" />
           <div>
             <h1 id="h" class={h1}>
@@ -184,7 +184,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
               estas tres cosas:
             </p>
           </div>
-        </header>
+        </div>
         <ul class="mb-0 mt-10 grid list-none gap-3 p-0">
           {[
             [
@@ -236,7 +236,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
           <Icon name="back" />
           Verificar otro código
         </a>
-        <header class={head} role="status">
+        <div class={head} role="status">
           <Seal tone={SEAL[view].tone} icon={SEAL[view].icon} />
           <div>
             <h1 id="h" class={h1}>
@@ -267,7 +267,7 @@ const slot = "animate-rise [animation-delay:var(--d)]";
               )}
             </p>
           </div>
-        </header>
+        </div>
 
         <div class="mt-[clamp(40px,5vw,64px)] grid grid-cols-1 items-start gap-[clamp(32px,5vw,64px)] min-[901px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div class="perspective-[1600px] min-[901px]:sticky min-[901px]:top-24">
@@ -407,8 +407,10 @@ const slot = "animate-rise [animation-delay:var(--d)]";
               <dl class={grp}>
                 <div class={row}>
                   <dt>Código</dt>
-                  <dd class="col-start-2 font-mono">{cert.code}</dd>
-                  <CopyButton value={cert.code} />
+                  <dd class="col-[2/4] flex items-center justify-between gap-4">
+                    <span class="min-w-0 font-mono">{cert.code}</span>
+                    <CopyButton value={cert.code} />
+                  </dd>
                 </div>
               </dl>
             </div>

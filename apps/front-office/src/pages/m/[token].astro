@@ -9,7 +9,7 @@ import { enrollmentCheckoutResponse } from "@avala/contracts";
 import PublicLayout from "../../layouts/PublicLayout.astro";
 import Seal from "../../components/verify/Seal.astro";
 import ReceiptForm from "../../components/course/ReceiptForm.tsx";
-import { getOrNull } from "../../lib/api";
+import { getOrNull, clientIp } from "../../lib/api";
 import { formatPrice, shortOrgName } from "../../lib/catalog";
 import { holdLabel } from "../../lib/dates";
 import { badge, button, wrap } from "../../lib/ui";
@@ -20,7 +20,7 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
 const { token = "" } = Astro.params;
 const data = /^[A-Za-z0-9_-]{8,128}$/.test(token)
   ? await getOrNull(`/enrollments/${token}`, enrollmentCheckoutResponse, {
-      clientIp: Astro.clientAddress,
+      clientIp: clientIp(Astro),
     })
   : null;
 if (!data) Astro.response.status = 404;

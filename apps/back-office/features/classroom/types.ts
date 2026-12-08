@@ -43,6 +43,8 @@ export interface ClassroomData {
   course: {
     id: string;
     slug: string;
+    /** Organización dueña: arma el enlace a la ficha pública /o/{org}/cursos/{curso}. */
+    orgSlug: string | null;
     title: string;
     summary: string | null;
     category: string;

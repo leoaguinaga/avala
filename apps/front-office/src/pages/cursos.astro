@@ -6,14 +6,14 @@
 import { listCoursesResponse } from "@avala/contracts";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import GlobalCatalog from "../components/catalog/GlobalCatalog.tsx";
-import { getOrNull } from "../lib/api";
+import { getOrNull, clientIp } from "../lib/api";
 import { qrSvg } from "../lib/example-certificate";
 import { wrap } from "../lib/ui";
 
 export const prerender = false;
 
 const [data, qr] = await Promise.all([
-  getOrNull("/courses", listCoursesResponse, { clientIp: Astro.clientAddress }),
+  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
   qrSvg(`${Astro.url.origin}/v`),
 ]);
 const courses = data?.courses ?? [];

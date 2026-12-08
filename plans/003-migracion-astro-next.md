@@ -210,6 +210,12 @@ Orden (de menor a mayor interactividad, para fijar los patrones pronto):
 Por cada página: traducir su `_styles/*.css` a Tailwind, comparar con el prototipo de `docs/propuestas/` y con la versión Next lado a lado, borrar el CSS.
 
 ### Fase 5 · Corte
+> HECHA (8 dic 2026). Back-Office: los enlaces del aula a páginas públicas (`/cursos`, ficha del curso, `/v/…`, `/p/…`, legales) usan `siteHref()` (antes eran relativos y caían en `app.*`); la ficha del curso se arma como `/o/{org}/cursos/{curso}` (`ClassroomData.course.orgSlug`); se quitó el código de relleno `CFX-2025-9831`; se retiraron `app/api/certificados/*` (el aula descarga desde `/api/v1/public/certificates/:code/pdf`), `app/api/matriculas/*` y `requestEnrollmentAction` (sin uso); `app/robots.ts` bloquea todo en `app.*`. Front-Office: `site` sale de `SITE_URL` (por defecto `https://avala.pe`); `clientIp(Astro)` evita el 500 cuando falta `x-forwarded-for` (el adaptador de Vercel lanza en `clientAddress`); roles ARIA válidos (`tabpanel`/`status` en `div`) y la fila «Código» de `/v` con el botón dentro del `dd`. `legacy/` archivado (borrado del árbol; sigue en el tag `pre-migracion`).
+>
+> Lighthouse móvil sobre el build de Vercel servido en local (sin compresión): `/` 89 · 97 · 100 · 100 con 4 KB de JS inicial (el catálogo es `client:visible`); `/cursos` 81 · 96 · 100 · 100 con 77 KB gz (React + catálogo, `client:load`); `/v/[codigo]` 96 · 96 · 100 · 63 (el 63 es el `noindex` intencional); `/o/[slug]` 97 · 100 · 100 · 100. El único aviso de accesibilidad es el contraste del cuadrado de marca (inicial blanca sobre el color de la organización): es un logotipo, exento en WCAG 1.4.3.
+>
+> Pendiente: dominio definitivo (`SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, cookie y CORS); restos de «Certifox» en el aula (se rehace en la Fase 6); `requestEnrollment` del servicio solo lo usan los tests.
+
 - Redirecciones, `sitemap`, `robots` y `noindex` ya están (Fase 4); revisar que el dominio definitivo (`site`) quede bien en ambos.
 - Lighthouse en `/`, `/cursos` y `/v/[codigo]` (objetivo: JS inicial de `/` < 50 KB).
 - Retirar del Back-Office todo lo público que quedó (`(avala-public)`, `(public)`, `features/landing`, `catalog`, `organizations`, `for-orgs`, `verification`, `course-page`, `components/avala/site`).

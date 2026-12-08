@@ -11,6 +11,7 @@ import {
 } from "@/features/courses-management/components/instructor-courses-view";
 import { prisma } from "@/server/db";
 import Link from "next/link";
+import { siteHref } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -54,7 +55,7 @@ export default async function CampusCursosPage() {
               </p>
             </div>
             <Link
-              href="/cursos"
+              href={siteHref("/cursos")}
               className="inline-flex items-center gap-2 rounded-xl bg-[#FD761A] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#e05d04]"
             >
               <span>Explorar catálogo de certificaciones</span>

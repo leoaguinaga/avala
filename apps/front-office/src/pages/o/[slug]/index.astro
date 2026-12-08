@@ -9,7 +9,7 @@ import PublicLayout from "../../../layouts/PublicLayout.astro";
 import Certificate from "../../../components/certificate/Certificate.astro";
 import CodeField from "../../../components/verify/CodeField.astro";
 import OrgCatalog from "../../../components/catalog/OrgCatalog.tsx";
-import { getOrNull } from "../../../lib/api";
+import { getOrNull, clientIp } from "../../../lib/api";
 import { shortOrgName } from "../../../lib/catalog";
 import { qrSvg } from "../../../lib/example-certificate";
 import { button, wrap } from "../../../lib/ui";
@@ -18,7 +18,7 @@ export const prerender = false;
 
 const slug = Astro.params.slug ?? "";
 const data = /^[a-z0-9-]{1,120}$/.test(slug)
-  ? await getOrNull(`/orgs/${slug}`, organizationPageResponse, { clientIp: Astro.clientAddress })
+  ? await getOrNull(`/orgs/${slug}`, organizationPageResponse, { clientIp: clientIp(Astro) })
   : null;
 if (!data) return Astro.rewrite("/404");
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");

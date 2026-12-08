@@ -15,11 +15,23 @@ import {
 } from "@avala/contracts";
 import type { z } from "zod";
 
+/**
+ * IP del visitante sin romper la página: el adaptador de Vercel lanza un error si la petición no trae
+ * `x-forwarded-for` (health checks, pruebas locales). Sin IP, el Back-Office cuenta por servidor.
+ */
+export function clientIp(ctx: { readonly clientAddress: string }): string | undefined {
+  try {
+    return ctx.clientAddress;
+  } catch {
+    return undefined;
+  }
+}
+
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; status: number; code: ApiErrorCode; message: string };
 
 interface CallOptions {
-  /** IP del visitante (Astro.clientAddress o context.clientAddress). */
+  /** IP del visitante: `clientIp(Astro)` o `clientIp(ctx)`. */
   clientIp?: string;
   method?: "GET" | "POST";
   body?: unknown;

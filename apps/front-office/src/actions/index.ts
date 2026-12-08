@@ -18,7 +18,7 @@ import {
   submitReceiptResponse,
   type ApiErrorCode,
 } from "@avala/contracts";
-import { callApi, type ApiResult } from "../lib/api";
+import { callApi, type ApiResult, clientIp } from "../lib/api";
 
 type ActionCode = ConstructorParameters<typeof ActionError>[0]["code"];
 const CODE: Partial<Record<ApiErrorCode, ActionCode>> = {
@@ -44,7 +44,7 @@ export const server = {
       const r = await callApi("/identity/dni", dniLookupResponse, {
         method: "POST",
         body: input,
-        clientIp: ctx.clientAddress,
+        clientIp: clientIp(ctx),
       });
       // Si RENIEC o el límite fallan, el formulario pasa a nombre manual: no es un error.
       if (!r.ok)
@@ -61,7 +61,7 @@ export const server = {
         await callApi("/enrollments", createEnrollmentResponse, {
           method: "POST",
           body: input,
-          clientIp: ctx.clientAddress,
+          clientIp: clientIp(ctx),
         }),
       ),
   }),
@@ -74,7 +74,7 @@ export const server = {
         await callApi(
           `/enrollments/${encodeURIComponent(token)}/receipt-upload`,
           receiptUploadResponse,
-          { method: "POST", body, clientIp: ctx.clientAddress },
+          { method: "POST", body, clientIp: clientIp(ctx) },
         ),
       ),
   }),
@@ -87,7 +87,7 @@ export const server = {
         await callApi(`/enrollments/${encodeURIComponent(token)}/receipt`, submitReceiptResponse, {
           method: "POST",
           body,
-          clientIp: ctx.clientAddress,
+          clientIp: clientIp(ctx),
         }),
       ),
   }),
@@ -99,7 +99,7 @@ export const server = {
         await callApi("/demo-requests", demoRequestResponse, {
           method: "POST",
           body,
-          clientIp: ctx.clientAddress,
+          clientIp: clientIp(ctx),
         }),
       ),
   }),

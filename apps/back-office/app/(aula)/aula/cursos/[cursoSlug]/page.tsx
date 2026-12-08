@@ -4,6 +4,7 @@ import { getSession } from "@/server/auth";
 import { getClassroomData } from "@/server/services/classroom.service";
 import { ClassroomView } from "@/features/classroom/components/classroom-view";
 import { Clock, ArrowLeft, MessageCircle, BookOpen } from "lucide-react";
+import { siteHref } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +108,11 @@ export default async function CampusClassroomPage({ params }: PageProps) {
           </p>
           <div className="pt-2">
             <Link
-              href={`/cursos/${cursoSlug}`}
+              href={siteHref(
+                classroomData.course.orgSlug
+                  ? `/o/${classroomData.course.orgSlug}/cursos/${cursoSlug}`
+                  : "/cursos",
+              )}
               className="inline-flex items-center gap-2 rounded-xl bg-[#FD761A] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#e05d04]"
             >
               <span>Ver ficha del curso y matricularme</span>

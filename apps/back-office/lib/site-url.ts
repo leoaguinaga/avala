@@ -1,7 +1,6 @@
 /**
- * URL del sitio público (catálogo, verificar, para organizaciones).
- * Hoy es esta misma app: cadena vacía = rutas relativas. Cuando lo público pase a otro
- * proyecto (Astro), basta con definir NEXT_PUBLIC_SITE_URL, por ejemplo https://avala.pe.
+ * URL del sitio público (Front-Office en Astro): catálogo, verificación, perfiles, legales.
+ * Sin NEXT_PUBLIC_SITE_URL los enlaces quedan relativos y apuntan a esta app, donde no existen.
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 

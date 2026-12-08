@@ -8,7 +8,7 @@ import { listCoursesResponse } from "@avala/contracts";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import Certificate from "../components/certificate/Certificate.astro";
 import LandingCatalog from "../components/landing/LandingCatalog.tsx";
-import { getOrNull } from "../lib/api";
+import { getOrNull, clientIp } from "../lib/api";
 import { byStart } from "../lib/catalog";
 import { exampleCertificate } from "../lib/example-certificate";
 import { button, wrap } from "../lib/ui";
@@ -18,7 +18,7 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
 
 const [cert, data] = await Promise.all([
   exampleCertificate(Astro.url),
-  getOrNull("/courses", listCoursesResponse, { clientIp: Astro.clientAddress }),
+  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
 ]);
 const courses = data?.courses ?? [];
 const featured = [...courses].sort(byStart).slice(0, 8);
@@ -65,7 +65,13 @@ const row = `flex items-center gap-3 border-t border-line-2 px-[18px] py-[13px] 
 const grow = "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap";
 const meta = "text-[13px] text-muted";
 
-const ORIGIN = { emisor: "0% 0%", curso: "0% 55%", nota: "0% 72%", codigo: "100% 100%" } as const;
+/* Móvil: encuadre de cada recorte sobre la zona que explica el paso. */
+const CROP = {
+  emisor: { ratio: "16 / 7", t: "scale(2.4) translate(-1%, 0)" },
+  curso: { ratio: "16 / 10", t: "scale(1.8) translate(-1%, -26.9%)" },
+  nota: { ratio: "2 / 1", t: "scale(2.4) translate(-1%, -50.5%)" },
+  codigo: { ratio: "16 / 10", t: "scale(2.1) translate(-52.4%, -56.6%)" },
+} as const;
 
 const flow = [
   {
@@ -551,7 +557,7 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
           roleTabs.map((t, i) => {
             const c = roleCopy[t.id as keyof typeof roleCopy];
             return (
-              <article
+              <div
                 id={`p-${t.id}`}
                 role="tabpanel"
                 aria-labelledby={`t-${t.id}`}
@@ -881,7 +887,7 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                     </div>
                   </div>
                 )}
-              </article>
+              </div>
             );
           })
         }
@@ -971,14 +977,13 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                 <div
                   data-crop={s.part}
                   aria-hidden="true"
-                  style={{ "--o": ORIGIN[s.part] }}
-                  class="outline-line-2 mt-6 hidden aspect-[16/10] overflow-hidden rounded-2xl outline-1 max-[900px]:block"
+                  style={{ "--t": CROP[s.part].t, aspectRatio: CROP[s.part].ratio }}
+                  class="outline-line-2 bg-paper mt-6 hidden overflow-hidden rounded-2xl outline-1 max-[900px]:block"
                 >
                   <Certificate
                     cert={cert}
-                    focus="off"
                     decorative
-                    class:list={["origin-(--o) w-full scale-[1.7]", focus]}
+                    class:list={["w-full origin-top-left [transform:var(--t)]", focus]}
                     paperClass="rounded-none! outline-0!"
                   />
                 </div>
@@ -992,9 +997,9 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                 >
                   {s.part === "emisor" && (
                     <>
-                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                      <div class="border-line-2 flex items-center justify-between gap-3 border-b px-[18px] py-3.5 font-medium">
                         Matrículas · Trabajo seguro en altura
-                        <small class="text-muted text-[13px] font-normal">Grupo oct 2026</small>
+                        <small class="flex-none text-muted text-[13px] font-normal">Grupo oct 2026</small>
                       </div>
                       {(
                         [
@@ -1004,8 +1009,10 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                         ] as const
                       ).map(([n, amt, tn, lbl], r) => (
                         <div data-r={r} class={row}>
-                          <span class={grow}>{n}</span>
-                          <span class:list={[meta, "font-mono tabular-nums"]}>{amt}</span>
+                          <div class="flex min-w-0 flex-1 flex-col min-[481px]:flex-row min-[481px]:items-center min-[481px]:gap-3">
+                            <span class={grow}>{n}</span>
+                            <span class:list={[meta, "font-mono tabular-nums"]}>{amt}</span>
+                          </div>
                           <span class:list={[bdg, bdgMd, tone[tn]]}>{lbl}</span>
                         </div>
                       ))}
@@ -1013,9 +1020,9 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                   )}
                   {s.part === "curso" && (
                     <>
-                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                      <div class="border-line-2 flex items-center justify-between gap-3 border-b px-[18px] py-3.5 font-medium">
                         Semana 3 · Sistemas de detención de caídas
-                        <small class="text-muted text-[13px] font-normal tabular-nums">
+                        <small class="flex-none text-muted text-[13px] font-normal tabular-nums">
                           20 – 26 oct
                         </small>
                       </div>
@@ -1071,9 +1078,9 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
                   )}
                   {s.part === "nota" && (
                     <>
-                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                      <div class="border-line-2 flex items-center justify-between gap-3 border-b px-[18px] py-3.5 font-medium">
                         Rosa Quispe Huamán
-                        <small class="text-muted text-[13px] font-normal">Nota mínima 14</small>
+                        <small class="flex-none text-muted text-[13px] font-normal">Nota mínima 14</small>
                       </div>
                       <div data-r="0" class={row}>
                         <span class={grow}>Quiz · Semana 1 a 4</span>
@@ -1262,14 +1269,14 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
     (es) =>
       es.forEach((e) => {
         if (!e.isIntersecting) return;
-        const paper = e.target as HTMLElement;
-        const part = paper.closest<HTMLElement>("[data-crop]")?.dataset.crop;
-        if (part) paper.dataset.focus = part;
-        co.unobserve(paper);
+        const crop = e.target as HTMLElement;
+        const paper = crop.querySelector<HTMLElement>("[data-slot=paper]");
+        if (paper) paper.dataset.focus = crop.dataset.crop;
+        co.unobserve(crop);
       }),
     { threshold: 0.6 },
   );
-  $$("[data-crop] [data-slot=paper]").forEach((p) => co.observe(p));
+  $$("[data-crop]").forEach((c) => co.observe(c));
 
   /* Casos: control segmentado y demostraciones */
   const seg = $("#seg");
