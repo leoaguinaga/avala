@@ -13,8 +13,11 @@ export function Certificate({
   className,
   style,
   overlay,
+  dataTarget,
 }: {
   overlay?: React.ReactNode;
+  /** Parte que se enciende cuando el recorte entra en pantalla (landing, móvil). */
+  dataTarget?: CertificatePart;
   cert: CertificateView;
   focus?: CertificatePart | "off";
   decorative?: boolean;
@@ -30,6 +33,7 @@ export function Certificate({
       <article
         className="cert"
         data-focus={focus}
+        data-target={dataTarget}
         aria-hidden={decorative || undefined}
         aria-label={decorative ? undefined : `Certificado ${cert.code} emitido por ${cert.org.name}`}
       >
