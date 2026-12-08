@@ -1,0 +1,43 @@
+---
+import Icon from "../site/Icon.astro";
+import { button } from "../../lib/ui";
+
+/** Comparte con la hoja nativa del sistema; si no existe, copia el enlace. */
+interface Props {
+  url: string;
+  title: string;
+  label: string;
+}
+const { url, title, label } = Astro.props;
+---
+
+<button
+  type="button"
+  class={button({ variant: "ghost", size: "sm" })}
+  data-share={url}
+  data-title={title}
+>
+  <Icon name="share" />
+  <span>{label}</span>
+</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("button[data-share]").forEach((btn) => {
+    const text = btn.querySelector("span")!;
+    const original = text.textContent;
+    btn.addEventListener("click", async () => {
+      const url = btn.dataset.share ?? location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: btn.dataset.title, url });
+        } catch {
+          /* cancelado */
+        }
+        return;
+      }
+      navigator.clipboard?.writeText(url).catch(() => {});
+      text.textContent = "Enlace copiado";
+      setTimeout(() => (text.textContent = original), 1600);
+    });
+  });
+</script>

@@ -1,0 +1,105 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+
+const sections = [
+  { id: "marco", title: "Marco legal" },
+  { id: "datos", title: "Qué datos tratamos" },
+  { id: "verificacion", title: "Verificación pública" },
+  { id: "instituciones", title: "Instituciones y Avala" },
+  { id: "conservacion", title: "Conservación y seguridad" },
+  { id: "derechos", title: "Tus derechos" },
+];
+---
+
+<LegalLayout
+  title="Política de privacidad"
+  description="Cómo trata Avala los datos personales de alumnos, docentes e instituciones, según la Ley N.° 29733 del Perú."
+  eyebrow="Ley N.° 29733 · Perú"
+  updated="22 de octubre de 2026"
+  sections={sections}
+>
+  <section>
+    <h2 id="marco">Marco legal</h2>
+    <p>
+      Avala trata los datos personales de alumnos, docentes y representantes de instituciones
+      conforme a la{" "}
+      <b>Ley N.° 29733, Ley de Protección de Datos Personales</b>, y su reglamento (Decreto Supremo
+      N.° 016-2024-JUS). Usamos los datos solo para lo que se describe aquí y aplicamos medidas
+      técnicas y organizativas para evitar que se pierdan, alteren o consulten sin autorización.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="datos">Qué datos tratamos</h2>
+    <p>Solo los necesarios para matricularte, llevar el curso y emitir tu certificado:</p>
+    <ul>
+      <li>
+        <b>Identidad:</b> nombres, tipo y número de documento (DNI, carné de extranjería o pasaporte).
+      </li>
+      <li>
+        <b>Contacto y acceso:</b> correo electrónico y contraseña, que guardamos cifrada y nunca vemos.
+      </li>
+      <li>
+        <b>Avance académico:</b> asistencia, entregas, calificaciones y los certificados que la institución
+        te emite.
+      </li>
+      <li>
+        <b>Comprobantes de pago:</b> si un curso es de pago y subes tu comprobante, solo lo ve la institución
+        para confirmar tu matrícula. Avala no procesa pagos ni guarda datos de tarjetas.
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="verificacion">Verificación pública</h2>
+    <p>
+      Cada certificado tiene un código único que cualquiera puede consultar en <a href="/v"
+        >avala.pe/v</a
+      > o escaneando su QR. La consulta muestra solo lo necesario para comprobar que es auténtico: tu
+      nombre, el curso, la institución, las fechas y tu documento <b>enmascarado</b> (por ejemplo, DNI
+      •••• 5821).
+    </p>
+    <p>
+      Nunca mostramos tu correo, teléfono, dirección ni datos de pago. Tu perfil público con todos
+      tus certificados solo existe si tú lo activas, y puedes desactivarlo cuando quieras.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="instituciones">Instituciones y Avala</h2>
+    <p>
+      La institución que dicta el curso es responsable de los datos de sus alumnos y decide qué
+      cursos ofrece y a quién certifica. Avala actúa como encargado del tratamiento: guarda la
+      información, la protege y la muestra según las reglas de esta política. No vendemos ni cedemos
+      datos a terceros para publicidad.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="conservacion">Conservación y seguridad</h2>
+    <p>
+      Conservamos los certificados mientras la institución los mantenga emitidos, porque su valor
+      está en que se puedan verificar años después. Si un certificado se revoca, la verificación lo
+      indica de inmediato. El resto de datos se conserva mientras tengas cuenta o lo exija la ley.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="derechos">Tus derechos</h2>
+    <p>
+      Puedes ejercer en cualquier momento tus derechos de acceso, rectificación, cancelación y
+      oposición:
+    </p>
+    <ul>
+      <li><b>Acceso:</b> saber qué datos tuyos tratamos.</li>
+      <li><b>Rectificación:</b> corregir datos inexactos o incompletos.</li>
+      <li><b>Cancelación:</b> pedir que se eliminen los que ya no sean necesarios.</li>
+      <li><b>Oposición:</b> oponerte a un tratamiento por motivos legítimos.</li>
+    </ul>
+    <p>
+      Escríbenos a <a href="mailto:privacidad@avala.pe">privacidad@avala.pe</a> con tu nombre completo,
+      tu documento y el derecho que quieres ejercer. Respondemos en los plazos que fija la ley. Si no
+      quedas conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales.
+    </p>
+  </section>
+</LegalLayout>

@@ -1,0 +1,44 @@
+---
+/** Botón «Copiar» con cambio a «Copiado» (sin dependencias). */
+interface Props {
+  value: string;
+  srLabel?: string;
+}
+const { value, srLabel = "Código copiado" } = Astro.props;
+---
+
+<button
+  type="button"
+  data-copy={value}
+  data-sr={srLabel}
+  class="group/copy border-line text-ink ease-smooth hover:border-ink inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border bg-white px-3 text-[13px] font-medium transition-[border-color] duration-200"
+>
+  <span class="grid">
+    <i
+      class="group-data-done/copy:-translate-y-1 group-data-done/copy:opacity-0 not-italic transition-[opacity,transform] duration-200 ease-out [grid-area:1/1]"
+      >Copiar</i
+    >
+    <i
+      class="text-ok group-data-done/copy:translate-y-0 group-data-done/copy:opacity-100 translate-y-1 not-italic opacity-0 transition-[opacity,transform] duration-200 ease-out [grid-area:1/1]"
+      >Copiado</i
+    >
+  </span>
+  <span class="sr-only" aria-live="polite"></span>
+</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("button[data-copy]").forEach((btn) => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const sr = btn.querySelector<HTMLElement>("[aria-live]");
+    btn.addEventListener("click", () => {
+      navigator.clipboard?.writeText(btn.dataset.copy ?? "").catch(() => {});
+      btn.setAttribute("data-done", "");
+      if (sr) sr.textContent = btn.dataset.sr ?? "";
+      clearTimeout(t);
+      t = setTimeout(() => {
+        btn.removeAttribute("data-done");
+        if (sr) sr.textContent = "";
+      }, 1600);
+    });
+  });
+</script>

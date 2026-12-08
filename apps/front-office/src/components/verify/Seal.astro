@@ -1,0 +1,28 @@
+---
+import Icon, { type IconName } from "../site/Icon.astro";
+
+/** Sello circular del resultado: aparece con un salto y el trazo se dibuja. */
+interface Props {
+  tone: "ok" | "risk" | "warn" | "none";
+  icon: IconName;
+}
+const { tone, icon } = Astro.props;
+const bg = { ok: "bg-ok", risk: "bg-risk", warn: "bg-warn", none: "bg-bg-2" }[tone];
+---
+
+<div
+  aria-hidden="true"
+  class:list={[
+    "animate-seal mt-1.5 grid size-16 place-items-center rounded-full max-[560px]:m-0 max-[560px]:size-[52px]",
+    bg,
+  ]}
+>
+  <Icon
+    name={icon}
+    pathLength={40}
+    class:list={[
+      "[&_path]:animate-stroke size-[30px] stroke-[2.6] max-[560px]:size-6 [&_path]:[stroke-dasharray:40]",
+      tone === "none" ? "stroke-ink" : "stroke-white",
+    ]}
+  />
+</div>

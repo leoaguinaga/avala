@@ -1,0 +1,75 @@
+---
+import AvalaWordmark from "../brand/AvalaWordmark.astro";
+import { appHref } from "../../lib/links";
+import { wrap } from "../../lib/ui";
+
+const COLS = [
+  {
+    title: "Producto",
+    links: [
+      { href: "/#como-funciona", label: "Cómo funciona" },
+      { href: "/para-organizaciones", label: "Para organizaciones" },
+      { href: "/para-organizaciones#demo", label: "Pedir una demo" },
+    ],
+  },
+  {
+    title: "Alumnos",
+    links: [
+      { href: "/cursos", label: "Cursos" },
+      { href: appHref("/ingresar"), label: "Ingresar al aula" },
+      { href: "/v", label: "Verificar un certificado" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/terminos", label: "Términos" },
+      { href: "/privacidad", label: "Privacidad" },
+      { href: "/libro-de-reclamaciones", label: "Libro de reclamaciones" },
+    ],
+  },
+];
+const link = "text-muted no-underline hover:text-ink hover:underline";
+---
+
+<footer class="border-line-2 bg-bg-2 text-muted border-t text-[13px] print:hidden">
+  <div
+    class:list={[
+      wrap,
+      "max-[980px]:in-[body:has(#buy)]:pb-24 grid grid-cols-2 gap-8 py-12 min-[821px]:grid-cols-[1.4fr_repeat(3,1fr)]",
+    ]}
+  >
+    <div>
+      <a href="/" aria-label="Avala, inicio" class="text-ink flex no-underline">
+        <AvalaWordmark height={21} />
+      </a>
+      <p class="mb-0 mt-3 max-w-[30ch]">
+        Aula virtual y certificados verificables para quien enseña en el Perú.
+      </p>
+    </div>
+    {
+      COLS.map((c) => (
+        <div>
+          <h3 class="text-ink mb-3 mt-0 text-[13px] font-medium">{c.title}</h3>
+          <ul class="m-0 grid list-none gap-2 p-0">
+            {c.links.map((l) => (
+              <li>
+                <a href={l.href} class={link}>
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+    <div class="border-line col-span-full flex flex-wrap justify-between gap-3 border-t pt-5">
+      <span>© {new Date().getFullYear()} Avala</span>
+      <span>
+        Hecho por <a href="https://foxcodepe.com" target="_blank" rel="noopener" class={link}
+          >FoxCode</a
+        >
+      </span>
+    </div>
+  </div>
+</footer>

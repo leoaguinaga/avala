@@ -1,0 +1,78 @@
+---
+/**
+ * Certificado en miniatura del perfil público. Mide todo en cqw para escalar con su ancho,
+ * tanto en la tarjeta como en el visor.
+ */
+import type { ProfilePageResponse } from "@avala/contracts";
+
+interface Props {
+  card: ProfilePageResponse["cards"][number];
+  name: string;
+  class?: string;
+  id?: string;
+  /** Dibuja una firma de ejemplo sobre la línea (certificado de muestra). */
+  signature?: boolean;
+}
+const { card: c, name, class: cls, id, signature = false } = Astro.props;
+---
+
+<div
+  id={id}
+  style={{ "--c": c.org.color }}
+  class:list={[
+    "@container border-line-2 text-ink before:bg-(--c) relative aspect-[1.414] w-full overflow-hidden rounded-lg border bg-[#fffffe] text-left shadow-[0_1px_1px_rgba(0,0,0,.03),0_24px_40px_-26px_rgba(16,24,40,.45)] before:absolute before:inset-y-0 before:left-0 before:w-[2.4cqw] before:content-['']",
+    cls,
+  ]}
+>
+  <span class="absolute right-[6cqw] top-[6cqw] text-[1.9cqw] text-[#8e8e93]">
+    Custodiado por Avala
+  </span>
+  <div class="absolute inset-[6cqw_6cqw_5cqw_9cqw] flex flex-col leading-normal">
+    <div class="flex items-center gap-[2.4cqw]">
+      <span
+        class="bg-(--c) grid size-[7.5cqw] place-items-center rounded-[1.8cqw] text-[2.8cqw] font-semibold leading-none text-white"
+      >
+        {c.org.initials}
+      </span>
+      <div>
+        <b class="block text-[3cqw] font-medium">{c.org.name}</b>
+        <small class="text-muted block font-mono text-[2.2cqw]">{c.org.sub}</small>
+      </div>
+    </div>
+    <div class="text-(--c) mt-[6cqw] text-[2.4cqw] font-medium uppercase tracking-[.02em]">
+      Certificado de aprobación
+    </div>
+    <div class="mt-[1.2cqw] text-[6cqw] font-medium leading-[1.05] tracking-[-.035em]">
+      {name}
+    </div>
+    <div class="text-ink-2 mt-[1.6cqw] text-[2.7cqw]">
+      {c.courseTitle} · {c.hours} horas{c.grade ? ` · Nota ${c.grade}` : ""}
+    </div>
+    <div class="mt-auto flex items-end justify-between gap-[3cqw]">
+      <div class="text-muted text-[2.2cqw]">
+        {
+          signature ? (
+            <svg
+              viewBox="0 0 100 30"
+              aria-hidden="true"
+              class="stroke-ink mb-[.6cqw] h-[6cqw] w-[20cqw] fill-none stroke-[1.4] [stroke-linecap:round]"
+            >
+              <path d="M4 22c8-14 14-16 16-8s-4 12 2 6 10-16 14-10-2 12 6 8 10-10 16-8 4 8 12 4 12-6 26-6" />
+            </svg>
+          ) : (
+            <span class="block h-[18px]" />
+          )
+        }
+        <span class="border-line block border-t pt-[1cqw]">{c.signLine}</span>
+      </div>
+      <div class="flex items-end gap-[1.6cqw]">
+        <small
+          class="text-ink-2 rotate-180 font-mono text-[2.1cqw] font-medium [writing-mode:vertical-rl]"
+        >
+          {c.code}
+        </small>
+        <span class="block size-[12cqw] [&_svg]:size-full" set:html={c.qrSvg} />
+      </div>
+    </div>
+  </div>
+</div>

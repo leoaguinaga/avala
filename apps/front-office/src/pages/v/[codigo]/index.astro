@@ -1,0 +1,434 @@
+---
+/**
+ * Resultado de verificación. Prototipo: docs/propuestas/verificar.html (Válido, Revocado, Vencido,
+ * No encontrado). SSR sin caché: cada consulta se registra y cuenta para el límite por visitante.
+ */
+import { verificationResponse } from "@avala/contracts";
+import PublicLayout from "../../../layouts/PublicLayout.astro";
+import Certificate from "../../../components/certificate/Certificate.astro";
+import CodeField from "../../../components/verify/CodeField.astro";
+import CopyButton from "../../../components/verify/CopyButton.astro";
+import ShareButton from "../../../components/verify/ShareButton.astro";
+import Seal from "../../../components/verify/Seal.astro";
+import Icon, { type IconName } from "../../../components/site/Icon.astro";
+import { callApi } from "../../../lib/api";
+import { apiAssetHref } from "../../../lib/links";
+import { badge, button, wrap } from "../../../lib/ui";
+
+export const prerender = false;
+
+const raw = decodeURIComponent(Astro.params.codigo ?? "").trim();
+const r = await callApi(`/certificates/${encodeURIComponent(raw)}`, verificationResponse, {
+  clientIp: Astro.clientAddress,
+});
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+type View = "ok" | "risk" | "warn" | "nf" | "limited";
+let view: View;
+if (r.ok) view = r.data.state === "VALID" ? "ok" : r.data.state === "REVOKED" ? "risk" : "warn";
+else if (r.status === 429) view = "limited";
+else if (r.status === 404 || r.status === 400) view = "nf";
+else throw new Error(`Verificación no disponible (${r.status}): ${r.message}`);
+if (view === "nf") Astro.response.status = 404;
+if (view === "limited") Astro.response.status = 429;
+
+const cert = r.ok ? r.data : null;
+const typed = raw
+  .toUpperCase()
+  .replace(/[^A-Z0-9-]/g, "")
+  .slice(0, 20);
+const verifyUrl = cert ? `${Astro.url.origin}/v/${cert.code}` : "";
+
+const SEAL = {
+  ok: { tone: "ok", icon: "check", h: "Certificado válido.", badge: "Vigente" },
+  risk: { tone: "risk", icon: "x", h: "Certificado revocado.", badge: "Revocado" },
+  warn: { tone: "warn", icon: "clock", h: "Certificado vencido.", badge: "Vencido" },
+} as const satisfies Record<
+  string,
+  { tone: "ok" | "risk" | "warn"; icon: IconName; h: string; badge: string }
+>;
+
+const CALLOUT = {
+  ok: { tone: "bg-bg-2 text-ink", p: "text-ink-2", icon: "info" },
+  risk: { tone: "bg-risk-bg text-risk", p: "text-[#7a271a]", icon: "alert" },
+  warn: { tone: "bg-warn-bg text-warn", p: "text-[#6b4000]", icon: "clock" },
+} as const;
+
+// Clases compartidas (antes .crumb, .r-head, .grp, .row…).
+const crumb =
+  "inline-flex animate-fade items-center gap-1.5 text-sm text-muted no-underline hover:text-ink [&_svg]:size-3.5 [&_svg]:stroke-2";
+const head =
+  "mt-7 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-[22px] max-[560px]:grid-cols-1 max-[560px]:gap-4";
+const h1 =
+  "m-0 animate-rise text-[clamp(40px,6vw,72px)] leading-[1.02] font-medium tracking-[-.04em] text-balance [animation-delay:80ms]";
+const meta =
+  "mt-3 mb-0 max-w-[56ch] animate-rise text-[clamp(16px,1.5vw,19px)] text-pretty text-muted [animation-delay:140ms] [&_b]:font-medium [&_b]:text-ink";
+const grpTitle = "mt-0 mb-2.5 ml-1 text-[13px] font-medium text-muted";
+const grp = "m-0 overflow-hidden rounded-[20px] border border-line-2 bg-white";
+const row =
+  "grid grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-line-2 px-[18px] py-3.5 text-[15px] first:border-t-0 max-[560px]:grid-cols-[88px_minmax(0,1fr)_auto] max-[560px]:gap-x-3 max-[560px]:px-4 max-[560px]:py-[13px] [&_dt]:text-sm [&_dt]:text-muted [&_dd]:m-0 [&_dd]:min-w-0 [&_dd_small]:block [&_dd_small]:text-[13px] [&_dd_small]:text-muted";
+const rowDd = "col-[2/4]";
+
+type Row = {
+  k: string;
+  v: string;
+  mono?: boolean;
+  num?: boolean;
+  href?: string;
+  sub?: string;
+  badge?: boolean;
+};
+let groups: { title: string; dim?: boolean; rows: Row[] }[] = [];
+if (cert && view !== "nf" && view !== "limited") {
+  groups = [
+    {
+      title: "Titular",
+      rows: [
+        { k: "Nombre", v: cert.holderName },
+        { k: "Documento", v: `${cert.documentType} ${cert.documentMasked}`, mono: true, num: true },
+        ...(cert.profileSlug && view !== "risk"
+          ? [
+              {
+                k: "Perfil",
+                v: `Ver perfil de ${cert.holderFirstName}`,
+                href: `/p/${cert.profileSlug}`,
+                sub: "Todos sus certificados verificados",
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      title: "Curso y certificado",
+      dim: view === "risk",
+      rows: [
+        { k: "Curso", v: cert.courseTitle },
+        ...(cert.hours > 0 ? [{ k: "Horas", v: `${cert.hours} horas`, num: true }] : []),
+        ...(cert.certificate.grade ? [{ k: "Nota", v: cert.certificate.grade, num: true }] : []),
+        { k: "Emitido", v: cert.issuedAtFormatted },
+        {
+          k: "Vigencia",
+          v:
+            view === "risk"
+              ? `Revocado el ${cert.revokedAtFormatted}`
+              : cert.expiresAtFormatted
+                ? `Hasta el ${cert.expiresAtFormatted}`
+                : "Sin vencimiento",
+        },
+        { k: "Estado", v: SEAL[view].badge, badge: true },
+      ],
+    },
+  ];
+}
+const org = cert?.organization;
+const orgSub = org
+  ? [org.ruc ? `RUC ${org.ruc}` : null, org.city].filter(Boolean).join(" · ") || org.legalName
+  : "";
+const slot = "animate-rise [animation-delay:var(--d)]";
+---
+
+<PublicLayout
+  title={cert ? `Verificación ${cert.code}` : "Verificación de certificado"}
+  description="Consulta de autenticidad y vigencia de un certificado emitido con Avala."
+  noindex
+  ogImage={cert ? apiAssetHref(`/certificates/${cert.code}/og`) : undefined}
+>
+  {
+    view === "limited" && (
+      <section
+        aria-labelledby="h"
+        class:list={[wrap, "max-w-[760px] pb-[clamp(96px,8vw,120px)] pt-[clamp(48px,7vw,88px)]"]}
+      >
+        <a class={crumb} href="/v">
+          <Icon name="back" />
+          Volver
+        </a>
+        <header class={head} role="status">
+          <Seal tone="warn" icon="clock" />
+          <div>
+            <h1 id="h" class={h1}>
+              Demasiadas consultas seguidas.
+            </h1>
+            <p class={meta}>
+              Por seguridad aceptamos hasta 30 consultas por minuto desde una misma conexión. Espera
+              unos segundos e intenta de nuevo.
+            </p>
+          </div>
+        </header>
+      </section>
+    )
+  }
+
+  {
+    view === "nf" && (
+      <section
+        aria-labelledby="h"
+        class:list={[wrap, "max-w-[760px] pb-[clamp(96px,8vw,120px)] pt-[clamp(48px,7vw,88px)]"]}
+      >
+        <a class={crumb} href="/v">
+          <Icon name="back" />
+          Volver
+        </a>
+        <header class={head} role="status">
+          <Seal tone="none" icon="search" />
+          <div>
+            <h1 id="h" class={h1}>
+              No encontramos ese código.
+            </h1>
+            <p class={meta}>
+              Buscamos{" "}
+              <span class="bg-bg-2 inline-block rounded-lg px-2 font-mono text-[.9em] font-medium">
+                {typed}
+              </span>{" "}
+              y no aparece en el registro de Avala. Antes de desconfiar del certificado, revisa
+              estas tres cosas:
+            </p>
+          </div>
+        </header>
+        <ul class="mb-0 mt-10 grid list-none gap-3 p-0">
+          {[
+            [
+              "0·O",
+              "Letras que se parecen",
+              "El cero y la O, el uno y la I, el cinco y la S. Escríbelo mirando el papel de cerca.",
+            ],
+            [
+              "8",
+              "Todos los caracteres",
+              "Después de AVL van 8 letras y números. Los guiones los ponemos nosotros.",
+            ],
+            [
+              "QR",
+              "El QR del certificado",
+              "Si puedes, escanéalo: abre esta página con el código exacto.",
+            ],
+          ].map(([k, b, t], i) => (
+            <li
+              style={{ "--d": `${200 + i * 60}ms` }}
+              class="animate-rise border-line-2 text-muted grid grid-cols-[36px_minmax(0,1fr)] gap-3.5 rounded-[20px] border bg-white px-5 py-[18px] text-[15px] [animation-delay:var(--d)]"
+            >
+              <span class="bg-bg-2 text-ink grid size-9 place-items-center rounded-[10px] font-mono text-[13px] font-medium">
+                {k}
+              </span>
+              <div>
+                <b class="text-ink block font-medium">{b}</b>
+                {t}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <CodeField id="code3" label="Buscar de nuevo" variant="block" />
+        <p class="text-muted mb-0 mt-7 text-[15px]">
+          Si el código está bien y aun así no aparece, ese certificado no fue emitido con Avala.
+          Consulta con la institución que figura en el papel.
+        </p>
+      </section>
+    )
+  }
+
+  {
+    cert && org && (view === "ok" || view === "risk" || view === "warn") && (
+      <section
+        aria-labelledby="h"
+        class:list={[wrap, "pb-[clamp(96px,8vw,120px)] pt-[clamp(48px,7vw,88px)]"]}
+      >
+        <a class={crumb} href="/v">
+          <Icon name="back" />
+          Verificar otro código
+        </a>
+        <header class={head} role="status">
+          <Seal tone={SEAL[view].tone} icon={SEAL[view].icon} />
+          <div>
+            <h1 id="h" class={h1}>
+              {SEAL[view].h}
+            </h1>
+            <p class={meta}>
+              {view === "ok" && (
+                <>
+                  Emitido por <b>{org.name}</b> y{" "}
+                  {cert.expiresAtFormatted
+                    ? `vigente hasta el ${cert.expiresAtFormatted}`
+                    : "sin fecha de vencimiento"}
+                  . Consultado el {cert.verifiedAtFormatted}, hora de Lima.
+                </>
+              )}
+              {view === "risk" && (
+                <>
+                  <b>{org.name}</b> lo anuló el {cert.revokedAtFormatted}. Ya no acredita el curso,
+                  aunque el papel siga circulando. Consultado el {cert.verifiedAtFormatted}.
+                </>
+              )}
+              {view === "warn" && (
+                <>
+                  Fue auténtico y estuvo vigente hasta el <b>{cert.expiresAtFormatted}</b>. Para
+                  trabajos que exigen este curso, el titular necesita renovarlo. Consultado el{" "}
+                  {cert.verifiedAtFormatted}.
+                </>
+              )}
+            </p>
+          </div>
+        </header>
+
+        <div class="mt-[clamp(40px,5vw,64px)] grid grid-cols-1 items-start gap-[clamp(32px,5vw,64px)] min-[901px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div class="perspective-[1600px] min-[901px]:sticky min-[901px]:top-24">
+            <Certificate
+              cert={cert.certificate}
+              class:list={[
+                "animate-cert-in origin-top",
+                view === "risk" &&
+                  "[&_[data-slot=body]]:opacity-60 [&_[data-slot=body]]:grayscale [&_[data-slot=body]]:transition-opacity [&_[data-slot=body]]:delay-[900ms] [&_[data-slot=body]]:duration-[600ms]",
+              ]}
+            >
+              {view === "risk" && (
+                <div class="pointer-events-none absolute inset-0 z-[2] grid place-items-center">
+                  <span class="animate-stamp border-risk text-risk -rotate-[14deg] rounded-[1.6cqw] border-[.5cqw] px-[3cqw] py-[1.2cqw] text-[8cqw] font-semibold leading-none tracking-[.06em] opacity-[.82] mix-blend-multiply">
+                    REVOCADO
+                  </span>
+                </div>
+              )}
+            </Certificate>
+            <div class="animate-rise mt-5 flex flex-wrap gap-2.5 [animation-delay:600ms]">
+              {view !== "risk" && (
+                <a
+                  class={button({ variant: "ghost", size: "sm" })}
+                  href={apiAssetHref(`/certificates/${cert.code}/pdf`)}
+                >
+                  <Icon name="dl" />
+                  Descargar PDF
+                </a>
+              )}
+              <ShareButton
+                url={verifyUrl}
+                title="Verificación de certificado"
+                label="Compartir verificación"
+              />
+            </div>
+            <p class="animate-fade text-muted mb-0 mt-3.5 text-[13px] [animation-delay:700ms]">
+              {view === "risk"
+                ? "El PDF de un certificado revocado no se puede descargar."
+                : "Si el papel que tienes en la mano no coincide con esta imagen, el papel no es válido."}
+            </p>
+          </div>
+
+          <div class="grid gap-7">
+            <div
+              style={{ "--d": "320ms" }}
+              class:list={[
+                slot,
+                "grid grid-cols-[auto_minmax(0,1fr)] gap-3.5 rounded-[20px] px-5 py-[18px] text-[15px] leading-normal [&_b]:block [&_b]:font-medium [&_p]:mb-0 [&_p]:mt-0.5",
+                CALLOUT[view].tone,
+              ]}
+            >
+              <Icon name={CALLOUT[view].icon} class="mt-0.5 size-5 stroke-[1.8]" />
+              <div>
+                {view === "ok" && (
+                  <>
+                    <b>¿Lo revisas para una empresa?</b>
+                    <p class={CALLOUT.ok.p}>
+                      Guarda este enlace en vez de una copia. Siempre muestra el estado actual,
+                      incluso si el certificado se revoca después.
+                    </p>
+                  </>
+                )}
+                {view === "risk" && (
+                  <>
+                    <b>No lo aceptes como válido.</b>
+                    <p class={CALLOUT.risk.p}>
+                      {cert.revokeReason ??
+                        `Si alguien te lo presentó para un trabajo, pide el certificado vigente o consulta directamente con ${org.name}.`}
+                    </p>
+                  </>
+                )}
+                {view === "warn" && (
+                  <>
+                    <b>Auténtico, pero fuera de vigencia.</b>
+                    <p class={CALLOUT.warn.p}>
+                      El historial del titular sigue registrado. Para renovarlo, consulta con{" "}
+                      {org.name}.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div style={{ "--d": "390ms" }} class={slot}>
+              <h2 class={grpTitle}>Emisor</h2>
+              <div class={grp}>
+                <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-[18px] py-4 max-[560px]:grid-cols-[auto_minmax(0,1fr)]">
+                  <span
+                    style={{ "--org": org.accentColor }}
+                    class="bg-org grid size-10 place-items-center rounded-[10px] text-sm font-semibold tracking-[-.02em] text-white"
+                  >
+                    {cert.certificate.org.initials}
+                  </span>
+                  <div>
+                    <b class="block font-medium">{org.name}</b>
+                    <small class="text-muted text-[13px]">{orgSub}</small>
+                  </div>
+                  {org.slug && (
+                    <a
+                      href={`/o/${org.slug}`}
+                      class="whitespace-nowrap text-sm font-medium no-underline hover:underline max-[560px]:col-span-2"
+                    >
+                      Ver sus cursos →
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {groups.map((g, i) => (
+              <div style={{ "--d": `${320 + (i + 2) * 70}ms` }} class={slot}>
+                <h2 class={grpTitle}>{g.title}</h2>
+                <dl class:list={[grp, g.dim && "opacity-55"]}>
+                  {g.rows.map((x) => (
+                    <div class={row}>
+                      <dt>{x.k}</dt>
+                      <dd class:list={[rowDd, x.mono && "font-mono", x.num && "tabular-nums"]}>
+                        {x.badge ? (
+                          <span class={badge({ tone: SEAL[view].tone })}>{x.v}</span>
+                        ) : x.href ? (
+                          <>
+                            <a href={x.href}>{x.v}</a>
+                            <small>{x.sub}</small>
+                          </>
+                        ) : (
+                          x.v
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+
+            <div style={{ "--d": `${320 + (groups.length + 2) * 70}ms` }} class={slot}>
+              <h2 class={grpTitle}>Código</h2>
+              <dl class={grp}>
+                <div class={row}>
+                  <dt>Código</dt>
+                  <dd class="col-start-2 font-mono">{cert.code}</dd>
+                  <CopyButton value={cert.code} />
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-line-2 mt-[clamp(64px,8vw,96px)] grid grid-cols-1 items-center gap-8 border-t pt-10 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div>
+            <h2 class="m-0 text-[clamp(24px,2.6vw,32px)] font-medium tracking-[-.03em]">
+              Verificar otro código
+            </h2>
+            <p class="text-muted mb-0 mt-1.5 text-[15px]">
+              Comprueba todos los certificados que necesites. No hace falta cuenta.
+            </p>
+          </div>
+          <div>
+            <CodeField id="code2" variant="compact" />
+          </div>
+        </div>
+      </section>
+    )
+  }
+</PublicLayout>

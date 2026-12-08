@@ -1,0 +1,83 @@
+---
+import AvalaWordmark from "../brand/AvalaWordmark.astro";
+import { appHref } from "../../lib/links";
+import { button } from "../../lib/ui";
+
+/** Navegación global: idéntica en todas las páginas públicas (decisión de producto, dic 2026). */
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const LINKS = [
+  {
+    href: "/cursos",
+    label: "Cursos",
+    current: path === "/cursos" || /^\/o\/[^/]+\/cursos\//.test(path),
+  },
+  {
+    href: "/para-organizaciones",
+    label: "Para organizaciones",
+    current: path === "/para-organizaciones",
+  },
+  { href: "/v", label: "Verificar", current: path === "/v" || path.startsWith("/v/") },
+];
+---
+
+<nav
+  id="site-nav"
+  aria-label="Principal"
+  class="group/nav px-gutter pointer-events-none sticky top-3 z-50 mt-3 print:hidden"
+>
+  <div
+    class="group-data-scrolled/nav:bg-white/90 group-data-scrolled/nav:shadow-[0_1px_2px_rgba(16,24,40,.05),0_16px_36px_-16px_rgba(16,24,40,.3)] pointer-events-auto mx-auto flex h-[52px] max-w-[1040px] items-center gap-7 rounded-full border border-black/[.07] bg-white/[.82] pl-[18px] pr-2 shadow-[0_1px_2px_rgba(16,24,40,.04),0_10px_28px_-14px_rgba(16,24,40,.22)] backdrop-blur-[20px] backdrop-saturate-[180%] transition-[background-color,box-shadow] duration-300 [@media(prefers-reduced-transparency:reduce)]:bg-white [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
+  >
+    <a href="/" aria-label="Avala, inicio" class="text-ink flex items-center no-underline">
+      <AvalaWordmark height={21} />
+    </a>
+    <ul class="m-0 hidden list-none gap-[26px] p-0 min-[821px]:flex">
+      {
+        LINKS.map((l) => (
+          <li>
+            <a
+              href={l.href}
+              aria-current={l.current ? "page" : undefined}
+              class="text-ink-2 hover:text-ink aria-[current=page]:text-ink whitespace-nowrap text-sm no-underline aria-[current=page]:font-medium"
+            >
+              {l.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="ml-auto flex items-center gap-4">
+      <a
+        id="nav-signin"
+        href={appHref("/ingresar")}
+        class="text-ink-2 hover:text-ink hidden whitespace-nowrap text-sm no-underline min-[561px]:inline"
+      >
+        Ingresar
+      </a>
+      <a class={button({ size: "sm" })} href="/para-organizaciones#demo">Pedir una demo</a>
+    </div>
+  </div>
+</nav>
+
+<script>
+  import { PUBLIC_APP_URL } from "astro:env/client";
+
+  const nav = document.getElementById("site-nav");
+  const onScroll = () => nav?.toggleAttribute("data-scrolled", window.scrollY > 24);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  // «Ir a mi aula» si hay sesión. Se pregunta al Back-Office cuando el navegador está libre.
+  const signIn = document.getElementById("nav-signin") as HTMLAnchorElement | null;
+  const app = PUBLIC_APP_URL.replace(/\/$/, "");
+  const ask = () =>
+    fetch(`${app}/api/v1/me`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me: { user: { firstName: string } | null } | null) => {
+        if (!signIn || !me?.user) return;
+        signIn.textContent = "Ir a mi aula";
+        signIn.href = `${app}/aula`;
+      })
+      .catch(() => {});
+  ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(ask);
+</script>

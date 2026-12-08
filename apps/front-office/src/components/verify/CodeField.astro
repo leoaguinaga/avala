@@ -1,0 +1,132 @@
+---
+/**
+ * Campo AVL-XXXX-XXXX: formato en vivo, sacudida si falta algo y barra de consulta.
+ * Sin JS también funciona: el formulario va a /v/buscar, que redirige a /v/:codigo.
+ */
+import { button } from "../../lib/ui";
+
+interface Props {
+  id: string;
+  label?: string;
+  /**
+   * hero: buscador grande centrado · block: ancho completo · compact: más bajo (pie de resultado) ·
+   * dark: sobre fondo oscuro, sin ayuda visible (tarjetas «¿Te presentaron un certificado?»).
+   */
+  variant?: "hero" | "block" | "compact" | "dark";
+}
+const { id, label = "Verificar", variant = "hero" } = Astro.props;
+const dark = variant === "dark";
+const HINT = dark ? "" : "El código tiene 8 letras y números. No importan los guiones.";
+---
+
+<div data-code-field class="group/field">
+  <form
+    action="/v/buscar"
+    method="get"
+    novalidate
+    class:list={[
+      "ease-smooth data-shake:animate-shake relative flex items-center gap-2 rounded-full border transition-[border-color,box-shadow] duration-200 max-[560px]:h-[60px] max-[560px]:pl-5",
+      dark
+        ? "h-[60px] border-[#3a3a3c] bg-[#2c2c2e] pl-[22px] pr-[7px] focus-within:border-[#8e8e93] focus-within:shadow-[0_0_0_4px_rgba(255,255,255,.08)]"
+        : "border-line focus-within:border-ink bg-white pl-[26px] pr-2 shadow-[0_1px_2px_rgba(16,24,40,.04),0_18px_40px_-24px_rgba(16,24,40,.3)] focus-within:shadow-[0_0_0_4px_rgba(0,102,204,.12),0_18px_40px_-24px_rgba(16,24,40,.3)]",
+      variant === "hero" && "mx-auto mt-11 h-[68px] max-w-[560px]",
+      variant === "block" && "mt-10 h-[68px]",
+      variant === "compact" && "h-[60px]",
+    ]}
+  >
+    <label class="sr-only" for={id}>Código del certificado</label>
+    <input
+      id={id}
+      name="code"
+      placeholder="AVL-XXXX-XXXX"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      inputmode="text"
+      aria-describedby={`${id}-msg`}
+      class:list={[
+        "h-full min-w-0 flex-1 border-0 bg-transparent font-mono font-medium uppercase leading-none tracking-[.04em] outline-none",
+        dark
+          ? "placeholder:text-muted text-lg text-white max-[620px]:text-base"
+          : "text-ink text-[clamp(17px,2.2vw,22px)] placeholder:text-[#b0b0b6]",
+      ]}
+    />
+    <button
+      type="submit"
+      class:list={[
+        button({
+          variant: dark ? "invert" : "primary",
+          size: variant === "compact" || dark ? "codeSm" : "code",
+        }),
+        "flex-none",
+      ]}
+      data-label={label}
+    >
+      {label}
+    </button>
+    <span
+      aria-hidden="true"
+      class="bg-link group-data-busy/field:animate-load group-data-busy/field:opacity-100 absolute -bottom-px left-[26px] right-[26px] h-0.5 origin-left scale-x-0 rounded-sm opacity-0"
+    ></span>
+  </form>
+  <p
+    id={`${id}-msg`}
+    aria-live="polite"
+    data-hint={HINT}
+    class:list={[
+      "mb-0 text-sm",
+      dark
+        ? "group-data-err/field:mt-2.5 ml-[22px] mt-0 text-[#ff9f94]"
+        : "text-muted group-data-err/field:text-risk mt-3 min-h-[22px]",
+      variant === "block" && "ml-[26px] text-left",
+      (variant === "hero" || variant === "compact") && "mx-auto",
+    ]}
+  >
+    {HINT}
+  </p>
+</div>
+
+<script>
+  /** AVL + hasta 8 caracteres, con guiones puestos por nosotros. */
+  function normalize(v: string): string {
+    let s = v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (s.startsWith("AVL")) s = s.slice(3);
+    s = s.slice(0, 8);
+    return s.length ? "AVL-" + s.slice(0, 4) + (s.length > 4 ? "-" + s.slice(4) : "") : "";
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-code-field]").forEach((root) => {
+    const form = root.querySelector("form")!;
+    const input = root.querySelector("input")!;
+    const msg = root.querySelector("p")!;
+    const btn = root.querySelector<HTMLButtonElement>("button")!;
+    const hint = msg.dataset.hint ?? "";
+
+    const say = (text: string, err = false) => {
+      msg.textContent = text;
+      root.toggleAttribute("data-err", err);
+    };
+
+    input.addEventListener("input", () => {
+      input.value = normalize(input.value);
+      if (root.hasAttribute("data-err")) say(hint);
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = normalize(input.value);
+      if (code.replace(/-/g, "").length !== 11) {
+        say("Faltan caracteres: el código tiene 8 después de AVL.", true);
+        form.removeAttribute("data-shake");
+        void form.offsetWidth;
+        form.setAttribute("data-shake", "");
+        input.focus();
+        return;
+      }
+      root.setAttribute("data-busy", "");
+      btn.textContent = "Verificando…";
+      say("Consultando el registro del emisor…");
+      location.assign(`/v/${code}`);
+    });
+  });
+</script>

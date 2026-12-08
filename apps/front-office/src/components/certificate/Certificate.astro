@@ -1,0 +1,196 @@
+---
+/**
+ * El certificado como objeto: A4 horizontal medido en cqw, para que escale con su contenedor.
+ * Cada bloque lleva data-part (emisor, curso, nota, codigo) y data-slot para que una página pueda
+ * resaltarlo con variantes de Tailwind (p. ej. `[&_[data-slot=side]]:ring-…`), sin CSS propio.
+ */
+import type { CertificateView } from "@avala/contracts";
+import AvalaA from "../brand/AvalaA.astro";
+
+interface Props {
+  cert: CertificateView;
+  /** Parte resaltada (landing). */
+  focus?: "emisor" | "curso" | "nota" | "codigo" | "off";
+  decorative?: boolean;
+  /** Clases del contenedor (ancho, animación de entrada…). */
+  class?: string;
+  /** Clases del papel (sombra, bordes…). */
+  paperClass?: string;
+}
+const { cert, focus, decorative = false, class: className, paperClass } = Astro.props;
+const micro = Array(8).fill(`${cert.holderName} · ${cert.code}`).join(" · ");
+const muted = "text-[#6e6e73]";
+---
+
+<div
+  data-slot="cert"
+  class:list={["@container relative", className]}
+  style={{ "--org": cert.org.color }}
+>
+  <article
+    data-slot="paper"
+    data-focus={focus}
+    aria-hidden={decorative ? "true" : undefined}
+    aria-label={decorative ? undefined : `Certificado ${cert.code} emitido por ${cert.org.name}`}
+    class:list={[
+      "bg-paper relative aspect-[297/210] overflow-hidden rounded-[1.2cqw] text-left text-[#16181d] outline-1 outline-black/[.06] before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(120%_80%_at_0%_0%,rgba(0,0,0,.018),transparent_60%)] before:content-['']",
+      paperClass ??
+        "shadow-[0_1px_1px_rgba(0,0,0,.04),0_6px_12px_-4px_rgba(0,0,0,.06),0_40px_80px_-24px_rgba(16,24,40,.22)]",
+    ]}
+  >
+    <div
+      data-slot="micro"
+      aria-hidden="true"
+      class="absolute left-[4.4cqw] right-[4.4cqw] top-[2.1cqw] overflow-hidden whitespace-nowrap font-mono text-[.52cqw] font-medium uppercase leading-none tracking-[.06em] text-[#9a9aa1]"
+    >
+      {micro}
+    </div>
+    <div
+      data-slot="body"
+      class="absolute inset-[4.6cqw_4.4cqw_3.6cqw] grid grid-cols-[1fr_17cqw] grid-rows-[auto_1fr_auto] gap-x-[4cqw]"
+    >
+      <header
+        data-part="emisor"
+        class="col-span-2 flex items-center gap-[1.4cqw] border-b-[.08cqw] border-[#e6e6ea] pb-[1.8cqw]"
+      >
+        <div
+          class="bg-org grid size-[3.8cqw] place-items-center overflow-hidden rounded-[.6cqw] text-[1.5cqw] font-semibold leading-none tracking-[-.04em] text-white"
+        >
+          {
+            cert.org.logoUrl ? (
+              <img src={cert.org.logoUrl} alt="" class="size-full object-cover" />
+            ) : (
+              cert.org.initials
+            )
+          }
+        </div>
+        <div class="text-[1.35cqw] font-semibold leading-[1.2] tracking-[-.01em]">
+          {cert.org.name}
+          {
+            cert.org.subtitle && (
+              <small
+                class:list={[
+                  "mt-[.25cqw] block text-[.95cqw] font-normal leading-[1.3] tracking-normal",
+                  muted,
+                ]}
+              >
+                {cert.org.subtitle}
+              </small>
+            )
+          }
+        </div>
+        <div
+          class:list={[
+            "ml-auto text-right font-mono text-[.9cqw] font-medium leading-[1.4]",
+            muted,
+          ]}
+        >
+          {cert.number && <>Nº {cert.number}</>}
+          {cert.number && cert.org.city && <br />}
+          {cert.org.city}
+        </div>
+      </header>
+
+      <div class="col-start-1 self-center pt-[1cqw]">
+        <div
+          data-part="curso"
+          class:list={["text-[.95cqw] font-medium uppercase leading-none tracking-[.14em]", muted]}
+        >
+          {cert.kind}
+        </div>
+        <div data-part="curso" class:list={["mt-[2.2cqw] text-[1.2cqw] leading-[1.3]", muted]}>
+          Se otorga a
+        </div>
+        <div
+          data-part="curso"
+          data-slot="name"
+          class="mt-[.6cqw] text-[5.4cqw] font-light leading-none tracking-[-.04em] text-[#111]"
+        >
+          {cert.holderName}
+        </div>
+        <div
+          data-part="curso"
+          class="mt-[1.8cqw] max-w-[44cqw] text-[1.35cqw] leading-[1.45] text-[#424245]"
+        >
+          por haber aprobado el curso <b class="font-semibold text-[#16181d]">{cert.courseTitle}</b
+          >{cert.courseDetail ? `, ${cert.courseDetail}` : "."}
+        </div>
+        <div class="mt-[2.6cqw] grid grid-cols-[repeat(4,auto)] justify-start gap-x-[3.6cqw]">
+          {
+            [
+              cert.hours != null && cert.hours > 0
+                ? { part: "curso", k: "Horas", v: String(cert.hours) }
+                : null,
+              cert.grade ? { part: "nota", k: "Nota", v: cert.grade } : null,
+              { part: "curso", k: "Emitido", v: cert.issued },
+              cert.place ? { part: "emisor", k: "Lugar", v: cert.place } : null,
+            ]
+              .filter((x) => x !== null)
+              .map((x) => (
+                <div
+                  data-part={x.part}
+                  class:list={["text-[.85cqw] uppercase leading-[1.2] tracking-[.1em]", muted]}
+                >
+                  {x.k}
+                  <b class="mt-[.5cqw] block text-[1.6cqw] font-medium normal-case tabular-nums leading-none tracking-[-.02em] text-[#16181d]">
+                    {x.v}
+                  </b>
+                </div>
+              ))
+          }
+        </div>
+      </div>
+
+      <div data-part="emisor" class="col-start-1 flex items-end gap-[5cqw]">
+        {
+          cert.signers.slice(0, 2).map((s) => (
+            <div class="w-[16cqw]">
+              {s.signatureUrl ? (
+                <img
+                  src={s.signatureUrl}
+                  alt=""
+                  class="-mb-[.6cqw] h-[4.2cqw] w-[12cqw] object-contain object-left-bottom"
+                />
+              ) : (
+                <span class="block h-[3.6cqw]" />
+              )}
+              <div class="border-t-[.08cqw] border-[#c9c9cf] pt-[.6cqw] text-[.95cqw] font-medium leading-[1.3]">
+                {s.name}
+                <small class:list={["block text-[.82cqw] font-normal leading-[1.3]", muted]}>
+                  {s.role}
+                </small>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+
+      <aside
+        data-part="codigo"
+        data-slot="side"
+        class="col-start-2 row-[2/4] self-end rounded-[1cqw] border-[.08cqw] border-[#e6e6ea] bg-[#fafafa] p-[1.4cqw]"
+      >
+        <div
+          class="aspect-square w-full rounded-[.5cqw] bg-white p-[.9cqw] [&_svg]:size-full"
+          set:html={cert.qrSvg}
+        />
+        <div
+          data-slot="code"
+          class="mt-[1.2cqw] font-mono text-[1.05cqw] font-medium leading-none tracking-[.02em]"
+        >
+          {cert.code}
+        </div>
+        <div class:list={["mt-[.6cqw] text-[.78cqw] leading-[1.35]", muted]}>
+          Verifica este certificado en {cert.verifyUrl}
+        </div>
+        <div
+          class="mt-[1cqw] flex items-center gap-[.6cqw] border-t-[.08cqw] border-[#e6e6ea] pt-[1cqw] text-[.78cqw] font-medium leading-[1.2] text-[#424245]"
+        >
+          <AvalaA class="size-[1.3cqw]" />
+          Emitido y custodiado por Avala
+        </div>
+      </aside>
+    </div>
+  </article>
+  <slot />
+</div>

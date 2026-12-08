@@ -4,6 +4,16 @@
  * Fuente de verdad: docs/propuestas/*.html.
  */
 
+/*
+ * Color de la organización: valor por defecto; cada página lo pisa con style="--org: …".
+ * `inline` hace que bg-org use var(--org) en el propio elemento; sin él, la variable se resolvería
+ * una sola vez en :root y siempre saldría el color por defecto.
+ */
+@theme inline {
+  --color-org: var(--org, #c2410c);
+  --color-org-bg: color-mix(in srgb, var(--org, #c2410c) 10%, white);
+}
+
 @theme {
   /* Tipografía. Next la inyecta con next/font (--font-geist-*); Astro con @fontsource-variable/geist. */
   --font-sans: var(--font-geist-sans, "Geist Variable"), ui-sans-serif, system-ui, sans-serif;
@@ -22,10 +32,6 @@
   --color-warn-bg: #fdf3e1;
   --color-risk: #b42318;
   --color-risk-bg: #fdecea;
-
-  /* Color de la organización: valor por defecto; cada página lo pisa con style="--org: …". */
-  --color-org: var(--org, #c2410c);
-  --color-org-bg: color-mix(in srgb, var(--org, #c2410c) 10%, white);
 
   /* Movimientos comunes. Los propios de una página se declaran en el CSS de entrada de su app. */
   --animate-up: up 0.6s var(--ease-out) both;

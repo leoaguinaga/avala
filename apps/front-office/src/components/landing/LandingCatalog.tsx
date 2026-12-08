@@ -1,0 +1,158 @@
+/**
+ * Catálogo corto de la landing: buscador, chips por categoría y hasta 8 cursos destacados.
+ * En celulares los cursos pasan a un carrusel horizontal con snap.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PublicCourseCard } from "@avala/contracts";
+import { fmtStart, fold, formatPen } from "../../lib/catalog";
+import { IconSearch } from "../catalog/parts";
+
+const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
+
+export default function LandingCatalog({
+  courses,
+  total,
+  qr,
+}: {
+  courses: PublicCourseCard[];
+  total: number;
+  qr: string;
+}) {
+  const cats = useMemo(() => ["Todos", ...new Set(courses.map((c) => c.category))], [courses]);
+  const [cat, setCat] = useState("Todos");
+  const [q, setQ] = useState("");
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = chips.current;
+    if (!el) return;
+    const fit = () => el.toggleAttribute("data-over", el.scrollWidth > el.clientWidth + 1);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  const qq = fold(q.trim());
+  const list = courses.filter(
+    (c) =>
+      (cat === "Todos" || c.category === cat) &&
+      (!qq || fold(`${c.title} ${c.org.name}`).includes(qq)),
+  );
+
+  return (
+    <>
+      <div className="mt-10 flex flex-wrap items-center gap-3">
+        <label className="relative max-w-[420px] flex-[1_1_300px]">
+          <span className="sr-only">Buscar cursos</span>
+          <IconSearch className="text-muted absolute left-4 top-1/2 size-[17px] -translate-y-1/2 stroke-[1.8]" />
+          <input
+            id="q"
+            type="search"
+            placeholder="Busca un curso o una institución"
+            autoComplete="off"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="border-line text-ink focus:border-link h-11 w-full rounded-full border bg-white pl-11 pr-[18px] text-base outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-[#8e8e93] focus:shadow-[0_0_0_4px_rgba(0,102,204,.14)]"
+          />
+        </label>
+        <div
+          ref={chips}
+          role="group"
+          aria-label="Filtrar por categoría"
+          className="data-over:[mask-image:linear-gradient(90deg,#000_88%,transparent)] flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {cats.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={c === cat}
+              onClick={() => setCat(c)}
+              className="border-line text-ink-2 hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink h-9 cursor-pointer whitespace-nowrap rounded-full border bg-white px-4 text-sm font-medium transition-all duration-200 ease-[cubic-bezier(.16,1,.3,1)] aria-pressed:text-white"
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        aria-live="polite"
+        className="max-[560px]:-mx-gutter max-[560px]:px-gutter max-[560px]:scroll-px-gutter mt-8 grid grid-cols-4 gap-5 max-[1060px]:grid-cols-2 max-[560px]:flex max-[560px]:snap-x max-[560px]:snap-mandatory max-[560px]:gap-3.5 max-[560px]:overflow-x-auto max-[560px]:pb-3 max-[560px]:pt-1 max-[560px]:[scrollbar-width:none] max-[560px]:[&::-webkit-scrollbar]:hidden"
+      >
+        {list.length ? (
+          list.map((c) => (
+            <a
+              key={c.id}
+              href={`/o/${c.org.slug}/cursos/${c.slug}`}
+              className="outline-line-2 flex flex-col overflow-hidden rounded-[20px] bg-white text-inherit no-underline outline-1 transition-[transform,outline-color] duration-[350ms] ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-[3px] hover:outline-[#a1a1a6] max-[560px]:flex-[0_0_78%] max-[560px]:snap-start max-[560px]:hover:translate-y-0"
+            >
+              <div
+                style={{ "--c": c.org.color }}
+                className="border-line-2 bg-paper text-ink relative flex flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]"
+              >
+                <span className="text-ink-2 relative z-[1] flex items-center gap-2 text-xs font-medium leading-normal">
+                  <span
+                    aria-hidden="true"
+                    className="bg-(--c) grid size-[18px] flex-none place-items-center rounded-[5px] text-[9px] font-semibold leading-none text-white"
+                  >
+                    {c.org.initials}
+                  </span>
+                  {c.org.name}
+                </span>
+                <h3 className="relative z-[1] m-0 max-w-[13ch] text-balance pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
+                  {c.title}
+                </h3>
+                <span
+                  className="absolute bottom-[22px] right-[18px] size-[34px] opacity-85 [&_svg]:block [&_svg]:size-full"
+                  dangerouslySetInnerHTML={{ __html: qr }}
+                />
+              </div>
+              <div className="flex flex-1 flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
+                {c.tag && (
+                  <span className="bg-bg-2 text-ink mb-0.5 self-start rounded-full px-[9px] py-1 text-[11px] font-medium leading-normal">
+                    {c.tag === "new" ? "Nuevo" : `Últimos ${c.seatsLeft} cupos`}
+                  </span>
+                )}
+                <span className="text-muted text-[13px] tabular-nums">
+                  {c.hours} h · {c.modality}
+                </span>
+                <span className="text-muted text-[13px]">
+                  {c.nextStart
+                    ? `Próximo grupo: ${fmtStart(c.nextStart).replace("Inicia el ", "")}`
+                    : "Empiezas cuando quieras"}
+                </span>
+                <div className="mt-auto flex items-center justify-between pt-3">
+                  <span className="font-mono text-[15px] font-medium tabular-nums leading-[normal]">
+                    {formatPen(c.pricePen)}
+                  </span>
+                  <span className="text-ok flex items-center gap-[5px] text-xs">
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      className={`${svg} size-[13px] stroke-[2.2]`}
+                    >
+                      <path d="m5 12 5 5 9-10" />
+                    </svg>
+                    Certificado verificable
+                  </span>
+                </div>
+              </div>
+            </a>
+          ))
+        ) : (
+          <div className="border-line text-muted col-span-full rounded-[20px] border border-dashed px-6 py-14 text-center max-[560px]:flex-[1_0_100%]">
+            <b className="text-ink mb-1.5 block font-medium">
+              {courses.length
+                ? "No encontramos cursos con esa búsqueda."
+                : "Pronto verás aquí los primeros cursos."}
+            </b>
+            {courses.length > 0 && "Prueba con otra palabra o elige «Todos»."}
+          </div>
+        )}
+      </div>
+      <div className="text-muted mt-7 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+        <span>Precios en soles.</span>
+        <span className="tabular-nums">
+          {list.length} de {total} cursos
+        </span>
+      </div>
+    </>
+  );
+}

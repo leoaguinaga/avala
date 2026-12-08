@@ -15,6 +15,8 @@ export const organizationPageResponse = z.object({
     phone: z.string().nullable(),
   }),
   courses: z.array(publicCourseCard),
+  /** Firmantes del certificado (hasta dos), para la muestra de la página. */
+  signers: z.array(z.object({ name: z.string(), role: z.string() })),
   stats: z.object({
     activeCourses: z.number().int(),
     certificatesIssued: z.number().int(),

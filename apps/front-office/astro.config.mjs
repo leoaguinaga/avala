@@ -1,7 +1,6 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -12,9 +11,34 @@ export default defineConfig({
   site: "https://avala.pe",
   output: "static",
   adapter: vercel(),
-  integrations: [react(), sitemap()],
+  integrations: [react()],
+  // sitemap.xml y robots.txt son endpoints (src/pages): el sitemap lista cursos vivos de la API.
+  // Enlaces del Front-Office anterior: /verificar/* pasó a /v/* (/cursos/[id] redirige desde src/pages).
+  redirects: {
+    "/verificar": { status: 301, destination: "/v" },
+    "/verificar/no-encontrado": { status: 301, destination: "/v" },
+    "/verificar/[codigo]": { status: 301, destination: "/v/[codigo]" },
+  },
   vite: {
     plugins: [tailwindcss()],
   },
   server: { port: 4321 },
+  env: {
+    schema: {
+      // Back-Office (API /api/v1). Solo lo usa el servidor de Astro.
+      AVALA_API_URL: envField.string({
+        context: "server",
+        access: "secret",
+        default: "http://localhost:3000",
+      }),
+      // Clave compartida con el Back-Office (X-Avala-Service-Key).
+      AVALA_SERVICE_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      // Origen público del Back-Office: «Ingresar», PDF e imágenes OG se enlazan directo.
+      PUBLIC_APP_URL: envField.string({
+        context: "client",
+        access: "public",
+        default: "http://localhost:3000",
+      }),
+    },
+  },
 });

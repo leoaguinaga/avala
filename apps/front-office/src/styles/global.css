@@ -5,12 +5,396 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@layer base {
-  html {
-    @apply bg-bg text-ink font-sans antialiased;
-  }
+/* Movimientos propios del sitio público (los comunes viven en @avala/tokens). */
+@theme {
+  --animate-rise: rise 0.7s var(--ease-out) both;
+  --animate-load: load 0.7s var(--ease-in-out) forwards;
+  --animate-ring: ring 2.6s var(--ease-in-out) infinite;
+  --animate-scan: scan 3.2s var(--ease-in-out) infinite;
+  --animate-seal: seal 0.56s var(--ease-out) both;
+  --animate-stroke: stroke 0.48s var(--ease-out) 0.26s both;
+  --animate-cert-in: cert-in 1s var(--ease-out) 0.18s both;
+  --animate-stamp: stamp 0.52s var(--ease-out) 1s both;
+  --animate-cert-tilt: cert-tilt 1.1s var(--ease-out) 0.2s both;
+  --animate-sheet-in: sheet-in 0.46s var(--ease-out);
+  --animate-sheet-out: sheet-out 0.26s var(--ease-in-out) forwards;
+  --animate-sheet-up: sheet-up 0.46s var(--ease-out);
+  --animate-sheet-down: sheet-down 0.26s var(--ease-in-out) forwards;
+  --animate-fade-out: fade-out 0.26s var(--ease-out) forwards;
+  --animate-flash: flash 0.7s var(--ease-out);
+  --animate-step-f: step-f 0.42s var(--ease-out) both;
+  --animate-step-b: step-b 0.42s var(--ease-out) both;
+  --animate-dash: dash 1.2s linear infinite;
+  --animate-ping-ok: ping-ok 2s var(--ease-out) infinite;
+  --animate-pop-in: pop-in 0.45s var(--ease-out) both;
+  --animate-pop-out: pop-out 0.2s var(--ease-out) forwards;
 
-  :focus-visible {
-    @apply outline-link outline-2 outline-offset-2;
+  /* Landing (/). Las demoras van en --ad (no se hereda; ver @property abajo). */
+  --animate-cert-rise: cert-rise 0.9s var(--ease-out) 0.2s both;
+  --animate-chip-in: chip-in 0.9s var(--ease-out) var(--ad) both;
+  --animate-drift: drift var(--t, 9s) ease-in-out var(--b, 0s) infinite alternate;
+  --animate-marquee: marquee var(--dur, 70s) linear infinite;
+  --animate-role-in: role-in 0.56s var(--ease-out) var(--ad) both;
+  --animate-role-fade: fade 0.2s ease both;
+  --animate-v-up: v-up 0.52s var(--ease-out) var(--ad) both;
+  --animate-v-pop: v-pop 0.48s var(--ease-out) var(--ad) both;
+  --animate-v-in: v-in 0.3s var(--ease-out) var(--ad) both;
+  --animate-ph-in: ph-in 0.76s var(--ease-out) 0.12s both;
+  --animate-cta-in: v-up 0.52s var(--ease-out) 0.57s both, tap 0.38s var(--ease-in-out) 1.25s;
+  --animate-note-1:
+    note-in 0.68s var(--ease-out) 1.45s both, float 9s ease-in-out 2.2s infinite alternate;
+  --animate-note-2:
+    note-in 0.68s var(--ease-out) 3.1s both, float 10s ease-in-out 3.8s infinite alternate-reverse;
+  --animate-btn-ok: btn-ok 0.42s var(--ease-out) 2.65s both;
+  --animate-btn-a: btn-a 0.26s var(--ease-out) 2.65s backwards;
+  --animate-deal: deal 0.86s var(--ease-out) var(--ad) both;
+  --animate-was-out: was-out 0.3s var(--ease-out) 1.5s backwards;
+  --animate-stamp-in: stamp-in 0.46s var(--ease-out) 1.54s both;
+  --animate-scan-line: scan-line 6s var(--ease-in-out) 1.9s infinite;
+  --animate-pill-in: pill-in 0.64s var(--ease-out) 2.8s both;
+  --animate-draw-check: draw-check 0.42s var(--ease-out) 3.2s both;
+  --animate-bar-grow: bar-grow 0.82s var(--ease-out) var(--ad) both;
+  --animate-line-down: line-down 0.7s var(--ease-out) 1.15s both;
+  --animate-live-ping: live-ping 2.2s var(--ease-out) infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes load {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes ring {
+    50% {
+      box-shadow: 0 0 0 2.6cqw rgba(0, 102, 204, 0.06);
+    }
+  }
+  @keyframes scan {
+    0%,
+    10% {
+      top: 12px;
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    55% {
+      top: 106px;
+      opacity: 1;
+    }
+    62%,
+    100% {
+      top: 106px;
+      opacity: 0;
+    }
+  }
+  @keyframes dash {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+  @keyframes ping-ok {
+    from {
+      box-shadow: 0 0 0 0 rgba(26, 127, 55, 0.45);
+    }
+    to {
+      box-shadow: 0 0 0 8px rgba(26, 127, 55, 0);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+  }
+  @keyframes pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes seal {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  @keyframes stroke {
+    from {
+      stroke-dashoffset: 40;
+    }
+  }
+  @keyframes cert-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px) rotateX(14deg) scale(0.97);
+    }
+  }
+  @keyframes cert-tilt {
+    from {
+      opacity: 0;
+      transform: translateY(30px) rotateY(-22deg) rotateX(14deg) scale(0.95);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes sheet-down {
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes flash {
+    0% {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes step-f {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+  @keyframes step-b {
+    from {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes cert-rise {
+    from {
+      --io: 0;
+      --iy: 32px;
+    }
+    to {
+      --io: 1;
+      --iy: 0px;
+    }
+  }
+  @keyframes chip-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes float {
+    to {
+      translate: 0 -7px;
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(calc(-50% - 10px));
+    }
+  }
+  @keyframes role-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+      filter: blur(4px);
+    }
+  }
+  @keyframes v-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes v-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+  @keyframes v-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes ph-in {
+    from {
+      opacity: 0;
+      transform: translateY(32px) scale(0.97);
+    }
+  }
+  @keyframes tap {
+    45% {
+      transform: scale(0.93);
+      background: #48484a;
+    }
+  }
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateX(20px) scale(0.94);
+      filter: blur(4px);
+    }
+  }
+  @keyframes btn-ok {
+    from {
+      background: #1d1d1f;
+    }
+  }
+  @keyframes btn-a {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translate(0, 34%) rotate(0deg);
+    }
+  }
+  @keyframes was-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+  @keyframes stamp-in {
+    from {
+      opacity: 0;
+      transform: scale(1.35);
+      filter: blur(3px);
+    }
+  }
+  @keyframes scan-line {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    3% {
+      opacity: 1;
+    }
+    14% {
+      opacity: 1;
+    }
+    17% {
+      top: 100%;
+      opacity: 0;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
+    }
+  }
+  @keyframes pill-in {
+    from {
+      opacity: 0;
+      scale: 0.9;
+      translate: 0 12px;
+      filter: blur(4px);
+    }
+  }
+  @keyframes draw-check {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+  @keyframes bar-grow {
+    from {
+      clip-path: inset(0 100% 0 0 round 999px);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round 999px);
+    }
+  }
+  @keyframes line-down {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes live-ping {
+    from {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    70%,
+    to {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: rotate(-14deg) scale(1.5);
+      filter: blur(4px);
+    }
+  }
+}
+
+/* Entrada del certificado de la landing: opacidad y desplazamiento animables por separado del giro. */
+@property --io {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --iy {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* Demora de las animaciones de la landing; no se hereda, así cada pieza declara la suya. */
+@property --ad {
+  syntax: "<time>";
+  inherits: false;
+  initial-value: 0ms;
+}
+
+@layer base {
+  body {
+    font-size: 17px;
+    line-height: 1.5;
+    font-feature-settings: "ss01";
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+  }
+  a {
+    @apply text-link decoration-1 underline-offset-[.2em];
+  }
+  /* Hoja de filtros abierta: el fondo no se desplaza. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  [tabindex="-1"]:focus {
+    @apply outline-none;
   }
 }

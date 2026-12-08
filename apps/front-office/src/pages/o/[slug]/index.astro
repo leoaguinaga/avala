@@ -1,0 +1,315 @@
+---
+/**
+ * Página pública de una organización. Prototipo: docs/propuestas/organizacion.html.
+ * SSR con caché compartida de 5 minutos (igual que el `revalidate = 300` de la versión Next).
+ */
+import type { CertificateView } from "@avala/contracts";
+import { organizationPageResponse } from "@avala/contracts";
+import PublicLayout from "../../../layouts/PublicLayout.astro";
+import Certificate from "../../../components/certificate/Certificate.astro";
+import CodeField from "../../../components/verify/CodeField.astro";
+import OrgCatalog from "../../../components/catalog/OrgCatalog.tsx";
+import { getOrNull } from "../../../lib/api";
+import { shortOrgName } from "../../../lib/catalog";
+import { qrSvg } from "../../../lib/example-certificate";
+import { button, wrap } from "../../../lib/ui";
+
+export const prerender = false;
+
+const slug = Astro.params.slug ?? "";
+const data = /^[a-z0-9-]{1,120}$/.test(slug)
+  ? await getOrNull(`/orgs/${slug}`, organizationPageResponse, { clientIp: Astro.clientAddress })
+  : null;
+if (!data) return Astro.rewrite("/404");
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+
+const { org, courses, stats, signers } = data;
+const origin = Astro.url.origin;
+const [qr, miniQr] = await Promise.all([qrSvg(`${origin}/v`), qrSvg(`${origin}/o/${org.slug}`)]);
+const first = courses[0];
+const sample: CertificateView = {
+  code: "AVL-XXXX-XXXX",
+  number: "000000",
+  kind: "Certificado de aprobación",
+  holderName: "Tu nombre aquí",
+  courseTitle: first?.title ?? "Tu curso",
+  courseDetail: first ? `en modalidad ${first.modality.toLowerCase()}.` : null,
+  hours: first?.hours ?? null,
+  grade: "— / 20",
+  issued: "Al aprobar",
+  place: org.city,
+  verifyUrl: `${origin.replace(/^https?:\/\//, "")}/v`,
+  org: {
+    name: org.name,
+    subtitle: [org.tagline, org.ruc ? `RUC ${org.ruc}` : null].filter(Boolean).join(" · ") || null,
+    initials: org.initials,
+    color: org.color,
+    logoUrl: org.logoUrl,
+    city: org.city ? `${org.city}, Perú` : null,
+  },
+  signers: signers.map((s) => ({ ...s, signatureUrl: null })),
+  qrSvg: qr,
+};
+const wa = org.phone
+  ? `https://wa.me/${org.phone.replace(/\D/g, "").replace(/^(?!51)(9\d{8})$/, "51$1")}`
+  : null;
+const shortName = shortOrgName(org.name);
+const fmtN = (n: number) => n.toLocaleString("es-PE").replace(/,/g, " ");
+
+const figs = [
+  { k: "cursos activos", v: stats.activeCourses, count: true },
+  { k: "certificados emitidos", v: stats.certificatesIssued, count: true },
+  ...(stats.firstYear ? [{ k: "primer certificado", v: stats.firstYear, count: false }] : []),
+];
+const h2 = "m-0 text-[clamp(32px,4.4vw,52px)] leading-[1.05] font-medium tracking-[-.04em]";
+const sub = "mt-3.5 mb-0 max-w-[52ch] text-[clamp(17px,1.5vw,19px)] text-muted";
+const steps = [
+  {
+    n: "01",
+    h: "Te matriculas y pagas",
+    p: `Eliges el grupo, pagas y subes el comprobante. ${shortName} lo confirma y te llega el acceso.`,
+    pay: ["Yape", "Plin", "Transferencia"],
+  },
+  {
+    n: "02",
+    h: "Llevas el curso en tu aula",
+    p: "Clases en vivo, grabaciones, materiales y tareas, ordenados por semana. Ves tu avance y tus notas.",
+  },
+  {
+    n: "03",
+    h: "Recibes tu certificado",
+    p: "Al aprobar, se emite con tu nombre, tu nota y un código. Lo descargas y lo compartes con un enlace.",
+  },
+];
+---
+
+<PublicLayout
+  title={`${org.name} · Cursos y certificados`}
+  description={org.tagline || `Cursos con certificado verificable de ${org.name}.`}
+  canonical={`/o/${org.slug}`}
+>
+  <div style={{ "--org": org.color }}>
+    <section
+      aria-labelledby="org-name"
+      class:list={[
+        wrap,
+        "grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-center gap-[clamp(40px,6vw,96px)] pb-[clamp(56px,7vw,96px)] pt-[clamp(48px,7vw,96px)] max-[980px]:grid-cols-1",
+      ]}
+    >
+      <div
+        class="[&>*]:animate-rise [&>:nth-child(2)]:[animation-delay:60ms] [&>:nth-child(3)]:[animation-delay:120ms] [&>:nth-child(4)]:[animation-delay:180ms] [&>:nth-child(5)]:[animation-delay:240ms] [&>:nth-child(6)]:[animation-delay:300ms]"
+      >
+        <div
+          aria-hidden="true"
+          class="bg-org grid size-[88px] place-items-center rounded-[22px] text-[30px] font-semibold leading-none tracking-[-.04em] text-white shadow-[0_1px_1px_rgba(0,0,0,.06),0_14px_30px_-14px_color-mix(in_srgb,var(--org)_60%,transparent)]"
+        >
+          {org.initials}
+        </div>
+        <h1
+          id="org-name"
+          class="mb-0 mt-7 text-balance text-[clamp(44px,6.4vw,80px)] font-medium leading-none tracking-[-.04em]"
+        >
+          {org.name}
+        </h1>
+        {
+          org.tagline && (
+            <p class="text-muted mb-0 mt-[18px] max-w-[32ch] text-pretty text-[clamp(18px,1.8vw,22px)] leading-[1.45] tracking-[-.01em]">
+              {org.tagline}
+            </p>
+          )
+        }
+        {
+          org.ruc && (
+            <div class="text-ink-2 mt-5 inline-flex items-center gap-2 text-sm leading-normal">
+              <i aria-hidden="true" class="bg-ok grid size-5 place-items-center rounded-full">
+                <svg
+                  viewBox="0 0 24 24"
+                  class="stroke-3 size-[11px] fill-none stroke-white [stroke-linecap:round] [stroke-linejoin:round]"
+                >
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+              </i>
+              Organización verificada{" "}
+              <span class="text-muted font-mono text-[13px] tabular-nums">RUC {org.ruc}</span>
+            </div>
+          )
+        }
+        <dl
+          class="border-line-2 mb-0 mt-9 flex gap-[clamp(28px,4vw,48px)] border-t pt-6 max-[620px]:grid max-[620px]:grid-cols-[repeat(3,minmax(0,auto))] max-[620px]:justify-start max-[620px]:gap-5"
+        >
+          {
+            figs.map((f) => (
+              <div class="flex flex-col-reverse max-[620px]:justify-end">
+                <dt class="text-muted whitespace-nowrap text-sm leading-normal max-[620px]:mt-1 max-[620px]:whitespace-normal max-[620px]:text-[13px] max-[620px]:leading-[1.3]">
+                  {f.k}
+                </dt>
+                <dd
+                  class="m-0 text-[clamp(28px,3vw,36px)] font-normal tabular-nums leading-[1.1] tracking-[-.03em]"
+                  data-count={f.count ? f.v : undefined}
+                >
+                  {f.count ? fmtN(f.v) : f.v}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a class={button()} href="#cursos">Ver los cursos</a>
+          {
+            wa && (
+              <a
+                class={button({ variant: "ghost" })}
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                </svg>
+                Escribir por WhatsApp
+              </a>
+            )
+          }
+        </div>
+      </div>
+
+      <figure
+        id="vis"
+        class="animate-fade perspective-[1400px] relative m-0 [animation-delay:150ms] max-[980px]:max-w-[620px]"
+      >
+        <div
+          data-tilt
+          class="animate-cert-tilt transform-3d transition-transform duration-[900ms] ease-out [transform:rotateY(calc(-9deg_+_var(--rx,0deg)))_rotateX(calc(5deg_+_var(--ry,0deg)))]"
+        >
+          <Certificate
+            cert={sample}
+            decorative
+            class="[&_[data-slot=name]]:text-[#b5b5bb] [&_[data-slot=name]]:after:mt-[1cqw] [&_[data-slot=name]]:after:block [&_[data-slot=name]]:after:w-[62%] [&_[data-slot=name]]:after:border-t-[.12cqw] [&_[data-slot=name]]:after:border-dashed [&_[data-slot=name]]:after:border-[#c9c9cf] [&_[data-slot=name]]:after:content-['']"
+          />
+        </div>
+        <figcaption
+          class="animate-fade text-muted mt-[22px] flex justify-between gap-3 text-[13px] [animation-delay:900ms] max-[620px]:[&>span:last-child]:hidden"
+        >
+          <span>Así es el certificado que recibes al aprobar.</span>
+          <span>Con QR y código único</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section
+      id="cursos"
+      aria-labelledby="h-cursos"
+      class="border-line-2 bg-bg-2 border-t py-[clamp(56px,7vw,96px)]"
+    >
+      <div class={wrap}>
+        <h2 id="h-cursos" class={h2}>Cursos de {shortName}.</h2>
+        <p class={sub}>
+          Todos terminan con un certificado que cualquier empresa verifica con su código.
+        </p>
+        <OrgCatalog client:visible courses={courses} miniQr={miniQr} />
+      </div>
+    </section>
+
+    <section aria-labelledby="h-how" class:list={[wrap, "py-[clamp(64px,8vw,112px)]"]}>
+      <h2 id="h-how" class={h2}>Así llevas un curso aquí.</h2>
+      <p class={sub}>Sin grupos de WhatsApp ni capturas perdidas. Todo queda en tu aula.</p>
+      <ol
+        id="steps"
+        class="group/steps mb-0 mt-12 grid list-none grid-cols-3 gap-4 p-0 max-[820px]:grid-cols-1"
+      >
+        {
+          steps.map((s, i) => (
+            <li
+              style={{ "--d": `${i * 90}ms` }}
+              class="border-line-2 group-data-in/steps:translate-y-0 group-data-in/steps:opacity-100 group-data-in/steps:delay-(--d) flex translate-y-4 flex-col gap-2.5 rounded-3xl border bg-white p-7 opacity-0 transition-[opacity,translate] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100"
+            >
+              <span class="text-muted font-mono text-[13px] font-medium leading-[normal]">
+                {s.n}
+              </span>
+              <h3 class="mb-0 mt-3 text-[21px] font-medium tracking-[-.02em]">{s.h}</h3>
+              <p class="text-muted m-0 text-[15px] leading-normal">{s.p}</p>
+              {s.pay && (
+                <div class="mt-auto flex flex-wrap gap-1.5 pt-3.5">
+                  {s.pay.map((p) => (
+                    <span class="bg-bg-2 text-ink-2 inline-flex h-[26px] items-center rounded-full px-2.5 text-xs font-medium">
+                      {p}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section aria-labelledby="h-ver" class:list={[wrap, "pb-[clamp(64px,8vw,112px)]"]}>
+      <div
+        class="bg-ink text-bg-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-8 rounded-[32px] p-[clamp(28px,4vw,48px)] max-[820px]:grid-cols-1"
+      >
+        <div>
+          <h2
+            id="h-ver"
+            class="m-0 text-[clamp(26px,3vw,36px)] font-medium leading-[1.1] tracking-[-.03em]"
+          >
+            ¿Te presentaron un certificado de {shortName}?
+          </h2>
+          <p class="mb-0 mt-2.5 text-base text-[#a1a1a6]">
+            Escribe su código y comprueba al instante si es auténtico y sigue vigente.
+          </p>
+        </div>
+        <CodeField id="ver-code" variant="dark" />
+      </div>
+    </section>
+  </div>
+</PublicLayout>
+
+<script>
+  // Inclinación del certificado con el puntero, cifras que cuentan y pasos que entran.
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const vis = document.getElementById("vis");
+  const tilt = vis?.querySelector<HTMLElement>("[data-tilt]");
+  if (vis && tilt && !reduce && matchMedia("(hover:hover)").matches) {
+    tilt.addEventListener("animationend", () => tilt.classList.remove("animate-cert-tilt"), {
+      once: true,
+    });
+    vis.addEventListener("pointermove", (e) => {
+      const r = vis.getBoundingClientRect();
+      tilt.style.setProperty("--rx", `${((e.clientX - r.left) / r.width - 0.5) * 12}deg`);
+      tilt.style.setProperty("--ry", `${-((e.clientY - r.top) / r.height - 0.5) * 8}deg`);
+    });
+    vis.addEventListener("pointerleave", () => {
+      tilt.style.setProperty("--rx", "0deg");
+      tilt.style.setProperty("--ry", "0deg");
+    });
+  }
+
+  if (!reduce) {
+    const fmt = (n: number) => n.toLocaleString("es-PE").replace(/,/g, " ");
+    document.querySelectorAll<HTMLElement>("[data-count]").forEach((el, i) => {
+      const to = Number(el.dataset.count);
+      const t0 = performance.now() + 350 + i * 90;
+      const f = (n: number) => {
+        const k = Math.min(1, Math.max(0, (n - t0) / 1100));
+        el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) requestAnimationFrame(f);
+      };
+      el.textContent = "0";
+      requestAnimationFrame(f);
+    });
+  }
+
+  const steps = document.getElementById("steps");
+  if (steps) {
+    new IntersectionObserver(
+      ([e], o) => {
+        if (e?.isIntersecting) {
+          steps.setAttribute("data-in", "");
+          o.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    ).observe(steps);
+  }
+</script>

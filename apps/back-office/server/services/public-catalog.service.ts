@@ -80,7 +80,7 @@ export async function listPublicCourseCardsByOrgSlug(
 export async function getPublicOrganization(slug: string) {
   const org = await db.organization.findUnique({ where: { slug } });
   if (!org) return null;
-  const [courses, issued, first] = await Promise.all([
+  const [courses, issued, first, signers] = await Promise.all([
     listPublicCourseCards(org.id),
     db.certificate.count({
       where: {
@@ -93,6 +93,12 @@ export async function getPublicOrganization(slug: string) {
       where: { enrollment: { course: { organizationId: org.id } } },
       orderBy: { issuedAt: "asc" },
       select: { issuedAt: true },
+    }),
+    db.orgSigner.findMany({
+      where: { organizationId: org.id },
+      orderBy: { order: "asc" },
+      take: 2,
+      select: { name: true, role: true },
     }),
   ]);
   return {
@@ -108,6 +114,7 @@ export async function getPublicOrganization(slug: string) {
       phone: org.contactPhone,
     },
     courses,
+    signers,
     stats: {
       activeCourses: courses.length,
       certificatesIssued: issued,

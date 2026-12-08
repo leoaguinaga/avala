@@ -1,0 +1,47 @@
+---
+/**
+ * Catálogo de todos los cursos públicos. Prototipo: docs/propuestas/cursos.html.
+ * SSR con caché compartida de 5 minutos; los filtros viven en la isla GlobalCatalog.
+ */
+import { listCoursesResponse } from "@avala/contracts";
+import PublicLayout from "../layouts/PublicLayout.astro";
+import GlobalCatalog from "../components/catalog/GlobalCatalog.tsx";
+import { getOrNull } from "../lib/api";
+import { qrSvg } from "../lib/example-certificate";
+import { wrap } from "../lib/ui";
+
+export const prerender = false;
+
+const [data, qr] = await Promise.all([
+  getOrNull("/courses", listCoursesResponse, { clientIp: Astro.clientAddress }),
+  qrSvg(`${Astro.url.origin}/v`),
+]);
+const courses = data?.courses ?? [];
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+---
+
+<PublicLayout
+  title="Cursos con certificado verificable"
+  description="Cursos de instituciones y docentes que enseñan con Avala. Cada certificado se comprueba con su código, desde cualquier celular."
+  canonical="/cursos"
+>
+  <div class={wrap}>
+    <header
+      class="[&>*]:animate-rise pt-[clamp(56px,8vw,104px)] [&>:nth-child(2)]:[animation-delay:60ms]"
+    >
+      <h1
+        class="m-0 max-w-[14ch] text-balance text-[clamp(44px,6.6vw,84px)] font-medium leading-none tracking-[-.04em]"
+      >
+        Cursos con certificado verificable.
+      </h1>
+      <p
+        class="text-muted [&_b]:text-ink mb-0 mt-5 max-w-[44ch] text-pretty text-[clamp(18px,1.8vw,22px)] leading-[1.45] [&_b]:font-medium"
+      >
+        De instituciones y docentes que enseñan con Avala. <b
+          >Cada certificado se comprueba con su código</b
+        >, desde cualquier celular.
+      </p>
+    </header>
+    <GlobalCatalog client:load courses={courses} qr={qr} />
+  </div>
+</PublicLayout>

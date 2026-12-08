@@ -1,0 +1,19 @@
+---
+import Base, { type MetaProps } from "./Base.astro";
+import SiteNav from "../components/site/SiteNav.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
+
+/** Marco de cada página pública: menú global, contenido y pie. */
+interface Props extends MetaProps {
+  footer?: boolean;
+}
+const { footer = true, ...meta } = Astro.props;
+---
+
+<Base {...meta}>
+  <SiteNav />
+  <main id="app" tabindex="-1" class="flex-1 focus:outline-none">
+    <slot />
+  </main>
+  {footer && <SiteFooter />}
+</Base>

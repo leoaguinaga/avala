@@ -72,7 +72,7 @@ Back-Office (Next) ──► Prisma ──► Postgres (único dueño de la base
 
 | Ruta | Origen actual | Render | Interactividad (islas) |
 | --- | --- | --- | --- |
-| `/` | `(avala-public)/page.tsx` + `features/landing` | estático, rebuild por webhook | despiece del certificado, roles animados, FAQ → JS vanilla o isla mínima |
+| `/` | `(avala-public)/page.tsx` + `features/landing` | SSR + caché 5 min (los cursos destacados cambian) | despiece del certificado, roles animados, FAQ → JS vanilla o isla mínima |
 | `/cursos` | `(avala-public)/cursos` | SSR + caché 60 s | filtros en URL, hoja de filtros → isla |
 | `/o/[slug]` | `(avala-public)/o/[slug]` | SSR + caché | catálogo de la organización → isla |
 | `/o/[slug]/cursos/[curso]` | idem | SSR + caché | grupos, temario, hoja de matrícula (4 pasos) → isla |
@@ -82,7 +82,7 @@ Back-Office (Next) ──► Prisma ──► Postgres (único dueño de la base
 | `/v`, `/v/[codigo]` | idem | SSR, caché corta | buscador de código; estados válido/revocado/vencido/no encontrado |
 | `/p/[usuario]` | idem | SSR | compartir perfil |
 | `/privacidad`, `/terminos` | `(public)` | estático | — |
-| `sitemap.xml`, `robots.txt`, redirecciones 301 `/verificar/*` → `/v/*` | `app/sitemap.ts`, `robots.ts` | `@astrojs/sitemap` + `redirects` | — |
+| `sitemap.xml`, `robots.txt`, redirecciones 301 `/verificar/*` → `/v/*` | `app/sitemap.ts`, `robots.ts` | endpoints SSR + `redirects` | — |
 
 **Islas:** usar **React** como framework de islas (`@astrojs/react`). Ya tenemos los componentes interactivos escritos en React; reescribirlos en otro framework es trabajo sin valor. Directiva por defecto `client:visible`; `client:load` solo arriba del pliegue.
 
@@ -192,6 +192,10 @@ Pendiente para la Fase 4/5: el límite es en memoria (por instancia de Vercel); 
 - **Verificación:** tests de contrato (vitest) por endpoint: entrada inválida → 400, no encontrado → 404, forma de salida = esquema.
 
 ### Fase 4 · Front-Office en Astro, página por página
+> HECHA (8 dic 2026). Todas las rutas públicas de la tabla viven en `apps/front-office` (la matrícula es la hoja de 4 pasos de la página del curso; no hay `/matricular` aparte) (Astro 7 + islas React), todo en Tailwind: `check:styles` limpio (274 archivos), sin CSS por página; los movimientos propios están en `src/styles/global.css` (`@theme`, con `@property --ad` para demoras que no se heredan). Cada página se comparó con legacy (3100) a 1440 y 390 px: mismas alturas de sección (±0–6 px). Datos por `/api/v1/public` (`lib/api.ts`: `callApi`/`getOrNull`, clave de servicio e IP del cliente); escrituras por Astro Actions (`lookupDni`, `createEnrollment`, `receiptUpload`, `submitReceipt`, `requestDemo`). Islas: `GlobalCatalog`/`OrgCatalog` (filtros), `CourseEnroll` (`client:load`, 4 pasos), `ReceiptForm` (`/m`), `DemoForm`, `LandingCatalog`; el resto es JS vanilla en `<script>` (acordeones y entradas en `lib/accordion.ts`, despiece y casos en `/`). Caché: `/` y `/cursos` 5 min, `/para-organizaciones` 1 h, `/m` y `/p` `private, no-store`. `sitemap.xml` y `robots.txt` son endpoints (el sitemap lista organizaciones y cursos vivos vía `/public/sitemap`; por eso se quitó `@astrojs/sitemap`, que solo ve páginas del build); 301 `/verificar`, `/verificar/[codigo]` → `/v/…` en `redirects` y `/cursos/[id]` → `/cursos` (endpoint, porque el destino no tiene el parámetro). Cambios de soporte: `organizationPageResponse.signers`; el checkout de matrícula ya no inventa datos de pago (devolvía un Yape y una cuenta BCP de relleno); `--color-org` en `@theme inline`. `/m/[token]` no tenía prototipo: diseño nuevo con las piezas de la matrícula.
+>
+> Pendiente de revisar fuera del código: textos legales (D.S. 016-2024-JUS, correo `privacidad@avala.pe` de relleno) y el aviso de RENIEC simulado en desarrollo.
+
 Orden (de menor a mayor interactividad, para fijar los patrones pronto):
 1. Layout base, `SiteNav`, `SiteFooter`, `Certificate` (componente `.astro`, sin JS).
 2. `/v` y `/v/[codigo]` — primera página que consume la API.
@@ -206,7 +210,7 @@ Orden (de menor a mayor interactividad, para fijar los patrones pronto):
 Por cada página: traducir su `_styles/*.css` a Tailwind, comparar con el prototipo de `docs/propuestas/` y con la versión Next lado a lado, borrar el CSS.
 
 ### Fase 5 · Corte
-- Redirecciones 301 de rutas viejas, `sitemap`, `robots`, `noindex` donde toque.
+- Redirecciones, `sitemap`, `robots` y `noindex` ya están (Fase 4); revisar que el dominio definitivo (`site`) quede bien en ambos.
 - Lighthouse en `/`, `/cursos` y `/v/[codigo]` (objetivo: JS inicial de `/` < 50 KB).
 - Retirar del Back-Office todo lo público que quedó (`(avala-public)`, `(public)`, `features/landing`, `catalog`, `organizations`, `for-orgs`, `verification`, `course-page`, `components/avala/site`).
 - `check:styles` en verde en ambos proyectos.

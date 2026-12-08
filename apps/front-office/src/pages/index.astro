@@ -1,10 +1,1358 @@
 ---
-import Base from "../layouts/Base.astro";
+/**
+ * Landing. Prototipo: docs/propuestas/landing.html.
+ * SSR con caché compartida de 5 minutos: el certificado de ejemplo se dibuja en el servidor y los
+ * cursos destacados vienen de la API. Testimonios, panel y certificado son de ejemplo y lo dicen.
+ */
+import { listCoursesResponse } from "@avala/contracts";
+import PublicLayout from "../layouts/PublicLayout.astro";
+import Certificate from "../components/certificate/Certificate.astro";
+import LandingCatalog from "../components/landing/LandingCatalog.tsx";
+import { getOrNull } from "../lib/api";
+import { byStart } from "../lib/catalog";
+import { exampleCertificate } from "../lib/example-certificate";
+import { button, wrap } from "../lib/ui";
+
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+
+const [cert, data] = await Promise.all([
+  exampleCertificate(Astro.url),
+  getOrNull("/courses", listCoursesResponse, { clientIp: Astro.clientAddress }),
+]);
+const courses = data?.courses ?? [];
+const featured = [...courses].sort(byStart).slice(0, 8);
+
+const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
+const sec = "scroll-mt-[88px] py-[clamp(88px,12vw,160px)]";
+const h2 =
+  "m-0 max-w-[16ch] text-balance text-[clamp(36px,5.2vw,64px)] font-medium leading-[1.04] tracking-[-.04em]";
+const sub =
+  "mb-0 mt-5 max-w-[46ch] text-[clamp(18px,1.6vw,21px)] leading-[1.45] tracking-[-.005em] text-muted";
+const reveal =
+  "translate-y-6 opacity-0 transition-[opacity,translate] duration-[900ms] ease-smooth data-in:translate-y-0 data-in:opacity-100 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none";
+const avatar =
+  "grid flex-none place-items-center rounded-full bg-(--c) font-medium leading-none text-white";
+const bdg =
+  "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap before:size-1.5 before:rounded-full before:bg-current before:content-['']";
+const bdgMd = "h-6 px-2.5 text-[12px]";
+const tone = {
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  risk: "bg-risk-bg text-risk",
+  mute: "bg-bg-2 text-muted before:size-[5px] before:border before:border-dashed before:border-current before:bg-transparent",
+};
+const check = "m5 12 5 5 9-10";
+
+/* Resalte de una parte del certificado (despiece y recortes): `data-focus` vive en el papel. */
+const focus = [
+  "[&_[data-part]]:transition-[opacity,background-color,box-shadow] [&_[data-part]]:duration-[220ms] [&_[data-part]]:ease-out motion-reduce:[&_[data-part]]:duration-200",
+  "[&_[data-focus]_[data-part]]:opacity-[.16] [&_[data-focus]_[data-slot=micro]]:opacity-20",
+  "[&_[data-focus=emisor]_[data-part~=emisor]]:rounded-[.4cqw] [&_[data-focus=emisor]_[data-part~=emisor]]:bg-[rgba(0,102,204,.07)] [&_[data-focus=emisor]_[data-part~=emisor]]:opacity-100! [&_[data-focus=emisor]_[data-part~=emisor]]:shadow-[0_0_0_.7cqw_rgba(0,102,204,.07)] [&_[data-focus=emisor]_[data-part~=emisor]]:delay-[120ms] [&_[data-focus=emisor]_[data-part~=emisor]]:duration-[450ms]",
+  "[&_[data-focus=curso]_[data-part~=curso]]:rounded-[.4cqw] [&_[data-focus=curso]_[data-part~=curso]]:bg-[rgba(0,102,204,.07)] [&_[data-focus=curso]_[data-part~=curso]]:opacity-100! [&_[data-focus=curso]_[data-part~=curso]]:shadow-[0_0_0_.7cqw_rgba(0,102,204,.07)] [&_[data-focus=curso]_[data-part~=curso]]:delay-[120ms] [&_[data-focus=curso]_[data-part~=curso]]:duration-[450ms]",
+  "[&_[data-focus=nota]_[data-part~=nota]]:rounded-[.4cqw] [&_[data-focus=nota]_[data-part~=nota]]:bg-[rgba(0,102,204,.07)] [&_[data-focus=nota]_[data-part~=nota]]:opacity-100! [&_[data-focus=nota]_[data-part~=nota]]:shadow-[0_0_0_.7cqw_rgba(0,102,204,.07)] [&_[data-focus=nota]_[data-part~=nota]]:delay-[120ms] [&_[data-focus=nota]_[data-part~=nota]]:duration-[450ms]",
+  "[&_[data-focus=codigo]_[data-part~=codigo]]:rounded-[.4cqw] [&_[data-focus=codigo]_[data-part~=codigo]]:bg-[rgba(0,102,204,.07)] [&_[data-focus=codigo]_[data-part~=codigo]]:opacity-100! [&_[data-focus=codigo]_[data-part~=codigo]]:shadow-[0_0_0_.7cqw_rgba(0,102,204,.07)] [&_[data-focus=codigo]_[data-part~=codigo]]:delay-[120ms] [&_[data-focus=codigo]_[data-part~=codigo]]:duration-[450ms]",
+];
+const pinPaper =
+  "rounded-none! outline-0! origin-top-left transition-transform duration-[900ms] ease-in-out motion-reduce:transition-none data-[focus=emisor]:[transform:scale(1.18)] data-[focus=curso]:[transform:translate(-1.8%,-9.9%)_scale(1.18)] data-[focus=nota]:[transform:translate(-1.8%,-12.6%)_scale(1.18)] data-[focus=codigo]:[transform:translate(-18%,-18%)_scale(1.18)]";
+
+/* Despiece en escritorio: el paso activo entra, los demás quedan tenues. */
+const stepIn =
+  "min-[901px]:opacity-[.28] min-[901px]:transition-[opacity,translate,filter] min-[901px]:duration-[220ms] min-[901px]:ease-out min-[901px]:group-data-on/step:opacity-100 min-[901px]:group-data-on/step:duration-[600ms] min-[901px]:group-data-on/step:delay-(--d) min-[901px]:group-data-pre/step:translate-y-4 min-[901px]:group-data-pre/step:opacity-0 min-[901px]:group-data-pre/step:blur-[4px] min-[901px]:group-data-pre/step:transition-none";
+const rowIn =
+  "min-[901px]:group-data-on/step:transition-[opacity,translate,filter] min-[901px]:group-data-on/step:duration-[600ms] min-[901px]:group-data-on/step:ease-out min-[901px]:group-data-on/step:delay-[calc(220ms+var(--r,0)*40ms)] min-[901px]:group-data-pre/step:translate-y-2 min-[901px]:group-data-pre/step:opacity-0 min-[901px]:group-data-pre/step:blur-[4px]";
+const row = `flex items-center gap-3 border-t border-line-2 px-[18px] py-[13px] ${rowIn}`;
+const grow = "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap";
+const meta = "text-[13px] text-muted";
+
+const ORIGIN = { emisor: "0% 0%", curso: "0% 55%", nota: "0% 72%", codigo: "100% 100%" } as const;
+
+const flow = [
+  {
+    pos: "left-[7%] top-[clamp(300px,30vw,350px)]",
+    d: "700ms",
+    t: "9s",
+    b: "-2s",
+    ok: true,
+    ic: [
+      "M9 11l2 2 4-4",
+      "M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z",
+    ],
+    pre: "Examen final ",
+    b1: "18 / 20",
+    post: "",
+    num: true,
+  },
+  {
+    pos: "left-[12%] top-[clamp(380px,36vw,440px)]",
+    d: "850ms",
+    t: "10s",
+    b: "-5s",
+    ok: false,
+    ic: ["m12 3 9 5-9 5-9-5 9-5z", "m3 13 9 5 9-5"],
+    pre: "Faltan ",
+    b1: "2 módulos",
+    post: " para terminar",
+    num: false,
+  },
+  {
+    pos: "right-[8%] top-[clamp(290px,29vw,335px)]",
+    d: "775ms",
+    t: "8.5s",
+    b: "-3.5s",
+    ok: true,
+    ic: [
+      "M6 6h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z",
+      "M3 10h18M7 15h3",
+    ],
+    pre: "Pago confirmado ",
+    b1: "S/ 180",
+    post: "",
+    num: true,
+  },
+  {
+    pos: "right-[11%] top-[clamp(375px,35vw,430px)]",
+    d: "925ms",
+    t: "9.5s",
+    b: "-1s",
+    ok: false,
+    ic: ["M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z", "M14 3v5h5"],
+    pre: "",
+    b1: "3 materiales",
+    post: " por revisar",
+    num: false,
+  },
+];
+
+const T = {
+  mp: {
+    q: "Antes confirmaba los pagos uno por uno en WhatsApp. Ahora los veo en una lista y los confirmo en un minuto.",
+    av: "MP",
+    c: "#c2410c",
+    n: "Milagros Puicón",
+    r: "Docente · Seguridad industrial",
+  },
+  at: {
+    q: "Mis alumnos dejaron de preguntarme qué tocaba cada semana. Lo ven en el aula, con fechas.",
+    av: "AT",
+    c: "#9f1239",
+    n: "Ana Torres",
+    r: "Instructora de Excel",
+  },
+  cd: {
+    q: "Una empresa nos llamó para comprobar un certificado. Les pasamos el código y en segundos lo vieron.",
+    av: "CD",
+    c: "#1d1d1f",
+    n: "Carlos Díaz",
+    r: "Gerente · Certificadora en Chiclayo",
+  },
+  js: {
+    q: "Pegué los enlaces de YouTube que ya tenía y el curso quedó armado en una tarde.",
+    av: "JS",
+    c: "#0f5f5c",
+    n: "Jorge Sánchez",
+    r: "Docente · Instituto contable",
+  },
+  rq: {
+    q: "Me gustó saber exactamente qué me faltaba para certificar. Sin preguntarle a nadie.",
+    av: "RQ",
+    c: "#6e6e73",
+    n: "Rosa Quispe",
+    r: "Alumna · Trabajo seguro en altura",
+  },
+  lr: {
+    q: "Compartí mi certificado en LinkedIn con su enlace de verificación. Me lo pidieron en una entrevista.",
+    av: "LR",
+    c: "#1f4fd8",
+    n: "Lucía Ramos",
+    r: "Alumna · Enfermería en emergencias",
+  },
+  ce: {
+    q: "Ya no armamos los certificados en Word al final de cada grupo. Salen solos cuando el alumno aprueba.",
+    av: "CE",
+    c: "#1f4fd8",
+    n: "Coordinación académica",
+    r: "Clínica Escuela Lambayeque",
+  },
+  rv: {
+    q: "Califico sobre 20 como siempre, pero ahora la nota queda registrada y el alumno la ve al instante.",
+    av: "RV",
+    c: "#0f5f5c",
+    n: "Ricardo Vela",
+    r: "Docente · Contabilidad para mypes",
+  },
+};
+const tracks = [
+  { dur: "70s", rev: false, items: [T.mp, T.at, T.cd, T.js, T.rq, T.lr] },
+  { dur: "80s", rev: true, items: [T.rq, T.lr, T.ce, T.rv, T.mp, T.at] },
+];
+
+const roleTabs = [
+  { id: "ins", label: "Instructores independientes" },
+  { id: "cer", label: "Certificadoras" },
+  { id: "ist", label: "Institutos y academias" },
+];
+const roleCopy = {
+  ins: {
+    h: "Tus cursos y tus alumnos, fuera del chat.",
+    p: "Tienes cuatro cursos y veinte alumnos que te escriben a toda hora. Avala te da una página propia, matrículas que no se pierden y un aula donde cada alumno ve qué le toca.",
+    pts: [
+      "Tu página en avala.pe con tus cursos y precios",
+      "Pagos por Yape o Plin que confirmas en un clic",
+      "Tus clases de YouTube y Zoom, ordenadas por semana",
+    ],
+  },
+  cer: {
+    h: "Certificados que nadie puede falsificar.",
+    p: "Tu prestigio depende de que tus certificados valgan. Cada uno lleva tu RUC, tus firmas, un número correlativo y un código que cualquier empresa comprueba sin llamarte.",
+    pts: [
+      "Emisión en lote al cerrar cada grupo",
+      "Revocación inmediata, visible en la verificación",
+      "Registro de cada vez que alguien verifica",
+    ],
+  },
+  ist: {
+    h: "Varios docentes, una sola marca.",
+    p: "Cada curso abre grupos con sus fechas, su docente, sus clases en vivo y sus notas. Tú ves toda la operación en un panel, sin pedir reportes por WhatsApp.",
+    pts: [
+      "Docentes con su propio acceso y sus grupos",
+      "Fechas por bloque y clases en vivo por grupo",
+      "Pagos, notas y certificados de toda la institución",
+    ],
+  },
+};
+const phoneCourses = [
+  { b: "Excel intermedio para oficinas", s: "12 h · Inicio libre", p: "S/ 90", ad: "[--ad:390ms]" },
+  { b: "Tablas dinámicas desde cero", s: "8 h · 15 ene", p: "S/ 70", ad: "[--ad:450ms]" },
+  { b: "Power BI para reportes", s: "16 h · 2 feb", p: "S/ 150", ad: "[--ad:510ms]" },
+];
+const papers = [
+  {
+    cls: "[transform:translate(-18%,-14%)_rotate(-6deg)] [--ad:140ms]",
+    name: "Lucía Ramos Vega",
+    course: "Trabajo seguro en altura · 24 h",
+    swap: false,
+    scan: false,
+  },
+  {
+    cls: "[transform:translate(18%,-26%)_rotate(5deg)] [--ad:260ms]",
+    name: "Pedro Llontop Chero",
+    course: "Trabajo en espacios confinados · 16 h",
+    swap: true,
+    scan: false,
+  },
+  {
+    cls: "[transform:translate(0,8%)_rotate(-1deg)] [--ad:380ms]",
+    name: "Rosa Quispe Huamán",
+    course: "Trabajo seguro en altura · 24 h",
+    swap: false,
+    scan: true,
+  },
+];
+const lanes = [
+  {
+    n: "Contabilidad para mypes",
+    x: "0%",
+    w: "46%",
+    av: "RV",
+    c: "#0f5f5c",
+    live: true,
+    s: "R. Vela · 24",
+    row: "[--ad:220ms]",
+    bar: "[--ad:420ms]",
+  },
+  {
+    n: "NIIF para pymes",
+    x: "22%",
+    w: "44%",
+    av: "JS",
+    c: "#1f4fd8",
+    live: false,
+    s: "J. Sánchez · 18",
+    row: "[--ad:270ms]",
+    bar: "[--ad:510ms]",
+  },
+  {
+    n: "Tributación 2026",
+    x: "8%",
+    w: "62%",
+    av: "MC",
+    c: "#9a5b00",
+    live: true,
+    s: "M. Chávez · 31",
+    row: "[--ad:320ms]",
+    bar: "[--ad:600ms]",
+  },
+  {
+    n: "Excel contable",
+    x: "52%",
+    w: "36%",
+    av: "AT",
+    c: "#9f1239",
+    live: false,
+    s: "A. Torres · 15",
+    row: "[--ad:370ms]",
+    bar: "[--ad:690ms]",
+  },
+];
+const stats = [
+  { n: 4, l: "docentes", ad: "[--ad:1250ms]", live: false },
+  { n: 88, l: "alumnos activos", ad: "[--ad:1320ms]", live: false },
+  { n: 2, l: "en vivo hoy", ad: "[--ad:1390ms]", live: true },
+];
+
+const faqs = [
+  [
+    "¿Tengo que subir mis videos?",
+    "No. Avala no aloja video. Pegas el enlace de YouTube, Drive, un PDF o tu sala de Zoom o Meet, y el aula lo ordena por semanas con sus fechas.",
+  ],
+  [
+    "¿Cómo me pagan mis alumnos?",
+    "Como hoy: por Yape, Plin o transferencia. El alumno envía su comprobante desde su matrícula, y tú lo confirmas o lo marcas como observado si el monto no cuadra.",
+  ],
+  [
+    "¿El certificado lleva mi marca?",
+    "Sí. Lleva tu logo, tu razón social y RUC, tu color y las firmas que elijas. Avala aparece solo como custodio del código de verificación.",
+  ],
+  [
+    "¿Qué pasa si tengo que anular un certificado?",
+    "Lo revocas desde tu panel. Desde ese momento la página de verificación lo muestra como revocado y el PDF lleva una marca de agua.",
+  ],
+  [
+    "¿Mis alumnos necesitan instalar algo?",
+    "No. El aula funciona en el navegador del celular o de la computadora, con su correo y una contraseña.",
+  ],
+];
+
+const roleOn = "group-data-enter/role:animate-v-up";
+const live =
+  "relative inline-block size-1.5 flex-none rounded-full bg-ok align-middle after:absolute after:inset-0 after:animate-live-ping after:rounded-full after:bg-ok after:content-[''] group-data-paused/roles:after:[animation-play-state:paused] motion-reduce:after:animate-none";
+const rvis =
+  "relative grid min-h-[440px] min-w-0 overflow-hidden rounded-3xl bg-bg-2 group-data-enter/role:animate-role-in group-data-enter/role:[--ad:80ms] group-data-unseen/roles:*:opacity-0 group-data-paused/roles:**:[animation-play-state:paused]! motion-reduce:**:animate-none! max-[560px]:min-h-[400px]";
+const note =
+  "absolute flex origin-right items-center gap-2.5 rounded-2xl border border-line-2 bg-white px-3 py-2.5 text-[12.5px] shadow-[0_1px_2px_rgba(16,24,40,.04),0_16px_32px_-16px_rgba(16,24,40,.28)] [&_b]:block [&_b]:font-medium";
+const ti = "grid size-7 flex-none place-items-center rounded-full";
 ---
 
-<Base title="Avala">
-  <main class="max-w-page px-gutter mx-auto grid min-h-dvh place-content-center gap-3">
-    <h1 class="text-4xl font-semibold tracking-tight">Avala</h1>
-    <p class="text-muted">Front-Office en Astro. La landing llega en la Fase 4.</p>
-  </main>
-</Base>
+<PublicLayout
+  title="Avala"
+  description="Avala ordena tu curso —clases, cobros y notas— y lo cierra con un certificado que cualquiera verifica en segundos."
+  canonical="/"
+>
+  <section
+    class="relative overflow-hidden pt-[clamp(48px,7vw,88px)] text-center"
+    aria-labelledby="h-hero"
+  >
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute left-1/2 top-0 z-0 h-full w-[min(1320px,100%)] -translate-x-1/2 max-[1099px]:hidden"
+    >
+      {
+        flow.map((f) => (
+          <div
+            class:list={["animate-chip-in motion-reduce:animate-none! absolute", f.pos]}
+            style={{ "--ad": f.d }}
+          >
+            <span
+              style={{ "--t": f.t, "--b": f.b }}
+              class="animate-drift border-line-2 text-muted [&_b]:text-ink-2 motion-reduce:animate-none! inline-flex h-[34px] items-center gap-2 whitespace-nowrap rounded-full border bg-white pl-[5px] pr-3.5 text-[12.5px] tracking-[-.005em] [&_b]:font-medium"
+            >
+              <i
+                class:list={[
+                  "grid size-6 flex-none place-items-center rounded-full",
+                  f.ok ? "bg-ok-bg text-ok" : "bg-bg-2 text-ink-2",
+                ]}
+              >
+                <svg viewBox="0 0 24 24" class:list={[svg, "size-[13px] stroke-2"]}>
+                  {f.ic.map((d) => (
+                    <path d={d} />
+                  ))}
+                </svg>
+              </i>
+              <span>
+                {f.pre}
+                <b class:list={[f.num && "tabular-nums"]}>{f.b1}</b>
+                {f.post}
+              </span>
+            </span>
+          </div>
+        ))
+      }
+    </div>
+    <div class:list={[wrap, "relative z-[1]"]}>
+      <h1
+        id="h-hero"
+        class="m-0 mx-auto max-w-[13ch] text-balance text-[clamp(44px,7.6vw,96px)] font-medium leading-none tracking-[-.04em]"
+      >
+        Certificados que se defienden solos.
+      </h1>
+      <p
+        class="text-muted [&_strong]:text-ink mx-auto mb-0 mt-6 max-w-[34ch] text-balance text-[clamp(19px,2vw,24px)] leading-[1.4] tracking-[-.01em] [&_strong]:font-medium"
+      >
+        Avala ordena tu curso —<strong>clases, cobros y notas</strong>— y lo cierra con un
+        certificado que cualquiera verifica en segundos.
+      </p>
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <a class={button()} href="/para-organizaciones#demo">Pedir una demo</a>
+        <a class={button({ variant: "ghost" })} href="#cursos">Explorar cursos</a>
+      </div>
+      <p class="text-muted mb-0 mt-4 text-[13px]">
+        Para instructores, certificadoras e institutos del Perú.
+      </p>
+    </div>
+    <div
+      id="stage"
+      class="px-gutter mt-[clamp(40px,5vw,64px)] pb-[clamp(48px,6vw,80px)] [perspective-origin:50%_0%] [perspective:1600px]"
+    >
+      <Certificate
+        cert={cert}
+        class="animate-cert-rise motion-reduce:animate-none! motion-reduce:transform-none! mx-auto w-[min(1080px,100%)] origin-top opacity-[calc(var(--io)*var(--so,.4))] will-change-[transform,opacity] [transform:translateY(var(--iy))_rotateX(var(--tilt,18deg))_scale(var(--sc,.94))]"
+      />
+      <p class="text-muted mb-0 mt-6 text-[13px]">
+        Certificado de ejemplo. Ni la organización ni la alumna son reales.
+      </p>
+    </div>
+  </section>
+
+  <section class:list={[sec, "bg-bg-2"]} id="cursos" aria-labelledby="h-cursos">
+    <div class={wrap}>
+      <div class="flex flex-wrap items-end justify-between gap-8">
+        <div>
+          <h2 class:list={[h2, reveal]} data-reveal id="h-cursos">
+            Cursos con certificado verificable.
+          </h2>
+          <p class:list={[sub, reveal]} data-reveal>
+            De todas las organizaciones que enseñan con Avala. Cada curso tiene grupos con fecha de
+            inicio y se paga por Yape, Plin o transferencia.
+          </p>
+        </div>
+        <a
+          class="group/la text-link inline-flex items-center gap-1.5 font-medium no-underline hover:underline"
+          href="/cursos"
+        >
+          Ver todos los cursos
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class:list={[
+              svg,
+              "ease-smooth stroke-2 transition-transform duration-[250ms] group-hover/la:translate-x-[3px]",
+            ]}
+          >
+            <path d="M5 12h14M13 6l6 6-6 6"></path>
+          </svg>
+        </a>
+      </div>
+      <LandingCatalog client:visible courses={featured} total={courses.length} qr={cert.qrSvg} />
+    </div>
+  </section>
+
+  <section class:list={[sec, "overflow-hidden"]} id="testimonios" aria-labelledby="h-testi">
+    <div class={wrap}>
+      <h2 class:list={[h2, reveal]} data-reveal id="h-testi">
+        Lo que cambia cuando el curso sale del chat.
+      </h2>
+      <p class:list={[sub, reveal]} data-reveal>
+        Instructores, certificadoras y alumnos, contado por ellos. <span
+          class="text-[.8em] text-[#8e8e93]">Testimonios de ejemplo.</span
+        >
+      </p>
+    </div>
+    {
+      tracks.map((t, ti) => (
+        <div
+          class:list={[
+            "group/mq [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)] motion-reduce:overflow-x-auto",
+            ti === 0 ? "mt-[clamp(40px,5vw,64px)]" : "mt-5",
+          ]}
+        >
+          <div
+            style={{ "--dur": t.dur }}
+            class:list={[
+              "animate-marquee flex w-max gap-5 group-hover/mq:[animation-play-state:paused] motion-reduce:animate-none",
+              t.rev && "[animation-direction:reverse]",
+            ]}
+          >
+            {[...t.items, ...t.items].map((x, i) => (
+              <figure
+                aria-hidden={i >= t.items.length ? "true" : undefined}
+                class="border-line-2 m-0 flex w-[360px] flex-none flex-col justify-between gap-7 rounded-[22px] border bg-white p-6 max-[560px]:w-[300px]"
+              >
+                <blockquote class="text-ink m-0 text-[17px] leading-[1.45] tracking-[-.01em]">
+                  {x.q}
+                </blockquote>
+                <figcaption class="flex items-center gap-3 text-[14px]">
+                  <span
+                    style={{ "--c": x.c }}
+                    aria-hidden="true"
+                    class:list={[avatar, "size-9 text-[13px]"]}
+                  >
+                    {x.av}
+                  </span>
+                  <span>
+                    <b class="block font-medium">{x.n}</b>
+                    <small class="text-muted block text-[13px]">{x.r}</small>
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class:list={[sec, "bg-bg-2"]} id="para-quien" aria-labelledby="h-who">
+    <div class={wrap}>
+      <h2 class:list={[h2, reveal]} data-reveal id="h-who">Hecho para quien enseña y certifica.</h2>
+      <p class:list={[sub, reveal]} data-reveal>
+        Si hoy tu curso vive en un grupo de WhatsApp, una carpeta de Drive y un Excel de pagos,
+        Avala lo pone en orden sin cambiar cómo enseñas.
+      </p>
+      <div
+        id="seg"
+        role="tablist"
+        aria-label="Elige tu caso"
+        data-reveal
+        class:list={[
+          reveal,
+          "relative mt-11 inline-flex max-w-full overflow-x-auto rounded-full bg-[#e8e8ed] p-1 [scrollbar-width:none] max-[900px]:flex [&::-webkit-scrollbar]:hidden",
+        ]}
+      >
+        <span
+          id="seg-thumb"
+          aria-hidden="true"
+          class="w-(--w,0px) translate-x-(--x,0px) absolute left-0 top-1 h-10 rounded-full bg-white shadow-[0_1px_2px_rgba(16,24,40,.08),0_4px_12px_-4px_rgba(16,24,40,.12)] transition-[translate,width] duration-[450ms] ease-out motion-reduce:transition-none"
+        ></span>
+        {
+          roleTabs.map((t, i) => (
+            <button
+              role="tab"
+              id={`t-${t.id}`}
+              aria-controls={`p-${t.id}`}
+              aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? undefined : -1}
+              class="text-muted hover:text-ink aria-selected:text-ink relative z-[1] h-10 cursor-pointer whitespace-nowrap rounded-full border-0 bg-transparent px-5 text-[15px] font-medium transition-colors duration-200 ease-out max-[560px]:px-3.5 max-[560px]:text-[14px]"
+            >
+              {t.label}
+            </button>
+          ))
+        }
+      </div>
+      <div
+        id="roles"
+        data-unseen
+        data-paused
+        class="group/roles mt-10 grid grid-cols-[minmax(0,1fr)]"
+      >
+        {
+          roleTabs.map((t, i) => {
+            const c = roleCopy[t.id as keyof typeof roleCopy];
+            return (
+              <article
+                id={`p-${t.id}`}
+                role="tabpanel"
+                aria-labelledby={`t-${t.id}`}
+                data-off={i === 0 ? undefined : ""}
+                inert={i !== 0}
+                class="group/role border-line-2 data-off:hidden grid grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] items-center gap-[clamp(32px,5vw,72px)] rounded-[32px] border bg-white p-[clamp(28px,4vw,56px)] [grid-area:1/1] max-[900px]:grid-cols-[minmax(0,1fr)] max-[900px]:rounded-3xl"
+              >
+                <div class="group-data-enter/role:*:animate-role-in motion-reduce:group-data-enter/role:*:animate-role-fade! min-w-0 [&>:nth-child(2)]:[--ad:50ms] [&>:nth-child(3)]:[--ad:100ms] [&>:nth-child(4)]:[--ad:150ms]">
+                  <h3 class="m-0 text-balance text-[clamp(30px,3.4vw,46px)] font-medium leading-[1.04] tracking-[-.04em]">
+                    {c.h}
+                  </h3>
+                  <p class="text-muted mb-0 mt-[18px] max-w-[42ch] text-[18px]">{c.p}</p>
+                  <ul class="mb-[30px] mt-[26px] grid list-none gap-3 p-0">
+                    {c.pts.map((p) => (
+                      <li class="flex items-start gap-3 text-[16px]">
+                        <svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          class:list={[svg, "stroke-ok mt-0.5 size-[18px] flex-none stroke-[2.2]"]}
+                        >
+                          <path d={check} />
+                        </svg>
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <a class={button()} href="/para-organizaciones#demo">
+                    Pedir una demo
+                  </a>
+                </div>
+
+                {t.id === "ins" && (
+                  <div
+                    aria-hidden="true"
+                    class:list={[
+                      rvis,
+                      "items-center justify-items-start py-[clamp(20px,3vw,36px)] pl-[9%] pr-[clamp(20px,3vw,36px)] max-[560px]:justify-items-center max-[560px]:pl-[clamp(20px,3vw,36px)]",
+                    ]}
+                  >
+                    <div class="border-ink group-data-enter/role:animate-ph-in relative w-[250px] rounded-[38px] border-[7px] bg-white px-3 pb-4 pt-3.5 text-[12px] shadow-[0_30px_60px_-30px_rgba(16,24,40,.45)]">
+                      <div class="bg-ink mx-auto -mt-1.5 mb-2.5 h-[18px] w-[70px] rounded-xl" />
+                      <div class="bg-bg-2 text-muted rounded-full py-1 text-center font-mono text-[10.5px] leading-[normal]">
+                        avala.pe/o/ana-torres
+                      </div>
+                      <div
+                        class:list={[
+                          roleOn,
+                          "grid justify-items-center gap-0.5 pb-3 pt-4 text-center [--ad:320ms]",
+                        ]}
+                      >
+                        <span
+                          style={{ "--c": "#9f1239" }}
+                          class:list={[avatar, "mb-1.5 size-11 text-[14px]"]}
+                        >
+                          AT
+                        </span>
+                        <b class="text-[14px] font-medium">Ana Torres</b>
+                        <small class="text-muted text-[11px]">
+                          Instructora de Excel · Chiclayo
+                        </small>
+                      </div>
+                      {phoneCourses.map((pc) => (
+                        <div
+                          class:list={[
+                            roleOn,
+                            "border-line-2 grid grid-cols-[1fr_auto] gap-x-2 border-t px-1 py-2.5",
+                            pc.ad,
+                          ]}
+                        >
+                          <b class="text-[12px] font-medium">{pc.b}</b>
+                          <small class="text-muted row-start-2 text-[10.5px] tabular-nums">
+                            {pc.s}
+                          </small>
+                          <span class="col-start-2 row-[1/3] self-center font-mono text-[11.5px] tabular-nums">
+                            {pc.p}
+                          </span>
+                        </div>
+                      ))}
+                      <div class="bg-ink group-data-enter/role:animate-cta-in mt-2.5 grid h-[34px] place-items-center rounded-full text-[12px] font-medium text-white">
+                        Matricularme
+                      </div>
+                    </div>
+                    <div
+                      class:list={[
+                        note,
+                        "group-data-enter/role:animate-note-1 right-[4%] top-[20%] max-[560px]:right-[3%] max-[560px]:top-[8%]",
+                      ]}
+                    >
+                      <span
+                        class:list={[
+                          ti,
+                          "bg-ok-bg text-ok group-data-enter/role:animate-v-pop [--ad:1650ms]",
+                        ]}
+                      >
+                        <svg viewBox="0 0 24 24" class:list={[svg, "size-3.5 stroke-2"]}>
+                          <rect x="3" y="6" width="18" height="13" rx="3" />
+                          <path d="M3 10h18" />
+                        </svg>
+                      </span>
+                      <div>
+                        <b>Nueva matrícula</b>
+                        <span class="text-muted text-[12px]">
+                          Jorge S. · Yape{" "}
+                          <em class="text-ink font-mono not-italic tabular-nums">S/ 90</em>
+                        </span>
+                      </div>
+                      <i class="bg-ok group-data-enter/role:animate-btn-ok ml-1.5 inline-grid rounded-full px-2.5 py-[5px] text-[12px] font-medium not-italic max-[560px]:hidden">
+                        <span class="group-data-enter/role:animate-btn-a text-center text-white opacity-0 [grid-area:1/1]">
+                          Confirmar
+                        </span>
+                        <span class="group-data-enter/role:animate-v-in text-center text-white [--ad:2720ms] [grid-area:1/1]">
+                          Confirmado
+                        </span>
+                      </i>
+                    </div>
+                    <div
+                      class:list={[
+                        note,
+                        "group-data-enter/role:animate-note-2 bottom-[18%] right-[9%] max-[560px]:bottom-[6%] max-[560px]:left-[3%] max-[560px]:right-auto",
+                      ]}
+                    >
+                      <span
+                        class:list={[
+                          ti,
+                          "bg-bg-2 text-ink-2 group-data-enter/role:animate-v-pop [--ad:3300ms]",
+                        ]}
+                      >
+                        <svg viewBox="0 0 24 24" class:list={[svg, "size-3.5 stroke-2"]}>
+                          <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                        </svg>
+                      </span>
+                      <div>
+                        <b>Sin mensajes nuevos</b>
+                        <span class="text-muted text-[12px]">Tus alumnos ya saben qué toca</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {t.id === "cer" && (
+                  <div
+                    aria-hidden="true"
+                    class:list={[rvis, "place-items-center p-[clamp(20px,3vw,36px)]"]}
+                  >
+                    <div class="relative mt-10 aspect-[297/210] w-[min(340px,76%)] max-[560px]:mt-5 max-[560px]:w-[66%]">
+                      {papers.map((pp) => (
+                        <div
+                          class:list={[
+                            "bg-paper group-data-enter/role:animate-deal absolute inset-0 flex flex-col rounded-[10px] px-[18px] py-4 text-[10px] text-[#16181d] shadow-[0_1px_2px_rgba(0,0,0,.05),0_22px_40px_-22px_rgba(16,24,40,.4)] outline-1 outline-black/[.06] max-[560px]:px-3 max-[560px]:py-2.5",
+                            pp.cls,
+                          ]}
+                        >
+                          <div class="flex items-center gap-2 border-b border-[#ececf0] pb-2">
+                            <span class="grid size-5 place-items-center rounded-[5px] bg-[#c2410c] text-[8px] font-semibold leading-[normal] text-white">
+                              AS
+                            </span>
+                            <span>
+                              <b class="block text-[10px] font-semibold max-[560px]:hidden">
+                                Altura Segura SAC
+                              </b>
+                              <small class="text-[8.5px] text-[#8e8e93] max-[560px]:hidden">
+                                RUC 20601234567
+                              </small>
+                            </span>
+                            {pp.swap ? (
+                              <span class="ml-auto grid justify-items-end">
+                                <span
+                                  class:list={[
+                                    bdg,
+                                    tone.ok,
+                                    "group-data-enter/role:animate-was-out h-5 px-2 text-[10px] opacity-0 [grid-area:1/1]",
+                                  ]}
+                                >
+                                  Válido
+                                </span>
+                                <span
+                                  class:list={[
+                                    bdg,
+                                    tone.risk,
+                                    "group-data-enter/role:animate-stamp-in h-5 px-2 text-[10px] [grid-area:1/1]",
+                                  ]}
+                                >
+                                  Revocado
+                                </span>
+                              </span>
+                            ) : (
+                              <span class:list={[bdg, tone.ok, "ml-auto h-5 px-2 text-[10px]"]}>
+                                Válido
+                              </span>
+                            )}
+                          </div>
+                          <small class="mt-3 text-[7.5px] uppercase tracking-[.14em] text-[#8e8e93]">
+                            Certificado de aprobación
+                          </small>
+                          <b class="mt-1 text-[22px] font-light leading-[1.1] tracking-[-.04em] max-[560px]:text-[15px]">
+                            {pp.name}
+                          </b>
+                          <small class="mt-1 text-[9.5px] text-[#6e6e73] max-[560px]:hidden">
+                            {pp.course}
+                          </small>
+                          <div class="mt-auto flex items-end justify-between">
+                            <span class="w-[70px] border-t border-[#c9c9cf]" />
+                            <span
+                              class:list={[
+                                "block size-[38px] max-[560px]:size-7 [&_svg]:block [&_svg]:size-full",
+                                pp.scan &&
+                                  "after:bg-ok group-data-enter/role:after:animate-scan-line group-data-paused/roles:after:[animation-play-state:paused] relative after:absolute after:-left-[5px] after:-right-[5px] after:top-0 after:h-0.5 after:rounded-sm after:opacity-0 after:shadow-[0_0_10px_1px_rgba(26,127,55,.55)] after:content-[''] motion-reduce:after:animate-none",
+                              ]}
+                              set:html={cert.qrSvg}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div class="border-line-2 group-data-enter/role:animate-pill-in absolute bottom-[6%] right-[4%] flex origin-[90%_100%] items-center gap-2.5 rounded-full border bg-white py-2.5 pl-2.5 pr-3.5 text-[12.5px] shadow-[0_16px_32px_-16px_rgba(16,24,40,.3)] max-[560px]:left-1/2 max-[560px]:right-auto max-[560px]:whitespace-nowrap max-[560px]:[transform:translateX(-50%)]">
+                      <span class="bg-ok group-data-enter/role:animate-v-pop grid size-7 place-items-center rounded-full [--ad:2950ms]">
+                        <svg
+                          viewBox="0 0 24 24"
+                          class:list={[svg, "size-3.5 stroke-white stroke-[2.6]"]}
+                        >
+                          <path
+                            d={check}
+                            class="group-data-enter/role:animate-draw-check [stroke-dasharray:24]"
+                          />
+                        </svg>
+                      </span>
+                      <div>
+                        <b class="block font-medium">Certificado válido</b>
+                        <span class="text-muted text-[12px]">
+                          Verificado desde Lima · hace 12 min
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {t.id === "ist" && (
+                  <div
+                    aria-hidden="true"
+                    class:list={[
+                      rvis,
+                      "place-items-stretch content-center gap-4 p-[clamp(20px,3vw,32px)]",
+                    ]}
+                  >
+                    <div class="border-line-2 relative rounded-[18px] border bg-white px-[18px] pb-6 pt-4 text-[12.5px]">
+                      <div
+                        class:list={[
+                          roleOn,
+                          "mb-3.5 flex items-baseline justify-between gap-3 [--ad:120ms]",
+                        ]}
+                      >
+                        <b class="text-[14px] font-medium">Calendario de grupos</b>
+                        <small class="text-muted text-[12px]">
+                          Instituto Contable del Norte · 2026
+                        </small>
+                      </div>
+                      <div
+                        class:list={[
+                          roleOn,
+                          "grid grid-cols-[130px_1fr] items-center [--ad:170ms] max-[560px]:grid-cols-[92px_1fr]",
+                        ]}
+                      >
+                        <span />
+                        <div class="text-muted grid grid-cols-4 text-[11.5px]">
+                          {["Ene", "Feb", "Mar", "Abr"].map((mo) => (
+                            <i class="border-line-2 border-l pl-1.5 not-italic">{mo}</i>
+                          ))}
+                        </div>
+                      </div>
+                      {lanes.map((l) => (
+                        <div
+                          class:list={[
+                            roleOn,
+                            "border-line-2 grid h-[46px] grid-cols-[130px_1fr] items-center border-t max-[560px]:grid-cols-[92px_1fr]",
+                            l.row,
+                          ]}
+                        >
+                          <span class="overflow-hidden text-ellipsis whitespace-nowrap pr-2.5">
+                            {l.n}
+                          </span>
+                          <div class="relative h-full bg-[repeating-linear-gradient(90deg,transparent_0_calc(25%-1px),var(--color-line-2)_calc(25%-1px)_25%)]">
+                            <div
+                              style={{ "--x": l.x, "--w": l.w }}
+                              class:list={[
+                                "border-line bg-bg-2 group-data-enter/role:animate-bar-grow left-(--x) w-(--w) absolute bottom-2 top-2 z-[1] flex items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border pl-1 pr-2",
+                                l.bar,
+                              ]}
+                            >
+                              <span
+                                style={{ "--c": l.c }}
+                                class:list={[avatar, "size-5 text-[8px]"]}
+                              >
+                                {l.av}
+                              </span>
+                              {l.live && <i class={live} />}
+                              <small class="text-ink-2 text-[11px] max-[560px]:hidden">{l.s}</small>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      <div class="border-link group-data-enter/role:animate-line-down absolute bottom-[18px] left-[calc(148px+(100%-166px)*.31)] top-[70px] z-0 w-0 origin-top border-l-[1.5px] max-[560px]:left-[calc(110px+(100%-128px)*.31)]">
+                        <em class="bg-link group-data-enter/role:animate-v-pop absolute -bottom-3.5 -left-4 rounded-full px-[7px] py-px text-[10px] font-medium not-italic text-white [--ad:1750ms]">
+                          Hoy
+                        </em>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                      {stats.map((s) => (
+                        <div
+                          class:list={[
+                            roleOn,
+                            "border-line-2 rounded-2xl border bg-white px-4 py-3.5",
+                            s.ad,
+                          ]}
+                        >
+                          <b
+                            data-n={s.n}
+                            class="block text-[26px] font-normal tabular-nums tracking-[-.03em] max-[560px]:text-[21px]"
+                          >
+                            {s.n}
+                          </b>
+                          <small class="text-muted text-[12px]">
+                            {s.live && <i class:list={[live, "mb-0.5 mr-0.5"]} />} {s.l}
+                          </small>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class={sec} id="como-funciona" aria-labelledby="h-how">
+    <div class={wrap}>
+      <h2 class:list={[h2, reveal]} data-reveal id="h-how">
+        Cada parte del certificado cuenta una parte del curso.
+      </h2>
+      <p class:list={[sub, reveal]} data-reveal>
+        Un certificado de Avala no se diseña en Word al final. Se va armando desde el día de la
+        matrícula.
+      </p>
+      <div
+        class="mt-[clamp(48px,6vw,80px)] grid grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] gap-[clamp(32px,5vw,72px)] max-[900px]:grid-cols-[minmax(0,1fr)]"
+      >
+        <div
+          data-pin
+          aria-hidden="true"
+          class="sticky top-[calc(50vh-22vw)] self-start max-[900px]:hidden"
+        >
+          <Certificate
+            cert={cert}
+            focus="emisor"
+            decorative
+            class:list={[
+              "w-full overflow-hidden rounded-[1.2cqw] shadow-[0_1px_1px_rgba(0,0,0,.04),0_6px_12px_-4px_rgba(0,0,0,.06),0_40px_80px_-24px_rgba(16,24,40,.22)] outline-1 outline-black/[.06]",
+              focus,
+            ]}
+            paperClass={pinPaper}
+          />
+        </div>
+        <div class="flex min-w-0 flex-col">
+          {
+            (
+              [
+                {
+                  part: "emisor",
+                  h: "Con tu marca, desde la matrícula.",
+                  p: "Tus alumnos se matriculan en tu página, pagan por Yape, Plin o transferencia y te mandan el comprobante. Tú confirmas varios pagos a la vez y cada confirmación queda registrada.",
+                  label: "Ejemplo de matrículas por confirmar",
+                },
+                {
+                  part: "curso",
+                  h: "Un aula por semanas, con lo que ya usas.",
+                  p: "No subes videos. Pegas el enlace de YouTube, Drive o Zoom y Avala lo ordena en bloques con fechas. Cada alumno ve qué le toca esta semana.",
+                  label: "Ejemplo de un bloque del aula",
+                },
+                {
+                  part: "nota",
+                  h: "Una nota que se puede defender.",
+                  p: "Quiz por bloque, tareas y examen final, todo sobre 20. El certificado solo se emite si el alumno llega a la nota mínima y entregó las tareas obligatorias.",
+                  label: "Ejemplo de notas de una alumna",
+                },
+                {
+                  part: "codigo",
+                  h: "Se verifica en cinco segundos.",
+                  p: "Quien recibe el certificado escanea el QR o escribe el código. Ve quién lo emitió, a quién y si sigue vigente, sin que se muestre el DNI completo de nadie.",
+                  label: "Ejemplo de resultado de verificación",
+                },
+              ] as const
+            ).map((s, i) => (
+              <article
+                data-step={s.part}
+                data-on={i === 0 ? "" : undefined}
+                class="group/step max-[900px]:border-line flex min-h-[78vh] min-w-0 flex-col justify-center py-10 max-[900px]:min-h-0 max-[900px]:border-t max-[900px]:py-12 max-[900px]:first:border-t-0 max-[900px]:first:pt-0"
+              >
+                <h3
+                  class:list={[
+                    "mb-0 mt-4 text-balance text-[clamp(28px,3vw,40px)] font-medium leading-[1.08] tracking-[-.035em]",
+                    stepIn,
+                  ]}
+                >
+                  {s.h}
+                </h3>
+                <p
+                  class:list={[
+                    "text-muted mb-0 mt-3.5 max-w-[40ch] text-[17px] [--d:60ms]",
+                    stepIn,
+                  ]}
+                >
+                  {s.p}
+                </p>
+                <div
+                  data-crop={s.part}
+                  aria-hidden="true"
+                  style={{ "--o": ORIGIN[s.part] }}
+                  class="outline-line-2 mt-6 hidden aspect-[16/10] overflow-hidden rounded-2xl outline-1 max-[900px]:block"
+                >
+                  <Certificate
+                    cert={cert}
+                    focus="off"
+                    decorative
+                    class:list={["origin-(--o) w-full scale-[1.7]", focus]}
+                    paperClass="rounded-none! outline-0!"
+                  />
+                </div>
+                <div
+                  role="group"
+                  aria-label={s.label}
+                  class:list={[
+                    "border-line-2 mt-7 min-w-0 overflow-hidden rounded-[18px] border bg-white text-[14px] [--d:120ms]",
+                    stepIn,
+                  ]}
+                >
+                  {s.part === "emisor" && (
+                    <>
+                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                        Matrículas · Trabajo seguro en altura
+                        <small class="text-muted text-[13px] font-normal">Grupo oct 2026</small>
+                      </div>
+                      {(
+                        [
+                          ["Rosa Quispe Huamán", "S/ 180.00", "ok", "Confirmado"],
+                          ["Jorge Sánchez Paredes", "S/ 180.00", "warn", "Por confirmar"],
+                          ["Lucía Ramos Vega", "S/ 150.00", "risk", "Observado"],
+                        ] as const
+                      ).map(([n, amt, tn, lbl], r) => (
+                        <div data-r={r} class={row}>
+                          <span class={grow}>{n}</span>
+                          <span class:list={[meta, "font-mono tabular-nums"]}>{amt}</span>
+                          <span class:list={[bdg, bdgMd, tone[tn]]}>{lbl}</span>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {s.part === "curso" && (
+                    <>
+                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                        Semana 3 · Sistemas de detención de caídas
+                        <small class="text-muted text-[13px] font-normal tabular-nums">
+                          20 – 26 oct
+                        </small>
+                      </div>
+                      {(
+                        [
+                          {
+                            ic: [
+                              "M7 5h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z",
+                              "m10 9.5 5 2.5-5 2.5z",
+                            ],
+                            n: "Anclajes y líneas de vida",
+                            m: "YouTube",
+                            next: false,
+                          },
+                          {
+                            ic: [
+                              "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z",
+                              "M14 3v5h5M9 13h6M9 17h4",
+                            ],
+                            n: "Norma G.050, resumen en PDF",
+                            m: "Drive",
+                            next: false,
+                          },
+                          {
+                            ic: [
+                              "M6 6h7a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z",
+                              "m16 10 5-3v10l-5-3",
+                            ],
+                            n: "Clase en vivo",
+                            m: "Jue 23 · 8:00 p. m.",
+                            next: true,
+                          },
+                        ] as const
+                      ).map((x, r) => (
+                        <div data-r={r} class={row}>
+                          <span class="bg-bg-2 text-ink-2 grid size-7 flex-none place-items-center rounded-lg">
+                            <svg viewBox="0 0 24 24" class:list={[svg, "size-4 stroke-[1.6]"]}>
+                              {x.ic.map((d) => (
+                                <path d={d} />
+                              ))}
+                            </svg>
+                          </span>
+                          <span class={grow}>{x.n}</span>
+                          <span class:list={[meta, x.next && "tabular-nums"]}>{x.m}</span>
+                          {x.next && (
+                            <span class:list={[bdg, bdgMd, tone.mute, "max-[420px]:hidden"]}>
+                              Próxima
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </>
+                  )}
+                  {s.part === "nota" && (
+                    <>
+                      <div class="border-line-2 flex items-center justify-between border-b px-[18px] py-3.5 font-medium">
+                        Rosa Quispe Huamán
+                        <small class="text-muted text-[13px] font-normal">Nota mínima 14</small>
+                      </div>
+                      <div data-r="0" class={row}>
+                        <span class={grow}>Quiz · Semana 1 a 4</span>
+                        <span class="font-mono tabular-nums">17.5</span>
+                      </div>
+                      <div data-r="1" class={row}>
+                        <span class={grow}>Tarea 2 · Plan de rescate</span>
+                        <span class:list={[bdg, bdgMd, tone.ok]}>Entregada</span>
+                      </div>
+                      <div data-r="2" class={row}>
+                        <span class={grow}>Examen final</span>
+                        <span class="font-mono tabular-nums">18</span>
+                      </div>
+                      <div data-r="3" class:list={[row, "p-[18px]! justify-between"]}>
+                        <div class="flex items-baseline gap-1.5">
+                          <b class="text-[44px] font-normal tabular-nums leading-none tracking-[-.04em]">
+                            18
+                          </b>
+                          <span class="text-muted">/ 20</span>
+                        </div>
+                        <span class="text-ok flex items-center gap-2 font-medium">
+                          <svg viewBox="0 0 24 24" class:list={[svg, "size-4 stroke-2"]}>
+                            <path d={check} />
+                          </svg>
+                          Cumple para certificar
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  {s.part === "codigo" && (
+                    <>
+                      <div class="flex items-center gap-3.5 px-[18px] pb-1.5 pt-[22px]">
+                        <span class="bg-ok grid size-10 flex-none place-items-center rounded-full">
+                          <svg
+                            viewBox="0 0 24 24"
+                            class:list={[svg, "size-5 stroke-white stroke-[2.4]"]}
+                          >
+                            <path d={check} />
+                          </svg>
+                        </span>
+                        <div>
+                          <b class="block text-[19px] font-medium tracking-[-.02em]">
+                            Certificado válido
+                          </b>
+                          <small class="text-muted text-[13px] tabular-nums">
+                            Consultado el 7 dic 2026, 10:42 a. m.
+                          </small>
+                        </div>
+                      </div>
+                      <dl class="[&_dt]:text-muted m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5 px-[18px] pb-[18px] pt-4 [&_dd]:m-0 [&_dd]:text-right">
+                        <dt>Titular</dt>
+                        <dd>Rosa Quispe Huamán</dd>
+                        <dt>DNI</dt>
+                        <dd class="font-mono tabular-nums">•••• 4521</dd>
+                        <dt>Emisor</dt>
+                        <dd>Altura Segura SAC</dd>
+                        <dt>Código</dt>
+                        <dd class="font-mono">AVL-7Q4K-2M9X</dd>
+                      </dl>
+                    </>
+                  )}
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class:list={[sec, "bg-bg-2"]} id="preguntas" aria-labelledby="h-faq">
+    <div
+      class:list={[
+        wrap,
+        "grid grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] gap-[clamp(32px,6vw,96px)] max-[860px]:grid-cols-1",
+      ]}
+    >
+      <div>
+        <h2 class:list={[h2, reveal]} data-reveal id="h-faq">Preguntas frecuentes.</h2>
+        <p class:list={[sub, reveal]} data-reveal>
+          ¿Te queda alguna otra? Escríbenos y la vemos en la demo.
+        </p>
+      </div>
+      <div>
+        {
+          faqs.map(([q, a], i) => (
+            <details data-acc open={i === 0} class="group/faq border-line border-b first:border-t">
+              <summary class="flex cursor-pointer list-none justify-between gap-6 py-6 text-[19px] font-medium tracking-[-.015em] hover:text-black [&::-webkit-details-marker]:hidden">
+                {q}
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class:list={[
+                    svg,
+                    "text-ink group-data-closing/faq:rotate-0 mt-1 size-[18px] flex-none stroke-[1.8] transition-transform duration-[320ms] ease-out group-open/faq:rotate-45",
+                  ]}
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </summary>
+              <p data-acc-body class="text-muted m-0 max-w-[60ch] overflow-hidden pb-[26px] pr-12">
+                {a}
+              </p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class:list={[sec, "text-center"]} id="demo" aria-labelledby="h-close">
+    <div class={wrap}>
+      <h2 class:list={[h2, reveal, "max-w-[14ch]! mx-auto"]} data-reveal id="h-close">
+        Trae uno de tus cursos. Lo armamos contigo.
+      </h2>
+      <p class:list={[sub, reveal, "mx-auto"]} data-reveal>
+        Una demo de 30 minutos con tu propio material: lo ordenamos en Avala y emitimos un
+        certificado de prueba.
+      </p>
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <a class={button()} href="/para-organizaciones#demo">Pedir una demo</a>
+        <a class={button({ variant: "ghost" })} href="/v">Verificar un certificado</a>
+      </div>
+    </div>
+  </section>
+</PublicLayout>
+
+<script>
+  // Efectos de la landing: certificado que se endereza, despiece por pasos, recortes en móvil,
+  // control segmentado de casos con sus demostraciones, entradas y acordeones.
+  import { wireAccordions, wireReveal } from "../lib/accordion";
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
+  const $$ = <T extends Element = HTMLElement>(s: string) => [...document.querySelectorAll<T>(s)];
+
+  wireReveal("[data-reveal]", { rootMargin: "0px 0px -10% 0px" });
+  wireAccordions();
+
+  /* Hero: el certificado se endereza al hacer scroll */
+  const heroCert = $("#stage [data-slot=cert]");
+  const stage = $("#stage");
+  if (heroCert && stage) {
+    const startTop = stage.getBoundingClientRect().top + scrollY;
+    const tilt = () => {
+      const p = Math.min(1, Math.max(0, scrollY / Math.max(240, startTop - innerHeight * 0.12)));
+      const e = 1 - Math.pow(1 - p, 3);
+      heroCert.style.setProperty("--tilt", `${(18 * (1 - e)).toFixed(2)}deg`);
+      heroCert.style.setProperty("--sc", (0.94 + 0.06 * e).toFixed(4));
+      heroCert.style.setProperty("--so", (0.4 + 0.6 * e).toFixed(3));
+    };
+    tilt();
+    addEventListener("scroll", () => requestAnimationFrame(tilt), { passive: true });
+    addEventListener("resize", tilt, { passive: true });
+  }
+
+  /* Despiece: la parte activa del certificado */
+  const pinned = $("[data-pin] [data-slot=paper]");
+  const steps = $$("[data-step]");
+  steps.forEach((s) =>
+    s
+      .querySelectorAll<HTMLElement>("[data-r]")
+      .forEach((r) => r.style.setProperty("--r", r.dataset.r ?? "0")),
+  );
+  let active: HTMLElement | null = steps[0] ?? null;
+  const activate = (step: HTMLElement) => {
+    if (step === active) return;
+    active?.removeAttribute("data-on");
+    active = step;
+    if (!reduce) {
+      step.setAttribute("data-pre", "");
+      void step.offsetWidth;
+      step.removeAttribute("data-pre");
+    }
+    step.setAttribute("data-on", "");
+    if (pinned && step.dataset.step) pinned.dataset.focus = step.dataset.step;
+  };
+  const so = new IntersectionObserver(
+    (es) => es.forEach((e) => e.isIntersecting && activate(e.target as HTMLElement)),
+    { rootMargin: "-40% 0px -40% 0px" },
+  );
+  steps.forEach((s) => so.observe(s));
+
+  /* Móvil: cada recorte se enciende al entrar en pantalla */
+  const co = new IntersectionObserver(
+    (es) =>
+      es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const paper = e.target as HTMLElement;
+        const part = paper.closest<HTMLElement>("[data-crop]")?.dataset.crop;
+        if (part) paper.dataset.focus = part;
+        co.unobserve(paper);
+      }),
+    { threshold: 0.6 },
+  );
+  $$("[data-crop] [data-slot=paper]").forEach((p) => co.observe(p));
+
+  /* Casos: control segmentado y demostraciones */
+  const seg = $("#seg");
+  const roles = $("#roles");
+  const thumb = $("#seg-thumb");
+  if (seg && roles && thumb) {
+    const tabs = $$<HTMLButtonElement>("#seg [role=tab]");
+    const panel = (t: HTMLElement) =>
+      document.getElementById(t.getAttribute("aria-controls") ?? "");
+    const runs = new WeakMap<Element, number>();
+    const countUp = (p: HTMLElement) =>
+      p.querySelectorAll<HTMLElement>("b[data-n]").forEach((b, i) => {
+        const to = Number(b.dataset.n);
+        const run = (runs.get(b) ?? 0) + 1;
+        runs.set(b, run);
+        if (reduce) {
+          b.textContent = String(to);
+          return;
+        }
+        b.textContent = "0";
+        const t0 = performance.now() + 1300 + i * 70;
+        const f = (n: number) => {
+          if (runs.get(b) !== run) return;
+          const k = Math.min(1, Math.max(0, (n - t0) / 950));
+          b.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+          if (k < 1) requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+      });
+    const play = (p: HTMLElement) => {
+      p.removeAttribute("data-enter");
+      void p.offsetWidth;
+      p.setAttribute("data-enter", "");
+      if (p.id === "p-ist") countUp(p);
+    };
+    const place = (t: HTMLElement) => {
+      thumb.style.setProperty("--w", `${t.offsetWidth}px`);
+      thumb.style.setProperty("--x", `${t.offsetLeft}px`);
+    };
+    const select = (t: HTMLButtonElement, focus = false) => {
+      tabs.forEach((x) => {
+        const on = x === t;
+        x.setAttribute("aria-selected", String(on));
+        x.tabIndex = on ? 0 : -1;
+        const p = panel(x);
+        if (!p) return;
+        p.inert = !on;
+        if (on) {
+          p.removeAttribute("data-off");
+          play(p);
+        } else {
+          p.setAttribute("data-off", "");
+          p.removeAttribute("data-enter");
+        }
+      });
+      place(t);
+      if (focus) t.focus();
+      t.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        select(tabs[(i + d + tabs.length) % tabs.length], true);
+      });
+    });
+    const cur = () => tabs.find((t) => t.getAttribute("aria-selected") === "true") ?? tabs[0];
+    place(cur());
+    addEventListener("resize", () => place(cur()), { passive: true });
+    document.fonts?.ready.then(() => place(cur()));
+    new IntersectionObserver(
+      (es) =>
+        es.forEach((e) => {
+          roles.toggleAttribute("data-paused", !e.isIntersecting);
+          if (e.isIntersecting && roles.hasAttribute("data-unseen")) {
+            roles.removeAttribute("data-unseen");
+            const p = panel(cur());
+            if (p) play(p);
+          }
+        }),
+      { threshold: 0.3 },
+    ).observe(roles);
+  }
+</script>

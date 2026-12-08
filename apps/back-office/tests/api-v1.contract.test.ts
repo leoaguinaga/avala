@@ -173,6 +173,7 @@ const orgPage: OrganizationPageResponse = {
     phone: null,
   },
   courses: [card],
+  signers: [{ name: "Ing. Carlos Mendoza", role: "Docente del curso" }],
   stats: { activeCourses: 1, certificatesIssued: 42, firstYear: 2024 },
 };
 

@@ -1,13 +1,28 @@
 ---
 import "../styles/global.css";
 
-interface Props {
+export interface MetaProps {
   title: string;
   description?: string;
+  /** Ruta canónica (p. ej. "/v"). */
+  canonical?: string;
+  /** Página que no debe indexarse (resultados personales, matrícula…). */
+  noindex?: boolean;
+  /** Imagen para compartir (URL absoluta). */
+  ogImage?: string;
 }
+type Props = MetaProps;
 
-const { title, description = "Certificados verificables para cursos y organizaciones." } =
-  Astro.props;
+const {
+  title,
+  description = "Aula virtual y certificados verificables para quien enseña en el Perú.",
+  canonical,
+  noindex = false,
+  ogImage,
+} = Astro.props;
+const fullTitle =
+  title === "Avala" ? "Avala · Certificados que se defienden solos" : `${title} · Avala`;
+const canonicalUrl = canonical && Astro.site ? new URL(canonical, Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -18,10 +33,19 @@ const { title, description = "Certificados verificables para cursos y organizaci
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <title>{title}</title>
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_PE" />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {ogImage && <meta name="twitter:card" content="summary_large_image" />}
   </head>
-  <body class="min-h-dvh">
+  <body class="flex min-h-dvh flex-col">
     <slot />
   </body>
 </html>

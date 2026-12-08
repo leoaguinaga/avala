@@ -1,0 +1,18 @@
+---
+/** La A de Avala sola (marca pequeña, sello de custodia). */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg
+  viewBox="20 22 96 100"
+  class:list={["shrink-0", className]}
+  fill="currentColor"
+  aria-hidden="true"
+>
+  <path
+    d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z"
+  ></path>
+</svg>

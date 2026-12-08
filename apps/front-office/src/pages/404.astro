@@ -1,0 +1,39 @@
+---
+import PublicLayout from "../layouts/PublicLayout.astro";
+import Seal from "../components/verify/Seal.astro";
+import { button, wrap } from "../lib/ui";
+---
+
+<PublicLayout
+  title="Página no encontrada"
+  description="La página que buscas no existe o cambió de dirección."
+  noindex
+>
+  <section
+    aria-labelledby="h"
+    class:list={[wrap, "max-w-[760px] pb-[clamp(96px,8vw,120px)] pt-[clamp(48px,7vw,88px)]"]}
+  >
+    <header
+      class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-[22px] max-[560px]:grid-cols-1 max-[560px]:gap-4"
+    >
+      <Seal tone="none" icon="search" />
+      <div>
+        <h1
+          id="h"
+          class="animate-rise m-0 text-balance text-[clamp(40px,6vw,72px)] font-medium leading-[1.02] tracking-[-.04em] [animation-delay:80ms]"
+        >
+          No encontramos esta página.
+        </h1>
+        <p
+          class="animate-rise text-muted mb-0 mt-3 max-w-[56ch] text-[clamp(16px,1.5vw,19px)] [animation-delay:140ms]"
+        >
+          Puede que el enlace esté incompleto o que la página haya cambiado de dirección.
+        </p>
+        <div class="animate-rise mt-8 flex flex-wrap gap-3 [animation-delay:200ms]">
+          <a class={button()} href="/">Ir al inicio</a>
+          <a class={button({ variant: "ghost" })} href="/v">Verificar un certificado</a>
+        </div>
+      </div>
+    </header>
+  </section>
+</PublicLayout>

@@ -1,0 +1,109 @@
+---
+import LegalLayout from "../layouts/LegalLayout.astro";
+
+const sections = [
+  { id: "aceptacion", title: "Aceptación" },
+  { id: "servicio", title: "Qué es Avala" },
+  { id: "matricula", title: "Matrícula y pagos" },
+  { id: "certificados", title: "Certificados" },
+  { id: "revocacion", title: "Revocación" },
+  { id: "uso", title: "Uso correcto" },
+  { id: "ley", title: "Ley aplicable" },
+];
+---
+
+<LegalLayout
+  title="Términos de uso"
+  description="Condiciones para usar Avala: catálogo público, matrícula, aula virtual y certificados verificables."
+  eyebrow="Condiciones del servicio"
+  updated="22 de octubre de 2026"
+  sections={sections}
+>
+  <section>
+    <h2 id="aceptacion">Aceptación</h2>
+    <p>
+      Al crear una cuenta, matricularte o usar el aula virtual de Avala aceptas estos términos. Si
+      no estás de acuerdo, no uses el servicio. Consultar un certificado en <a href="/v"
+        >avala.pe/v</a
+      > no requiere cuenta.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="servicio">Qué es Avala</h2>
+    <p>
+      Avala es la plataforma con la que instituciones de capacitación publican sus cursos, gestionan
+      a sus alumnos y emiten certificados que cualquiera puede verificar. <b
+        >Cada curso lo dicta y lo certifica la institución</b
+      > que figura en él; Avala no es parte del contrato educativo entre tú y la institución.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="matricula">Matrícula y pagos</h2>
+    <p>
+      Cuando te matriculas, tu inscripción queda pendiente hasta que la institución la confirma.
+      Mientras tanto no tienes acceso al aula del curso.
+    </p>
+    <ul>
+      <li>
+        Si el curso es de pago, pagas directamente a la institución por los medios que ella indique.
+      </li>
+      <li>
+        Puedes subir tu comprobante para agilizar la revisión. Avala no procesa pagos ni guarda
+        datos de tarjetas.
+      </li>
+      <li>Precios, devoluciones y cambios de fecha los decide la institución.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="certificados">Certificados</h2>
+    <p>
+      Recibes el certificado cuando cumples los requisitos que la institución fijó para el curso,
+      como la nota mínima y las entregas obligatorias. Cada certificado tiene un código único e
+      infalsificable, y su estado (vigente, vencido o revocado) se puede consultar en cualquier
+      momento.
+    </p>
+    <p>
+      El certificado acredita lo que la institución declara. Avala garantiza que el registro es
+      auténtico y que no ha sido alterado, no el contenido del curso.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="revocacion">Revocación</h2>
+    <p>
+      La institución puede revocar un certificado emitido, con un motivo registrado, por ejemplo en
+      casos de:
+    </p>
+    <ul>
+      <li>Plagio o copia comprobada en evaluaciones o entregas.</li>
+      <li>Suplantación de identidad.</li>
+      <li>Error material en el registro académico.</li>
+    </ul>
+    <p>
+      La revocación queda registrada y la verificación pública lo muestra desde ese momento. El PDF
+      de un certificado revocado deja de estar disponible.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="uso">Uso correcto</h2>
+    <p>
+      Tu cuenta es personal. No compartas tu acceso, no subas contenido ajeno sin permiso ni
+      intentes alterar o falsificar certificados. Podemos suspender cuentas que incumplan estos
+      términos o pongan en riesgo a otros usuarios.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="ley">Ley aplicable</h2>
+    <p>
+      Estos términos se rigen por las leyes de la República del Perú. Cualquier controversia se
+      somete a los juzgados y tribunales de Lima. El tratamiento de tus datos se explica en la <a
+        href="/privacidad">política de privacidad</a
+      >.
+    </p>
+  </section>
+</LegalLayout>
