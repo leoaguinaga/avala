@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { AvalaA, AvalaWordmark } from "@/components/avala/brand/avala-marks";
 
 interface AvalaLogoProps {
+  /** Alto en px de la A cuando showWordmark es false. */
   size?: number;
+  /** true: wordmark «Avala». false: solo la A. */
   showWordmark?: boolean;
   subtitle?: string;
   href?: string;
@@ -17,18 +20,18 @@ export function AvalaLogo({
   className,
 }: AvalaLogoProps) {
   const inner = (
-    <span className={cn("inline-flex items-center gap-2 select-none", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/logo-avala.svg"
-        alt="Avala"
-        width={size}
-        height={size}
-        className="shrink-0 rounded-full dark:ring-1 dark:ring-border"
-      />
-      {showWordmark && (
-        <span className="text-[17px] font-medium leading-[1.3] tracking-[-0.005em] text-foreground">
-          {subtitle ? `Avala · ${subtitle}` : "Avala"}
+    <span
+      className={cn("inline-flex items-center gap-2 select-none text-foreground", className)}
+      role="img"
+      aria-label={subtitle ? `Avala · ${subtitle}` : "Avala"}
+    >
+      {showWordmark ? <AvalaWordmark height={21} /> : <AvalaA height={size * 0.75} />}
+      {showWordmark && subtitle && (
+        <span
+          aria-hidden="true"
+          className="text-[17px] font-medium leading-[1.3] tracking-[-0.005em] text-muted-foreground"
+        >
+          · {subtitle}
         </span>
       )}
     </span>

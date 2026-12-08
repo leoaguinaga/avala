@@ -1,42 +1,28 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/auth";
 import { getUserOrganizationsForSelector } from "@/server/services/access.service";
-import { AvalaLogo } from "@/components/avala/avala-logo";
-import { OrgSelectorClient } from "@/features/access/components/org-selector-client";
+import { AuthShell } from "@/features/access/components/auth-shell";
+import { ChooseSpacePage } from "@/features/access/components/spaces";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Elegir organización",
+  title: "Elegir espacio",
   robots: { index: false, follow: false },
 };
 
+/** Misma vista «Elegir espacio» del login, para quien llega con la sesión ya abierta. */
 export default async function ElegirOrganizacionPage() {
   const session = await getSession();
-  if (!session?.user) {
-    redirect("/ingresar?from=/elegir-organizacion");
-  }
+  if (!session?.user) redirect("/ingresar?from=/elegir-organizacion");
 
   const data = await getUserOrganizationsForSelector(session);
-  if (data.organizations.length <= 1) {
-    redirect("/campus");
-  }
+  if (data.organizations.length <= 1) redirect("/campus");
 
   return (
-    <div className="flex min-h-screen flex-1 flex-col bg-background p-2 sm:p-4">
-      <div className="flex flex-1 flex-col rounded-[var(--radius-lg)] border border-border bg-card">
-        <header className="px-5 sm:px-10 pt-6 sm:pt-7">
-          <AvalaLogo href="/" />
-        </header>
-
-        <main className="flex flex-1 flex-col items-center justify-center px-5 py-10">
-          <OrgSelectorClient
-            firstName={data.firstName}
-            organizations={data.organizations}
-          />
-        </main>
-      </div>
-    </div>
+    <AuthShell>
+      <ChooseSpacePage firstName={data.firstName} organizations={data.organizations} />
+    </AuthShell>
   );
 }

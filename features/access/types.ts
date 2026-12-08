@@ -33,5 +33,7 @@ export interface OrgSelectorItem {
   initials: string;
   accentColor: string;
   roleLabel: string;
+  /** Propietario, administrador o docente: entra al panel. Estudiante: entra a su aula. */
+  isStaff: boolean;
   summaryLine: string;
 }

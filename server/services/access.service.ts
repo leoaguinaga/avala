@@ -1,4 +1,5 @@
 import "server-only";
+import { firstNameOf } from "@/lib/first-name";
 import crypto from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { db } from "@/server/db";
@@ -77,7 +78,7 @@ export async function getInvitationByToken(
     };
   }
 
-  const firstName = invitation.name.trim().split(/\s+/)[0] || invitation.name;
+  const firstName = firstNameOf(invitation.name, invitation.name);
 
   return {
     status: "VALID",
@@ -253,7 +254,7 @@ export async function resendExpiredInvitation(
 }
 
 /**
- * Crea un token de recuperación válido por 1 hora si el correo existe.
+ * Crea un token de recuperación válido por 30 minutos si el correo existe.
  * Siempre retorna éxito genérico para no revelar si el correo está registrado.
  */
 export async function requestPasswordReset(
@@ -270,7 +271,8 @@ export async function requestPasswordReset(
 
   if (user) {
     const token = generateSecureToken();
-    const expiresAt = new Date(now.getTime() + 60 * 60 * 1000);
+    // El enlace vence en 30 minutos (texto aprobado en docs/propuestas/ingresar.html).
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
     await db.passwordResetToken.create({
       data: {
         token,
@@ -278,6 +280,10 @@ export async function requestPasswordReset(
         expiresAt,
       },
     });
+    // Todavía no hay envío de correos: en desarrollo, el enlace se muestra en la consola del servidor.
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`[recuperar] Enlace para ${email}: /recuperar/${token}`);
+    }
   }
 
   return { ok: true };
@@ -353,6 +359,9 @@ export async function resetPasswordWithToken(
     where: { id: record.id },
     data: { usedAt: now },
   });
+
+  // «Al guardar, cerramos tu sesión en los demás dispositivos.»
+  await db.session.deleteMany({ where: { userId: record.userId } });
 }
 
 export async function getUserOrganizationsForSelector(
@@ -363,8 +372,7 @@ export async function getUserOrganizationsForSelector(
   organizations: OrgSelectorItem[];
 }> {
   const sessionUser = requireAuth(session);
-  const firstName =
-    (sessionUser.name || "Usuario").trim().split(/\s+/)[0] || "Usuario";
+  const firstName = firstNameOf(sessionUser.name, "Usuario");
 
   const user = await db.user.findUnique({
     where: { id: sessionUser.id },
@@ -436,6 +444,7 @@ export async function getUserOrganizationsForSelector(
       initials: getOrgInitials(m.organization.name, m.organization.initials),
       accentColor: m.organization.accentColor || "#2A2A28",
       roleLabel: getOrgRoleLabel(m.role),
+      isStaff: m.role !== "STUDENT",
       summaryLine: parts.join(" · "),
     };
   });

@@ -10,6 +10,7 @@ import {
   resetPasswordWithToken,
   verifyUserMembershipAndSelectOrg,
 } from "@/server/services/access.service";
+import type { OrgSelectorItem } from "./types";
 
 export async function acceptInvitationAction(input: {
   token: string;
@@ -97,6 +98,52 @@ export async function selectOrganizationAction(
           ? err.message
           : "No se pudo seleccionar la organización.",
     };
+  }
+}
+
+/** Ruta interna segura (evita redirecciones abiertas como «//otro-sitio.com»). */
+function safeNext(requestedNext?: string | null): string | null {
+  return requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//")
+    ? requestedNext
+    : null;
+}
+
+/** Texto de la pantalla «Entrando» para un espacio. */
+function enteringCopy(org: OrgSelectorItem | undefined) {
+  if (!org) return { lead: "Entrando a tu aula…", note: null };
+  return {
+    lead: org.isStaff ? `Entrando al panel de ${org.name}…` : "Entrando a tu aula…",
+    note: org.summaryLine || null,
+  };
+}
+
+export type PostLoginState =
+  | { kind: "enter"; firstName: string; to: string; lead: string; note: string | null }
+  | { kind: "choose"; firstName: string; organizations: OrgSelectorItem[] };
+
+/**
+ * Qué hacer justo después de iniciar sesión: elegir espacio (si hay dos o más y no hay uno
+ * recordado) o entrar directo. Deja fijada la organización activa cuando se entra directo.
+ */
+export async function getPostLoginStateAction(requestedNext?: string | null): Promise<PostLoginState> {
+  const next = safeNext(requestedNext);
+  const session = await getSession();
+  if (!session) {
+    return { kind: "enter", firstName: "", to: "/ingresar", lead: "", note: null };
+  }
+
+  try {
+    const data = await getUserOrganizationsForSelector(session);
+    if (!next && data.organizations.length >= 2 && !data.defaultOrganizationId) {
+      return { kind: "choose", firstName: data.firstName, organizations: data.organizations };
+    }
+    const active =
+      data.organizations.find((o) => o.organizationId === data.defaultOrganizationId) ??
+      data.organizations[0];
+    if (active) await setActiveOrganizationCookie(active.organizationId);
+    return { kind: "enter", firstName: data.firstName, to: next ?? "/campus", ...enteringCopy(active) };
+  } catch {
+    return { kind: "enter", firstName: "", to: next ?? "/campus", lead: "Entrando a tu aula…", note: null };
   }
 }
 

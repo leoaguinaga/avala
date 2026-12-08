@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandMark } from "./brand-mark";
+import { AvalaWordmark } from "@/components/avala/brand/avala-marks";
 
 const COLS = [
   {
@@ -33,9 +33,8 @@ export function SiteFooter() {
     <footer>
       <div className="wrap">
         <div>
-          <Link className="brand" href="/">
-            <BrandMark />
-            Avala
+          <Link className="brand" href="/" aria-label="Avala, inicio">
+            <AvalaWordmark height={21} />
           </Link>
           <p style={{ margin: "12px 0 0", maxWidth: "30ch" }}>
             Aula virtual y certificados verificables para quien enseña en el Perú.
@@ -55,7 +54,12 @@ export function SiteFooter() {
         ))}
         <div className="legal">
           <span>© {new Date().getFullYear()} Avala</span>
-          <span>Hecho en Chiclayo</span>
+          <span>
+            Hecho por{" "}
+            <a href="https://foxcodepe.com" target="_blank" rel="noopener">
+              FoxCode
+            </a>
+          </span>
         </div>
       </div>
     </footer>

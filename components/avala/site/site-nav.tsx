@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BrandMark } from "./brand-mark";
+import { AvalaWordmark } from "@/components/avala/brand/avala-marks";
 
 const LINKS = [
   { href: "/cursos", label: "Cursos", match: (p: string) => p === "/cursos" || /^\/o\/[^/]+\/cursos\//.test(p) },
@@ -32,8 +32,7 @@ export function SiteNav() {
     <nav className={scrolled ? "nav scrolled" : "nav"} aria-label="Principal">
       <div className="wrap">
         <Link className="brand" href="/" aria-label="Avala, inicio">
-          <BrandMark />
-          <span>Avala</span>
+          <AvalaWordmark height={21} />
         </Link>
         <ul className="nav-links">
           {LINKS.map((l) => (
