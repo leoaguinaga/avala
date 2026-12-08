@@ -15,3 +15,6 @@ html:has(.avala dialog[open]) {
   flex: 1;
 }
 .pg-verificar .sheet .anim-slot > .anim { animation-delay: var(--d); }
+.pg-organizacion .logo {
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 14px 30px -14px color-mix(in srgb, var(--org) 60%, transparent);
+}
