@@ -16,7 +16,15 @@ const ALLOWED_CSS = new Set([
   "apps/front-office/src/styles/global.css",
   "apps/back-office/app/globals.css",
 ]);
-const SKIP_DIRS = new Set(["node_modules", ".next", ".astro", "dist", ".vercel", ".turbo", "coverage"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".next",
+  ".astro",
+  "dist",
+  ".vercel",
+  ".turbo",
+  "coverage",
+]);
 const MARKUP = new Set([".astro", ".tsx", ".jsx", ".html"]);
 
 const errors = [];
@@ -99,12 +107,19 @@ function checkObjectStyle(file, src, at, objectText) {
       continue;
     }
     const colon = topLevelSplit(entry, ":")[0] ?? entry;
-    if (!isCustomProp(colon)) report(file, at, src, `style con propiedad no permitida «${colon.trim()}» → usa clases de Tailwind`);
+    if (!isCustomProp(colon))
+      report(
+        file,
+        at,
+        src,
+        `style con propiedad no permitida «${colon.trim()}» → usa clases de Tailwind`,
+      );
   }
 }
 
 function checkMarkup(file, src) {
-  for (const m of src.matchAll(/<style[\s>]/g)) report(file, m.index, src, "etiqueta <style> → usa clases de Tailwind");
+  for (const m of src.matchAll(/<style[\s>]/g))
+    report(file, m.index, src, "etiqueta <style> → usa clases de Tailwind");
 
   for (const m of src.matchAll(/\bstyle\s*=\s*/g)) {
     const at = m.index;
@@ -112,15 +127,32 @@ function checkMarkup(file, src) {
     const c = src[next];
     if (c === '"' || c === "'") {
       const end = src.indexOf(c, next + 1);
-      for (const decl of src.slice(next + 1, end).split(";").map((d) => d.trim()).filter(Boolean)) {
+      for (const decl of src
+        .slice(next + 1, end)
+        .split(";")
+        .map((d) => d.trim())
+        .filter(Boolean)) {
         const prop = decl.split(":")[0].trim();
-        if (!prop.startsWith("--")) report(file, at, src, `style con propiedad no permitida «${prop}» → usa clases de Tailwind`);
+        if (!prop.startsWith("--"))
+          report(
+            file,
+            at,
+            src,
+            `style con propiedad no permitida «${prop}» → usa clases de Tailwind`,
+          );
       }
     } else if (c === "{") {
       const inner = balanced(src, next);
       const trimmed = inner?.trim() ?? "";
-      if (trimmed.startsWith("{") && trimmed.endsWith("}")) checkObjectStyle(file, src, at, trimmed.slice(1, -1));
-      else report(file, at, src, `style no verificable (${trimmed.slice(0, 40)}) → pasa solo un objeto de variables CSS`);
+      if (trimmed.startsWith("{") && trimmed.endsWith("}"))
+        checkObjectStyle(file, src, at, trimmed.slice(1, -1));
+      else
+        report(
+          file,
+          at,
+          src,
+          `style no verificable (${trimmed.slice(0, 40)}) → pasa solo un objeto de variables CSS`,
+        );
     }
   }
 }
@@ -139,7 +171,9 @@ for (const file of files) {
   const rel = relative(ROOT, file);
   const ext = extname(file);
   if (ext === ".css" && !ALLOWED_CSS.has(rel)) {
-    errors.push(`${rel}  archivo CSS no permitido → mueve los estilos a clases de Tailwind o a @avala/tokens`);
+    errors.push(
+      `${rel}  archivo CSS no permitido → mueve los estilos a clases de Tailwind o a @avala/tokens`,
+    );
   } else if (MARKUP.has(ext)) {
     checkMarkup(file, readFileSync(file, "utf8"));
   }

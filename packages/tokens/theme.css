@@ -7,7 +7,8 @@
 @theme {
   /* Tipografía. Next la inyecta con next/font (--font-geist-*); Astro con @fontsource-variable/geist. */
   --font-sans: var(--font-geist-sans, "Geist Variable"), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono, "Geist Mono Variable"), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono:
+    var(--font-geist-mono, "Geist Mono Variable"), ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Curvas (sustituyen a las de Tailwind por las de los prototipos). */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

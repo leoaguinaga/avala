@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@import "@avala/tokens/theme.css";
+@import "@avala/tokens/public.css";
+
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@layer base {
+  html {
+    @apply bg-bg text-ink font-sans antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-link outline-2 outline-offset-2;
+  }
+}

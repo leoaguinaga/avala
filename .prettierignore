@@ -8,3 +8,5 @@ pnpm-lock.yaml
 **/.astro/
 **/dist/
 **/node_modules/
+**/AGENTS.md
+**/.vercel/

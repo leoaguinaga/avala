@@ -21,7 +21,7 @@
 
 @layer base {
   html {
-    @apply bg-bg font-sans text-ink antialiased;
+    @apply bg-bg text-ink font-sans antialiased;
     scroll-behavior: smooth;
   }
   html:has(dialog[open]) {
@@ -31,6 +31,6 @@
     @apply bg-ink text-paper;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-link;
+    @apply outline-link outline-2 outline-offset-2;
   }
 }

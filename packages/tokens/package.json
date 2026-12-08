@@ -8,5 +8,7 @@
     "./public.css": "./public.css",
     "./app.css": "./app.css"
   },
-  "files": ["*.css"]
+  "files": [
+    "*.css"
+  ]
 }
