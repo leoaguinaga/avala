@@ -1,0 +1,413 @@
+<title>Certifox · Plan de lanzamiento</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Spectral:wght@500;600&family=Public+Sans:wght@400;600&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout: documento de una columna (~72ch) con tablas y tarjetas de marca a ancho completo del contenedor */
+:root {
+  --bg: #F6F7F9;
+  --surface: #FFFFFF;
+  --line: #DDE1E8;
+  --fg: #151A23;
+  --muted: #5A6372;
+  --accent: #2B5C8A;
+  --accent-soft: #E6EEF6;
+  --ok: #1F7A4D;
+  --warn: #9A5B00;
+  --warn-soft: #FFF3DD;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141B; --surface: #171C25; --line: #2A3240; --fg: #E7EAF0; --muted: #9AA3B2;
+    --accent: #7FB0E0; --accent-soft: #1C2A3A; --ok: #5CC98F; --warn: #F0B35A; --warn-soft: #2D2416;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141B; --surface: #171C25; --line: #2A3240; --fg: #E7EAF0; --muted: #9AA3B2;
+  --accent: #7FB0E0; --accent-soft: #1C2A3A; --ok: #5CC98F; --warn: #F0B35A; --warn-soft: #2D2416;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 880px; margin: 0 auto; display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; font-weight: 700; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 18px; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { font-size: 1.05rem; color: var(--muted); }
+.meta { color: var(--muted); font-size: .85rem; }
+ul, ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 68ch; }
+strong { font-weight: 600; }
+code { font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.decision { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.decision b { font-family: var(--font-display); font-size: 1rem; }
+.decision span { color: var(--muted); font-size: .88rem; }
+.tag { display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); justify-self: start; }
+.tag.keep { color: var(--ok); }
+.tag.change { color: var(--warn); background: var(--warn-soft); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 560px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.callout { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+.callout p { max-width: none; }
+
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; margin: 0; }
+
+.spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.spec .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; align-content: start; }
+.spec .box.main { border-color: var(--accent); }
+.spec dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .9rem; }
+.spec dt { color: var(--muted); }
+.spec dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.timeline { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.week { display: grid; grid-template-columns: 92px 1fr 1fr; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.week:last-child { border-bottom: 0; }
+.week .w { font-family: var(--font-display); font-weight: 600; }
+.week .lane { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; display: block; }
+@media (max-width: 620px) { .week { grid-template-columns: 1fr; gap: 6px; } }
+
+.names { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.name { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 6px; align-content: start; }
+.name b { font-family: var(--font-display); font-size: 1.3rem; }
+.name small { color: var(--muted); font-size: .85rem; }
+
+.palettes { display: grid; gap: 16px; }
+.palette { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .palette { grid-template-columns: 1fr; } }
+.palette .info { padding: 18px; display: grid; gap: 10px; align-content: start; }
+.swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.sw { display: grid; gap: 4px; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sw i { display: block; height: 38px; border-radius: 6px; border: 1px solid var(--line); }
+/* Las muestras de marca usan colores fijos a propósito: son la propuesta, no el tema de esta página */
+.preview { padding: 22px; display: grid; gap: 14px; align-content: center; }
+.preview .logo { display: flex; align-items: center; gap: 10px; }
+.preview .logo svg { width: 40px; height: 40px; flex: none; }
+.preview .card { border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+.preview .bar { height: 6px; border-radius: 99px; overflow: hidden; }
+.preview .bar i { display: block; height: 100%; }
+.preview .btn { justify-self: start; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: .85rem; }
+
+.pA { background: #F3F6FA; color: #13294B; font-family: "Public Sans", system-ui, sans-serif; }
+.pA .logo b { font-family: "Spectral", Georgia, serif; font-size: 1.6rem; color: #13294B; }
+.pA .card { background: #FFFFFF; border: 1px solid #D6DEEA; }
+.pA .bar { background: #E2E8F1; } .pA .bar i { background: #A3262A; width: 64%; }
+.pA .btn { background: #13294B; color: #FFFFFF; }
+.pA .pill { color: #1D6B45; font-weight: 600; font-size: .8rem; }
+
+.pB { background: #F2F5F1; color: #12201C; font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
+.pB .logo b { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 1.6rem; color: #1E3D36; }
+.pB .card { background: #FFFFFF; border: 1px solid #D5DFD8; }
+.pB .bar { background: #E1E8E3; } .pB .bar i { background: #1E3D36; width: 64%; }
+.pB .btn { background: #F2C14E; color: #12201C; }
+.pB .pill { color: #1E3D36; font-weight: 700; font-size: .8rem; }
+
+.pC { background: #FFFFFF; color: #0B1220; font-family: "Inter", system-ui, sans-serif; }
+.pC .logo b { font-family: "Sora", system-ui, sans-serif; font-size: 1.5rem; color: #0B1220; }
+.pC .card { background: #F5F7FB; border: 1px solid #E1E6EF; }
+.pC .bar { background: #E1E6EF; } .pC .bar i { background: #1F4FD8; width: 64%; }
+.pC .btn { background: #1F4FD8; color: #FFFFFF; }
+.pC .pill { color: #0E8A55; font-weight: 600; font-size: .8rem; }
+
+.ask { display: grid; gap: 10px; }
+.ask li { padding-left: 4px; }
+footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+
+<main>
+  <header style="display:grid;gap:12px">
+    <span class="eyebrow">Propuesta · 21 nov 2026 · nombre provisional</span>
+    <h1>Plan de lanzamiento: infraestructura, arquitectura y marca</h1>
+    <p class="lede">Qué cambiamos antes de lanzar con 3 clientes (uno grande, uno mediano y uno pequeño), qué servidor contratar y tres direcciones de marca para elegir antes de abrir Figma.</p>
+  </header>
+
+  <section>
+    <h2>Decisiones en una mirada</h2>
+    <div class="decisions">
+      <div class="decision"><span class="tag keep">Se queda</span><b>Next.js monolito</b><span>Server Actions, Prisma y Better Auth. Cambiar de framework no le da nada al alumno.</span></div>
+      <div class="decision"><span class="tag keep">Se queda</span><b>Cloudflare R2</b><span>Portadas, archivos de tareas, certificados, video HLS y backups.</span></div>
+      <div class="decision"><span class="tag change">Cambia</span><b>Vercel → VPS</b><span>Necesitamos procesos largos: conversión de video, correos y emisión por lote.</span></div>
+      <div class="decision"><span class="tag change">Cambia</span><b>Modelo de datos</b><span>El curso pasa a ser de la organización y los roles se asignan por organización.</span></div>
+      <div class="decision"><span class="tag">Primero</span><b>Marca antes que Figma</b><span>Sin nombre ni paleta, las pantallas se diseñan dos veces.</span></div>
+    </div>
+    <div class="callout"><p><strong>Plazo realista:</strong> entre 5 y 6 semanas para lanzar, no 2. El backend y el diseño avanzan en paralelo, pero la implementación del rediseño solo puede empezar cuando Figma esté aprobado. Abajo está el detalle por semana.</p></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">1 · Infraestructura</span>
+    <h2>Un VPS para la app y el worker, video servido desde R2</h2>
+    <p>El tráfico pesado, que es el video, nunca pasa por el VPS: el navegador lo descarga de R2 a través de Cloudflare con enlaces firmados que caducan. El VPS solo atiende páginas, la base de datos y los trabajos en segundo plano. Por eso un servidor mediano alcanza para los tres clientes.</p>
+<pre class="mermaid">
+flowchart LR
+  A[Alumno / Docente] -->|páginas| CF[Cloudflare DNS + caché]
+  CF --> N[VPS · Caddy]
+  N --> APP[Next.js · 2 procesos]
+  APP --> PG[(Postgres)]
+  APP -->|encola| Q[pg-boss en Postgres]
+  Q --> W[Worker: ffmpeg · correos · PDF]
+  W -->|HLS, PDF| R2[(Cloudflare R2)]
+  PG -->|backup cada noche + WAL| R2
+  A -->|video con enlace firmado| R2
+</pre>
+
+    <h3>Capacidad recomendada</h3>
+    <div class="spec">
+      <div class="box main">
+        <span class="tag">Para el lanzamiento</span>
+        <h3>VPS principal</h3>
+        <dl>
+          <dt>CPU</dt><dd>4 vCPU dedicadas</dd>
+          <dt>RAM</dt><dd>8 GB alcanza con ajustes · 12–16 GB da holgura</dd>
+          <dt>Disco</dt><dd>100–160 GB SSD</dd>
+          <dt>Red</dt><dd>≥ 4 TB/mes (sobra)</dd>
+          <dt>Región</dt><dd>La más cercana a Lima que tenga el proveedor (Santiago, São Paulo o Miami)</dd>
+        </dl>
+        <p class="meta">Corre Next.js, Postgres, el worker y Caddy. Con 8 GB el reparto es: 1,5 GB Postgres, 1 GB Next (1 proceso), 2 GB ffmpeg (un video a la vez), 0,5 GB el sistema, el resto de margen y 4 GB de swap como red de seguridad.</p>
+      </div>
+      <div class="box">
+        <span class="tag">Temporal</span>
+        <h3>Worker de carga inicial</h3>
+        <dl>
+          <dt>CPU</dt><dd>8 vCPU dedicadas</dd>
+          <dt>RAM</dt><dd>16 GB</dd>
+          <dt>Uso</dt><dd>Días, con cobro por hora</dd>
+        </dl>
+        <p class="meta">Convierte de una vez los cursos que ya tiene el cliente grande y luego se borra. Sin él, el VPS principal procesa un video a la vez, de noche.</p>
+      </div>
+      <div class="box">
+        <span class="tag">Cuándo crecer</span>
+        <h3>Señales para separar</h3>
+        <ul>
+          <li>CPU sostenida &gt; 60 % en horario de clases.</li>
+          <li>Más de 1 hora de video subida cada día.</li>
+          <li>Más de unos 300 alumnos conectados a la vez.</li>
+        </ul>
+        <p class="meta">En ese punto el worker pasa a su propio VPS. La app no cambia.</p>
+      </div>
+    </div>
+
+    <h3>Por qué estas cifras</h3>
+    <ul>
+      <li><strong>CPU dedicada y no compartida:</strong> ffmpeg ocupa todos los núcleos durante muchos minutos. En una CPU compartida el proveedor lo limita y la web se pone lenta justo mientras se sube un curso. Convertir una hora de video a 3 calidades (360p, 720p y 1080p) toma más o menos una hora en 4 núcleos.</li>
+      <li><strong>8 GB alcanza a esta escala</strong> si se cumplen tres condiciones: Postgres con una configuración moderada, ffmpeg limitado a un video a la vez con 2 hilos, y swap activado. 16 GB es holgura, no un requisito. El cuello de botella real es la CPU, no la RAM.</li>
+      <li><strong>160 GB:</strong> los videos finales viven en R2. El disco solo guarda la base de datos (unos pocos GB), el video original mientras se convierte (2–4 GB por hora de 1080p) y los logs.</li>
+      <li><strong>Postgres en el VPS, con backup a R2:</strong> así no hay latencia entre la app y la base de datos. Se hace un respaldo completo cada noche y se guarda el WAL continuo con <code>wal-g</code> en R2, lo que permite restaurar a cualquier minuto. Si prefieren no administrar Postgres, Neon sigue siendo válido siempre que el VPS esté en la misma región que Neon.</li>
+    </ul>
+
+    <h3>Costo mensual aproximado</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Concepto</th><th>Supuesto</th><th>US$/mes</th></tr></thead>
+        <tbody>
+          <tr><td>VPS principal</td><td>4 vCPU dedicadas, 16 GB</td><td class="num">35 – 70</td></tr>
+          <tr><td>R2 almacenamiento</td><td>200 h de video en 3 calidades ≈ 300 GB</td><td class="num">≈ 5</td></tr>
+          <tr><td>R2 salida de datos</td><td>Gratis en R2</td><td class="num">0</td></tr>
+          <tr><td>Correo transaccional</td><td>Resend o un SMTP equivalente</td><td class="num">0 – 20</td></tr>
+          <tr><td>Worker temporal</td><td>Solo durante la carga inicial</td><td class="num">≈ 10 una vez</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">Los precios varían según el proveedor y la región. Hay que confirmarlos el día de la contratación.</p>
+
+    <h3>Qué implica dejar Vercel</h3>
+    <ul>
+      <li>Build en modo <code>standalone</code> y una imagen Docker. El deploy se hace con GitHub Actions por SSH, igual que en enlamesa.</li>
+      <li>Caddy se encarga del TLS y Cloudflare queda delante para DNS y caché.</li>
+      <li>La optimización de imágenes de Next funciona en el VPS con <code>sharp</code>.</li>
+      <li>Hay que montar monitoreo básico: uptime, disco, alertas de CPU y aviso si falla un backup.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="eyebrow">2 · Arquitectura</span>
+    <h2>Seis cambios antes de cargar datos reales</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fase</th><th>Qué se construye</th><th>Por qué ahora</th><th>Esfuerzo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>A · Infra</strong></td><td>VPS, Docker, CI/CD, backups a R2, staging</td><td>Todo lo demás corre aquí.</td><td class="num">3 días</td></tr>
+          <tr><td><strong>B · Organizaciones</strong></td><td>Organización con logo y color, roles por organización (dueño, admin, docente, alumno), cursos de la organización y certificado emitido a su nombre</td><td>El cliente grande tiene varios docentes. Migrarlo con datos reales cuesta el triple.</td><td class="num">1 – 1,5 sem.</td></tr>
+          <tr><td><strong>C · Worker y correos</strong></td><td>Cola pg-boss, invitaciones, recuperación de contraseña, aviso de pago confirmado y de certificado emitido</td><td>Sin correos no hay forma de incorporar a cientos de alumnos.</td><td class="num">4 días</td></tr>
+          <tr><td><strong>D · Video</strong></td><td>Subida directa a R2, conversión a HLS, reproductor propio con progreso real por minuto visto y enlaces firmados</td><td>Reemplaza YouTube no listado: sin recomendaciones externas y sin enlaces que se puedan compartir.</td><td class="num">1 sem.</td></tr>
+          <tr><td><strong>E · Evaluación</strong></td><td>Quizzes autocalificados, examen final con intentos y nota mínima, tareas con archivo en R2</td><td>Una certificadora no puede emitir certificados sin examen trazable.</td><td class="num">1 sem.</td></tr>
+          <tr><td><strong>F · Operación</strong></td><td>Importar alumnos por CSV, matricular y confirmar pagos por lote, panel mínimo de Foxcode</td><td>Confirmar uno por uno no escala con el cliente grande.</td><td class="num">4 días</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">En total son unas 5 semanas de una persona. A, B y C van primero porque D, E y F dependen de ellos.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">3 · Producto</span>
+    <h2>A quién le habla cada pantalla</h2>
+    <p>Hoy la landing mezcla dos públicos. La propuesta es separarlos:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Superficie</th><th>Público</th><th>Su única tarea</th></tr></thead>
+        <tbody>
+          <tr><td>Landing principal</td><td>Instructores, certificadoras e institutos (el cliente que paga)</td><td>Entender que su curso, sus alumnos y sus certificados quedan en un solo lugar, y pedir una demo.</td></tr>
+          <tr><td>Página de la organización</td><td>Alumnos de ese cliente</td><td>Ver los cursos de esa institución con su logo y matricularse.</td></tr>
+          <tr><td>Aula virtual</td><td>Alumno</td><td>Retomar donde se quedó, ver lo que falta para certificarse y obtener el certificado.</td></tr>
+          <tr><td>Panel docente</td><td>Instructor o admin de la organización</td><td>Ver pagos por confirmar, tareas por calificar y certificados por emitir.</td></tr>
+          <tr><td>Verificación pública</td><td>Empleadores y terceros</td><td>Confirmar en 5 segundos que el certificado es válido y quién lo emitió.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Flujos que se diseñan en Figma, en este orden</h3>
+    <ol>
+      <li><strong>Aula:</strong> continuar la lección, avanzar entre módulos, rendir el quiz, entregar la tarea, ver "te falta X para certificarte" y descargar el certificado. Mobile first.</li>
+      <li><strong>Primer ingreso del alumno:</strong> invitación por correo, crear contraseña y entrar directo al curso.</li>
+      <li><strong>Panel docente:</strong> bandeja de pendientes, constructor de curso (módulos, lecciones, video, quiz) e importar alumnos.</li>
+      <li><strong>Matrícula y pago manual:</strong> solicitar, instrucciones de Yape/Plin/transferencia, confirmación y aviso.</li>
+      <li><strong>Landing y página de la organización.</strong></li>
+      <li><strong>Verificación del certificado y el PDF.</strong></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="eyebrow">4 · Marca</span>
+    <h2>Nombre</h2>
+    <p>Son candidatos para discutir. Antes de decidir hay que revisar el dominio .com/.pe, el registro en INDECOPI y los handles en redes. No lo he verificado.</p>
+    <div class="names">
+      <div class="name"><b>Avala</b><small>Quien avala tu formación. Corto, en español y con verbo propio ("avalado por…"). Funciona en el sello del certificado.</small></div>
+      <div class="name"><b>Constata</b><small>Pone el foco en lo verificable, que es el diferencial frente a Drive y WhatsApp. Suena más institucional.</small></div>
+      <div class="name"><b>Lauro</b><small>Del laurel, el reconocimiento. Es cálido y fácil de recordar, y tiene un símbolo visual natural.</small></div>
+      <div class="name"><b>Sello</b><small>El objeto que da validez a un documento. Es muy claro, pero es una palabra común y difícil de registrar como marca.</small></div>
+      <div class="name"><b>FoxAula / Certifox</b><small>Familia Fox, junto a FoxRooms y FoxEats. Ayuda a la venta cruzada. Su contra: un cliente grande puede no querer otra marca visible al lado de la suya.</small></div>
+    </div>
+    <p>Mi preferencia es <strong>Avala</strong>: describe lo que el cliente compra (credibilidad) y no solo la herramienta.</p>
+
+    <h2>Tres direcciones de paleta y tipografía</h2>
+    <p>Cada una incluye un boceto de símbolo para que se vea la dirección. No son logos finales: el logo definitivo conviene trabajarlo en Figma, o con un diseñador si quieren un acabado de identidad completa.</p>
+
+    <div class="palettes">
+      <article class="palette">
+        <div class="info">
+          <span class="tag">A · Tinta y lacre</span>
+          <h3>Institucional, de documento oficial</h3>
+          <p class="meta">Azul tinta como autoridad y rojo lacre, como el sello de cera, solo para progreso y acción. Encaja con certificadoras técnicas y con el cliente grande. Display Spectral y texto Public Sans.</p>
+          <div class="swatches">
+            <div class="sw"><i style="background:#13294B"></i>#13294B</div>
+            <div class="sw"><i style="background:#A3262A"></i>#A3262A</div>
+            <div class="sw"><i style="background:#1D6B45"></i>#1D6B45</div>
+            <div class="sw"><i style="background:#D6DEEA"></i>#D6DEEA</div>
+            <div class="sw"><i style="background:#F3F6FA"></i>#F3F6FA</div>
+          </div>
+        </div>
+        <div class="preview pA">
+          <div class="logo">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#A3262A"/><circle cx="20" cy="20" r="13" fill="none" stroke="#F3F6FA" stroke-width="1.5"/><path d="M13.5 20.5l4.5 4.5 8.5-9" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <b>Avala</b>
+          </div>
+          <div class="card">
+            <span style="font-weight:600">Seguridad en trabajos de altura</span>
+            <div class="bar"><i></i></div>
+            <span class="pill">Certificado válido · AV-7Q2K-91XD</span>
+          </div>
+          <span class="btn">Continuar lección 7</span>
+        </div>
+      </article>
+
+      <article class="palette">
+        <div class="info">
+          <span class="tag">B · Pizarra y tiza</span>
+          <h3>Cercana, de aula</h3>
+          <p class="meta">Verde pizarra con amarillo tiza para las acciones. Es la más amable para alumnos y lee muy bien en móvil gracias a Atkinson Hyperlegible, una fuente pensada para la legibilidad. Display Bricolage Grotesque.</p>
+          <div class="swatches">
+            <div class="sw"><i style="background:#1E3D36"></i>#1E3D36</div>
+            <div class="sw"><i style="background:#F2C14E"></i>#F2C14E</div>
+            <div class="sw"><i style="background:#12201C"></i>#12201C</div>
+            <div class="sw"><i style="background:#D5DFD8"></i>#D5DFD8</div>
+            <div class="sw"><i style="background:#F2F5F1"></i>#F2F5F1</div>
+          </div>
+        </div>
+        <div class="preview pB">
+          <div class="logo">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36c-8-5-13-11-13-19 4 1 8 3 10 7 0-6 1-12 3-18 2 6 3 12 3 18 2-4 6-6 10-7 0 8-5 14-13 19z" fill="#1E3D36"/><circle cx="20" cy="30" r="3" fill="#F2C14E"/></svg>
+            <b>Lauro</b>
+          </div>
+          <div class="card">
+            <span style="font-weight:700">Excel para contadores</span>
+            <div class="bar"><i></i></div>
+            <span class="pill">Te faltan 2 lecciones y el examen</span>
+          </div>
+          <span class="btn">Seguir aprendiendo</span>
+        </div>
+      </article>
+
+      <article class="palette">
+        <div class="info">
+          <span class="tag">C · Cobalto y señal</span>
+          <h3>Producto SaaS, neutral</h3>
+          <p class="meta">Base blanca y cobalto como único acento, con el verde reservado para "válido" y "aprobado". Es la que mejor convive con el logo y el color de cada cliente, porque no compite con ellos. Display Sora y texto Inter.</p>
+          <div class="swatches">
+            <div class="sw"><i style="background:#1F4FD8"></i>#1F4FD8</div>
+            <div class="sw"><i style="background:#0E8A55"></i>#0E8A55</div>
+            <div class="sw"><i style="background:#0B1220"></i>#0B1220</div>
+            <div class="sw"><i style="background:#E1E6EF"></i>#E1E6EF</div>
+            <div class="sw"><i style="background:#F5F7FB"></i>#F5F7FB</div>
+          </div>
+        </div>
+        <div class="preview pC">
+          <div class="logo">
+            <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="9" fill="#1F4FD8"/><path d="M27 14.5a8.5 8.5 0 1 0 0 11" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/><circle cx="27.5" cy="20" r="2.4" fill="#5CE0A0"/></svg>
+            <b>Constata</b>
+          </div>
+          <div class="card">
+            <span style="font-weight:600">Primeros auxilios básicos</span>
+            <div class="bar"><i></i></div>
+            <span class="pill">Aprobado · 17/20</span>
+          </div>
+          <span class="btn">Descargar certificado</span>
+        </div>
+      </article>
+    </div>
+    <p><strong>Mi recomendación:</strong> la dirección C como sistema del producto (aula y panel) y la marca con un símbolo de la línea A. Como cada organización va a poner su logo y su color en el aula y en el certificado, la plataforma necesita una base neutra que no choque con ellos. La personalidad de la marca vive en la landing y en el sello del certificado.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">5 · Cronograma</span>
+    <h2>Semana a semana</h2>
+    <div class="timeline">
+      <div class="week"><span class="w">Semana 1</span><div><span class="lane">Diseño</span>Elegir nombre, paleta y símbolo. Revisar disponibilidad del dominio. Definir los flujos.</div><div><span class="lane">Backend</span>A · VPS y CI/CD. Arranca B · Organizaciones.</div></div>
+      <div class="week"><span class="w">Semana 2</span><div><span class="lane">Diseño</span>Tokens y componentes base en Figma. Aula completa, mobile y desktop.</div><div><span class="lane">Backend</span>Cierra B. C · Worker y correos.</div></div>
+      <div class="week"><span class="w">Semana 3</span><div><span class="lane">Diseño</span>Panel docente, primer ingreso y matrícula.</div><div><span class="lane">Backend</span>D · Video HLS en R2.</div></div>
+      <div class="week"><span class="w">Semana 4</span><div><span class="lane">Diseño</span>Landing, página de la organización, verificación y PDF.</div><div><span class="lane">Implementación</span>E · Evaluación. Arranca el rediseño del aula en código.</div></div>
+      <div class="week"><span class="w">Semana 5</span><div><span class="lane">Implementación</span>Rediseño del panel docente, la landing y el resto de pantallas.</div><div><span class="lane">Backend</span>F · CSV, lotes y panel de Foxcode.</div></div>
+      <div class="week"><span class="w">Semana 6</span><div><span class="lane">Lanzamiento</span>Carga real de los 3 clientes, conversión del video con el worker temporal y piloto con alumnos.</div><div><span class="lane">Cierre</span>Ajustes del piloto, prueba de restauración de backup y salida.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">6 · Pendiente de ustedes</span>
+    <h2>Datos que necesito para cerrar la propuesta</h2>
+    <ol class="ask">
+      <li><strong>Cliente grande:</strong> cuántos alumnos tiene, cuántas horas de video y si exige su propia marca en el aula, en el certificado o en un subdominio.</li>
+      <li><strong>Los tres clientes:</strong> si cobran ellos (pago manual) o si alguno espera pagar en línea en el lanzamiento.</li>
+      <li><strong>Nombre:</strong> cuál de los candidatos les gusta, o si quieren otra ronda.</li>
+      <li><strong>Paleta:</strong> si aprueban la recomendación (C para el producto y el símbolo de A) o eligen otra.</li>
+      <li><strong>Base de datos:</strong> Postgres en el VPS (recomendado) o seguir con Neon.</li>
+    </ol>
+  </section>
+
+  <footer>Basado en la revisión del repositorio <code>certifox/front-office</code> al 21 nov 2026. Las cifras de capacidad y costo son estimaciones a confirmar con los datos reales de los clientes.</footer>
+</main>

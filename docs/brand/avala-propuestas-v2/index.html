@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avala — Exploración de Wordmark y Glifo A (v2)</title>
+  <style>
+    :root {
+      --ink: #1C1C1A;
+      --paper: #F3F2EE;
+      --surface: #EAE8E1;
+      --border: #D5D2C8;
+      --muted: #66655F;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+    .quick-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .quick-nav a {
+      font-size: 12px;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8F7F4;
+    }
+    .quick-nav a:hover {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .route-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #F8F7F4;
+      padding: 28px;
+      margin-bottom: 36px;
+    }
+    .route-head {
+      margin-bottom: 22px;
+    }
+    .route-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .route-title-row h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .slug {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .idea {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 780px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 552px);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .wm-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel {
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .panel-light {
+      background: var(--paper);
+      border: 1px solid var(--border);
+    }
+    .panel-dark {
+      background: var(--ink);
+      border: 1px solid var(--ink);
+    }
+    .wm-panel {
+      flex: 1;
+      min-height: 220px;
+    }
+    .panel-label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .label-dark {
+      color: #A8A69E;
+    }
+    .wm-box {
+      padding: 28px 0 22px;
+    }
+    .wm-min-test {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(28, 28, 26, 0.1);
+    }
+    .panel-dark .wm-min-test {
+      border-top-color: rgba(243, 242, 238, 0.14);
+    }
+    .micro-label {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .a-large-panel {
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .a-large-panel .panel-label {
+      align-self: flex-start;
+      margin-bottom: 12px;
+    }
+    .a-512-wrap {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .a-512-svg {
+      width: 512px;
+      height: 512px;
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Tests row */
+    .tests-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .test-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .test-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .scales-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .scale-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .scale-frame {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .frame-border svg {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .appicon-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .appicon-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .appicon-light-ring {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .app-header-sim {
+      background: #F8F7F4;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .client-lockup {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .client-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+    .nav-dots {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .cert-footer-sim {
+      background: #F8F7F4;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cert-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .cert-url {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .cert-sign {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+    }
+    .cert-valid {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    /* Final comparison */
+    .compare-section {
+      margin-top: 48px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #F8F7F4;
+      padding: 28px;
+    }
+    .compare-section h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .cmp-item {
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cmp-tile {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .cmp-tile svg {
+      width: 100%;
+      height: 100%;
+      max-width: 112px;
+      max-height: 112px;
+    }
+    .cmp-light {
+      background: var(--paper);
+      border: 1px solid var(--border);
+    }
+    .cmp-dark {
+      background: var(--ink);
+      border: 1px solid var(--ink);
+    }
+    .cmp-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cmp-meta strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .cmp-16 {
+      display: inline-flex;
+    }
+
+    @media (max-width: 1040px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .tests-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .tests-row { grid-template-columns: 1fr; }
+      .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Avala · Rediseño v2 · 5 rutas conceptuales</div>
+        <h1>La A con peso propio + «vala» serena</h1>
+        <p class="subtitle">
+          Cinco construcciones vectoriales distintas de la A (misma pieza en el wordmark, ícono y favicon 16 px) acompañadas de una «vala» limpia y neutra. Sin fuentes externas ni efectos.
+        </p>
+      </div>
+      <nav class="quick-nav">
+        <a href="#ruta-respaldo">01 Respaldo</a>
+        <a href="#ruta-ligadura">02 Ligadura Av</a>
+        <a href="#ruta-travesano">03 Travesaño</a>
+        <a href="#ruta-negativo">04 Negativo</a>
+        <a href="#ruta-stencil">05 Stencil</a>
+        <a href="#comparativo">Comparativo</a>
+      </nav>
+    </header>
+
+    
+    <section class="route-card" id="ruta-respaldo">
+      <div class="route-head">
+        <div class="route-title-row">
+          <span class="badge">01</span>
+          <h2>A que respalda</h2>
+          <span class="slug">avala-respaldo</span>
+        </div>
+        <p class="idea">La pierna izquierda de la A se prolonga y gira en ángulo recto formando una base estructural continua que sostiene a «vala» y convierte a la A en un pedestal propio.</p>
+      </div>
+
+      <div class="hero-grid">
+        <div class="wm-stack">
+          <div class="panel panel-light wm-panel">
+            <span class="panel-label">Wordmark · Claro (#1C1C1A / #F3F2EE)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+          <div class="panel panel-dark wm-panel">
+            <span class="panel-label label-dark">Wordmark · Oscuro (#F3F2EE / #1C1C1A)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label label-dark">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-light a-large-panel">
+          <span class="panel-label">Glifo A solo · 512 px</span>
+          <div class="a-512-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" class="a-512-svg" role="img" aria-label="Avala A — A que respalda"><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Test row per route -->
+      <div class="tests-row">
+        <!-- Scales 16 / 32 / 64 px -->
+        <div class="test-box">
+          <div class="test-title">Escalas de la A (16 · 32 · 64 px)</div>
+          <div class="scales-strip">
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>16 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>32 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>64 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame frame-border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="24" fill="#F3F2EE"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>32 claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rounded square app icon -->
+        <div class="test-box">
+          <div class="test-title">App icon cuadrado redondeado</div>
+          <div class="appicon-strip">
+            <div class="appicon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>Oscuro</span>
+            </div>
+            <div class="appicon-wrap">
+              <div class="appicon-light-ring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>Claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App header next to fictional client logo -->
+        <div class="test-box">
+          <div class="test-title">Encabezado de app · Junto al cliente</div>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="divider"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div class="nav-dots">
+              <span>Cursos</span>
+              <span>Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate PDF footer -->
+        <div class="test-box">
+          <div class="test-title">Pie de certificado PDF</div>
+          <div class="cert-footer-sim">
+            <div class="cert-meta">
+              <div class="cert-id">ID · AVL-PE-2026-4918</div>
+              <div class="cert-url">verificar.avala.pe/4918</div>
+            </div>
+            <div class="cert-sign">
+              <span class="cert-valid">Validado por</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 335.4 148" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala — A que respalda"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 315.4 116 L 315.4 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z M 108.5 38 L 121.61 38 L 137.33 83.91 L 137.67 83.91 L 153.39 38 L 166.5 38 L 143.9 104 L 131.1 104 Z M 216.49 104 L 216.49 96.12 C 211.96 102.35, 204.35 105.65, 194.38 105.65 C 180.06 105.65, 171 97.4, 171 85.67 C 171 73.38, 180.43 66.6, 196.74 65.04 L 216.13 63.3 L 216.13 58.9 C 216.13 51.02, 210.51 46.8, 200.72 46.8 C 191.84 46.8, 186.41 50.65, 185.14 56.88 L 173.72 56.88 C 175.17 44.23, 185.86 36.35, 201.27 36.35 C 218.12 36.35, 227.91 45.15, 227.91 59.63 L 227.91 104 Z M 216.13 72.1 L 199.28 73.57 C 188.76 74.48, 183.14 78.52, 183.14 85.3 C 183.14 91.9, 188.76 96.12, 197.46 96.12 C 208.34 96.12, 216.13 90.07, 216.13 80.72 Z M 237 14 L 249.6 14 L 249.6 104 L 237 104 Z M 302.89 104 L 302.89 96.12 C 298.36 102.35, 290.75 105.65, 280.78 105.65 C 266.46 105.65, 257.4 97.4, 257.4 85.67 C 257.4 73.38, 266.82 66.6, 283.14 65.04 L 302.53 63.3 L 302.53 58.9 C 302.53 51.02, 296.91 46.8, 287.12 46.8 C 278.24 46.8, 272.81 50.65, 271.54 56.88 L 260.12 56.88 C 261.57 44.23, 272.26 36.35, 287.67 36.35 C 304.52 36.35, 314.31 45.15, 314.31 59.63 L 314.31 104 Z M 302.53 72.1 L 285.67 73.57 C 275.16 74.48, 269.54 78.52, 269.54 85.3 C 269.54 91.9, 275.16 96.12, 283.86 96.12 C 294.74 96.12, 302.53 90.07, 302.53 80.72 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <section class="route-card" id="ruta-ligadura">
+      <div class="route-head">
+        <div class="route-title-row">
+          <span class="badge">02</span>
+          <h2>Ligadura Av</h2>
+          <span class="slug">avala-ligadura</span>
+        </div>
+        <p class="idea">La pierna derecha de la A y el primer trazo de la «v» comparten una misma diagonal continua, creando un monograma Av indivisible y propio.</p>
+      </div>
+
+      <div class="hero-grid">
+        <div class="wm-stack">
+          <div class="panel panel-light wm-panel">
+            <span class="panel-label">Wordmark · Claro (#1C1C1A / #F3F2EE)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+          <div class="panel panel-dark wm-panel">
+            <span class="panel-label label-dark">Wordmark · Oscuro (#F3F2EE / #1C1C1A)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label label-dark">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-light a-large-panel">
+          <span class="panel-label">Glifo A solo · 512 px</span>
+          <div class="a-512-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" class="a-512-svg" role="img" aria-label="Avala A — Ligadura Av"><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Test row per route -->
+      <div class="tests-row">
+        <!-- Scales 16 / 32 / 64 px -->
+        <div class="test-box">
+          <div class="test-title">Escalas de la A (16 · 32 · 64 px)</div>
+          <div class="scales-strip">
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>16 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>32 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>64 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame frame-border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="24" fill="#F3F2EE"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>32 claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rounded square app icon -->
+        <div class="test-box">
+          <div class="test-title">App icon cuadrado redondeado</div>
+          <div class="appicon-strip">
+            <div class="appicon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>Oscuro</span>
+            </div>
+            <div class="appicon-wrap">
+              <div class="appicon-light-ring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>Claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App header next to fictional client logo -->
+        <div class="test-box">
+          <div class="test-title">Encabezado de app · Junto al cliente</div>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="divider"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div class="nav-dots">
+              <span>Cursos</span>
+              <span>Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate PDF footer -->
+        <div class="test-box">
+          <div class="test-title">Pie de certificado PDF</div>
+          <div class="cert-footer-sim">
+            <div class="cert-meta">
+              <div class="cert-id">ID · AVL-PE-2026-4918</div>
+              <div class="cert-url">verificar.avala.pe/4918</div>
+            </div>
+            <div class="cert-sign">
+              <span class="cert-valid">Validado por</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310.65 144" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala — Ligadura Av"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z M 185.38 122 L 185.38 113.4 C 180.54 120.2, 172.4 123.8, 161.74 123.8 C 146.44 123.8, 136.75 114.8, 136.75 102 C 136.75 88.6, 146.82 81.2, 164.26 79.5 L 184.99 77.6 L 184.99 72.8 C 184.99 64.2, 178.99 59.6, 168.52 59.6 C 159.03 59.6, 153.22 63.8, 151.86 70.6 L 139.66 70.6 C 141.21 56.8, 152.64 48.2, 169.11 48.2 C 187.12 48.2, 197.59 57.8, 197.59 73.6 L 197.59 122 Z M 184.99 87.2 L 166.97 88.8 C 155.74 89.8, 149.73 94.2, 149.73 101.6 C 149.73 108.8, 155.74 113.4, 165.04 113.4 C 176.66 113.4, 184.99 106.8, 184.99 96.6 Z M 207.25 18 L 220.45 18 L 220.45 122 L 207.25 122 Z M 277.28 122 L 277.28 113.4 C 272.44 120.2, 264.3 123.8, 253.64 123.8 C 238.34 123.8, 228.65 114.8, 228.65 102 C 228.65 88.6, 238.72 81.2, 256.16 79.5 L 276.89 77.6 L 276.89 72.8 C 276.89 64.2, 270.89 59.6, 260.42 59.6 C 250.93 59.6, 245.12 63.8, 243.76 70.6 L 231.56 70.6 C 233.11 56.8, 244.54 48.2, 261.01 48.2 C 279.02 48.2, 289.49 57.8, 289.49 73.6 L 289.49 122 Z M 276.89 87.2 L 258.87 88.8 C 247.64 89.8, 241.63 94.2, 241.63 101.6 C 241.63 108.8, 247.64 113.4, 256.94 113.4 C 268.56 113.4, 276.89 106.8, 276.89 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <section class="route-card" id="ruta-travesano">
+      <div class="route-head">
+        <div class="route-title-row">
+          <span class="badge">03</span>
+          <h2>Travesaño con intención</h2>
+          <span class="slug">avala-travesano</span>
+        </div>
+        <p class="idea">El travesaño se desprende de la izquierda y cruza en ascenso (11°) sobresaliendo por la derecha: un gesto de validación y avance sin caer en un check genérico.</p>
+      </div>
+
+      <div class="hero-grid">
+        <div class="wm-stack">
+          <div class="panel panel-light wm-panel">
+            <span class="panel-label">Wordmark · Claro (#1C1C1A / #F3F2EE)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+          <div class="panel panel-dark wm-panel">
+            <span class="panel-label label-dark">Wordmark · Oscuro (#F3F2EE / #1C1C1A)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label label-dark">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-light a-large-panel">
+          <span class="panel-label">Glifo A solo · 512 px</span>
+          <div class="a-512-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" class="a-512-svg" role="img" aria-label="Avala A — Travesaño con intención"><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Test row per route -->
+      <div class="tests-row">
+        <!-- Scales 16 / 32 / 64 px -->
+        <div class="test-box">
+          <div class="test-title">Escalas de la A (16 · 32 · 64 px)</div>
+          <div class="scales-strip">
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>16 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>32 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>64 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame frame-border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="24" fill="#F3F2EE"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>32 claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rounded square app icon -->
+        <div class="test-box">
+          <div class="test-title">App icon cuadrado redondeado</div>
+          <div class="appicon-strip">
+            <div class="appicon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>Oscuro</span>
+            </div>
+            <div class="appicon-wrap">
+              <div class="appicon-light-ring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>Claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App header next to fictional client logo -->
+        <div class="test-box">
+          <div class="test-title">Encabezado de app · Junto al cliente</div>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="divider"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div class="nav-dots">
+              <span>Cursos</span>
+              <span>Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate PDF footer -->
+        <div class="test-box">
+          <div class="test-title">Pie de certificado PDF</div>
+          <div class="cert-footer-sim">
+            <div class="cert-meta">
+              <div class="cert-id">ID · AVL-PE-2026-4918</div>
+              <div class="cert-url">verificar.avala.pe/4918</div>
+            </div>
+            <div class="cert-sign">
+              <span class="cert-valid">Validado por</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.9 144" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala — Travesaño con intención"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z M 123.5 50 L 137.22 50 L 154.33 100.81 L 154.67 100.81 L 171.78 50 L 185.5 50 L 161.25 122 L 147.75 122 Z M 238.63 122 L 238.63 113.4 C 233.79 120.2, 225.65 123.8, 214.99 123.8 C 199.69 123.8, 190 114.8, 190 102 C 190 88.6, 200.07 81.2, 217.51 79.5 L 238.24 77.6 L 238.24 72.8 C 238.24 64.2, 232.24 59.6, 221.78 59.6 C 212.28 59.6, 206.47 63.8, 205.11 70.6 L 192.91 70.6 C 194.46 56.8, 205.89 48.2, 222.36 48.2 C 240.38 48.2, 250.84 57.8, 250.84 73.6 L 250.84 122 Z M 238.24 87.2 L 220.22 88.8 C 208.99 89.8, 202.98 94.2, 202.98 101.6 C 202.98 108.8, 208.99 113.4, 218.29 113.4 C 229.91 113.4, 238.24 106.8, 238.24 96.6 Z M 260.5 18 L 273.7 18 L 273.7 122 L 260.5 122 Z M 330.53 122 L 330.53 113.4 C 325.69 120.2, 317.55 123.8, 306.89 123.8 C 291.59 123.8, 281.9 114.8, 281.9 102 C 281.9 88.6, 291.97 81.2, 309.41 79.5 L 330.14 77.6 L 330.14 72.8 C 330.14 64.2, 324.14 59.6, 313.67 59.6 C 304.18 59.6, 298.37 63.8, 297.01 70.6 L 284.81 70.6 C 286.36 56.8, 297.79 48.2, 314.26 48.2 C 332.27 48.2, 342.74 57.8, 342.74 73.6 L 342.74 122 Z M 330.14 87.2 L 312.12 88.8 C 300.89 89.8, 294.88 94.2, 294.88 101.6 C 294.88 108.8, 300.89 113.4, 310.19 113.4 C 321.81 113.4, 330.14 106.8, 330.14 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <section class="route-card" id="ruta-negativo">
+      <div class="route-head">
+        <div class="route-title-row">
+          <span class="badge">04</span>
+          <h2>Espacio negativo</h2>
+          <span class="slug">avala-negativo</span>
+        </div>
+        <p class="idea">Una A monolítica de muros sólidos cuya contraforma recorta un arco institucional y una cúspide geométrica: actúa como sello de respaldo legible a 16 px.</p>
+      </div>
+
+      <div class="hero-grid">
+        <div class="wm-stack">
+          <div class="panel panel-light wm-panel">
+            <span class="panel-label">Wordmark · Claro (#1C1C1A / #F3F2EE)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+          <div class="panel panel-dark wm-panel">
+            <span class="panel-label label-dark">Wordmark · Oscuro (#F3F2EE / #1C1C1A)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label label-dark">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-light a-large-panel">
+          <span class="panel-label">Glifo A solo · 512 px</span>
+          <div class="a-512-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" class="a-512-svg" role="img" aria-label="Avala A — Espacio negativo"><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Test row per route -->
+      <div class="tests-row">
+        <!-- Scales 16 / 32 / 64 px -->
+        <div class="test-box">
+          <div class="test-title">Escalas de la A (16 · 32 · 64 px)</div>
+          <div class="scales-strip">
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>16 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>32 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>64 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame frame-border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="24" fill="#F3F2EE"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>32 claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rounded square app icon -->
+        <div class="test-box">
+          <div class="test-title">App icon cuadrado redondeado</div>
+          <div class="appicon-strip">
+            <div class="appicon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>Oscuro</span>
+            </div>
+            <div class="appicon-wrap">
+              <div class="appicon-light-ring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>Claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App header next to fictional client logo -->
+        <div class="test-box">
+          <div class="test-title">Encabezado de app · Junto al cliente</div>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="divider"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div class="nav-dots">
+              <span>Cursos</span>
+              <span>Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate PDF footer -->
+        <div class="test-box">
+          <div class="test-title">Pie de certificado PDF</div>
+          <div class="cert-footer-sim">
+            <div class="cert-meta">
+              <div class="cert-id">ID · AVL-PE-2026-4918</div>
+              <div class="cert-url">verificar.avala.pe/4918</div>
+            </div>
+            <div class="cert-sign">
+              <span class="cert-valid">Validado por</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365.4 144" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala — Espacio negativo"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z M 125 50 L 138.72 50 L 155.83 100.81 L 156.17 100.81 L 173.28 50 L 187 50 L 162.75 122 L 149.25 122 Z M 240.13 122 L 240.13 113.4 C 235.29 120.2, 227.15 123.8, 216.49 123.8 C 201.19 123.8, 191.5 114.8, 191.5 102 C 191.5 88.6, 201.57 81.2, 219.01 79.5 L 239.74 77.6 L 239.74 72.8 C 239.74 64.2, 233.74 59.6, 223.28 59.6 C 213.78 59.6, 207.97 63.8, 206.61 70.6 L 194.41 70.6 C 195.96 56.8, 207.39 48.2, 223.86 48.2 C 241.88 48.2, 252.34 57.8, 252.34 73.6 L 252.34 122 Z M 239.74 87.2 L 221.72 88.8 C 210.49 89.8, 204.48 94.2, 204.48 101.6 C 204.48 108.8, 210.49 113.4, 219.79 113.4 C 231.41 113.4, 239.74 106.8, 239.74 96.6 Z M 262 18 L 275.2 18 L 275.2 122 L 262 122 Z M 332.03 122 L 332.03 113.4 C 327.19 120.2, 319.05 123.8, 308.39 123.8 C 293.09 123.8, 283.4 114.8, 283.4 102 C 283.4 88.6, 293.47 81.2, 310.91 79.5 L 331.64 77.6 L 331.64 72.8 C 331.64 64.2, 325.64 59.6, 315.17 59.6 C 305.68 59.6, 299.87 63.8, 298.51 70.6 L 286.31 70.6 C 287.86 56.8, 299.29 48.2, 315.76 48.2 C 333.77 48.2, 344.24 57.8, 344.24 73.6 L 344.24 122 Z M 331.64 87.2 L 313.62 88.8 C 302.39 89.8, 296.38 94.2, 296.38 101.6 C 296.38 108.8, 302.39 113.4, 311.69 113.4 C 323.31 113.4, 331.64 106.8, 331.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <section class="route-card" id="ruta-stencil">
+      <div class="route-head">
+        <div class="route-title-row">
+          <span class="badge">05</span>
+          <h2>Contraste stencil</h2>
+          <span class="slug">avala-stencil</span>
+        </div>
+        <p class="idea">Una A sólida en dos bloques geométricos con corte stencil preciso frente a una «vala» continua y serena: rigor técnico con identidad inconfundible.</p>
+      </div>
+
+      <div class="hero-grid">
+        <div class="wm-stack">
+          <div class="panel panel-light wm-panel">
+            <span class="panel-label">Wordmark · Claro (#1C1C1A / #F3F2EE)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+          <div class="panel panel-dark wm-panel">
+            <span class="panel-label label-dark">Wordmark · Oscuro (#F3F2EE / #1C1C1A)</span>
+            <div class="wm-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="height:72px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+            <div class="wm-min-test">
+              <span class="micro-label label-dark">Prueba 88 px ancho:</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-light a-large-panel">
+          <span class="panel-label">Glifo A solo · 512 px</span>
+          <div class="a-512-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" class="a-512-svg" role="img" aria-label="Avala A — Contraste stencil"><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Test row per route -->
+      <div class="tests-row">
+        <!-- Scales 16 / 32 / 64 px -->
+        <div class="test-box">
+          <div class="test-title">Escalas de la A (16 · 32 · 64 px)</div>
+          <div class="scales-strip">
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>16 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>32 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+              <span>64 px</span>
+            </div>
+            <div class="scale-item">
+              <div class="scale-frame frame-border"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="24" fill="#F3F2EE"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>32 claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rounded square app icon -->
+        <div class="test-box">
+          <div class="test-title">App icon cuadrado redondeado</div>
+          <div class="appicon-strip">
+            <div class="appicon-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>Oscuro</span>
+            </div>
+            <div class="appicon-wrap">
+              <div class="appicon-light-ring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="68" height="68" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+              <span>Claro</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App header next to fictional client logo -->
+        <div class="test-box">
+          <div class="test-title">Encabezado de app · Junto al cliente</div>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="divider"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div class="nav-dots">
+              <span>Cursos</span>
+              <span>Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Certificate PDF footer -->
+        <div class="test-box">
+          <div class="test-title">Pie de certificado PDF</div>
+          <div class="cert-footer-sim">
+            <div class="cert-meta">
+              <div class="cert-id">ID · AVL-PE-2026-4918</div>
+              <div class="cert-url">verificar.avala.pe/4918</div>
+            </div>
+            <div class="cert-sign">
+              <span class="cert-valid">Validado por</span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 355.4 144" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala — Contraste stencil"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z M 115 50 L 128.72 50 L 145.83 100.81 L 146.17 100.81 L 163.28 50 L 177 50 L 152.75 122 L 139.25 122 Z M 230.13 122 L 230.13 113.4 C 225.29 120.2, 217.15 123.8, 206.49 123.8 C 191.19 123.8, 181.5 114.8, 181.5 102 C 181.5 88.6, 191.57 81.2, 209.01 79.5 L 229.74 77.6 L 229.74 72.8 C 229.74 64.2, 223.74 59.6, 213.28 59.6 C 203.78 59.6, 197.97 63.8, 196.61 70.6 L 184.41 70.6 C 185.96 56.8, 197.39 48.2, 213.86 48.2 C 231.88 48.2, 242.34 57.8, 242.34 73.6 L 242.34 122 Z M 229.74 87.2 L 211.72 88.8 C 200.49 89.8, 194.48 94.2, 194.48 101.6 C 194.48 108.8, 200.49 113.4, 209.79 113.4 C 221.41 113.4, 229.74 106.8, 229.74 96.6 Z M 252 18 L 265.2 18 L 265.2 122 L 252 122 Z M 322.03 122 L 322.03 113.4 C 317.19 120.2, 309.05 123.8, 298.39 123.8 C 283.09 123.8, 273.4 114.8, 273.4 102 C 273.4 88.6, 283.47 81.2, 300.91 79.5 L 321.64 77.6 L 321.64 72.8 C 321.64 64.2, 315.64 59.6, 305.17 59.6 C 295.68 59.6, 289.87 63.8, 288.51 70.6 L 276.31 70.6 C 277.86 56.8, 289.29 48.2, 305.76 48.2 C 323.77 48.2, 334.24 57.8, 334.24 73.6 L 334.24 122 Z M 321.64 87.2 L 303.62 88.8 C 292.39 89.8, 286.38 94.2, 286.38 101.6 C 286.38 108.8, 292.39 113.4, 301.69 113.4 C 313.31 113.4, 321.64 106.8, 321.64 96.6 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+
+    <section class="compare-section" id="comparativo">
+      <h2>Comparativo de las A solas</h2>
+      <p class="idea">Todas las piezas a la misma escala en claro, en oscuro y a 16 px reales para evaluar identidad propia sin el resto del nombre.</p>
+      <div class="compare-grid">
+        
+      <a class="cmp-item" href="#ruta-respaldo">
+        <div class="cmp-tile cmp-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — A que respalda"><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta"><strong>01 · A que respalda</strong></div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-ligadura">
+        <div class="cmp-tile cmp-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Ligadura Av"><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta"><strong>02 · Ligadura Av</strong></div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-travesano">
+        <div class="cmp-tile cmp-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Travesaño con intención"><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta"><strong>03 · Travesaño con intención</strong></div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-negativo">
+        <div class="cmp-tile cmp-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Espacio negativo"><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta"><strong>04 · Espacio negativo</strong></div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-stencil">
+        <div class="cmp-tile cmp-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Contraste stencil"><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta"><strong>05 · Contraste stencil</strong></div>
+      </a>
+    
+      </div>
+      <div class="compare-grid">
+        
+      <a class="cmp-item" href="#ruta-respaldo">
+        <div class="cmp-tile cmp-dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — A que respalda"><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta">
+          <span class="cmp-16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — A que respalda"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(15.2, 2.98) scale(0.95)"><path d="M 10.16 128 L 55.25 18 L 74.75 18 L 110 104 L 91.63 104 L 82.81 82.5 L 47.19 82.5 L 33.45 116 L 110 116 L 110 128 Z M 52.31 70 L 77.69 70 L 65 39.04 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></span>
+          <span>16 px</span>
+        </div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-ligadura">
+        <div class="cmp-tile cmp-dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Ligadura Av"><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta">
+          <span class="cmp-16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Ligadura Av"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(3.61, 6.46) scale(0.91)"><path d="M 18 122 L 52 22 L 69 22 L 95.71 100.55 L 114.92 50 L 132.25 50 L 104.89 122 L 85.89 122 L 75.86 92.5 L 45.14 92.5 L 35.11 122 Z M 49.39 80 L 71.61 80 L 60.5 47.33 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></span>
+          <span>16 px</span>
+        </div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-travesano">
+        <div class="cmp-tile cmp-dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Travesaño con intención"><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta">
+          <span class="cmp-16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Travesaño con intención"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(0, 0) scale(1)"><path d="M 20 122 L 57.25 22 L 74.75 22 L 112 122 L 93.86 122 L 66 47.21 L 38.14 122 Z M 61.31 81.5 L 124 69.31 L 124 82.81 L 61.31 95 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></span>
+          <span>16 px</span>
+        </div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-negativo">
+        <div class="cmp-tile cmp-dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Espacio negativo"><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta">
+          <span class="cmp-16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Espacio negativo"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(-0.8, -2.88) scale(1.04)"><path d="M 20 122 L 53 22 L 87 22 L 120 122 L 87 122 L 87 105 C 87 95.61, 79.39 88, 70 88 C 60.61 88, 53 95.61, 53 105 L 53 122 Z M 52.5 71 L 87.5 71 L 70 40 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></span>
+          <span>16 px</span>
+        </div>
+      </a>
+    
+      <a class="cmp-item" href="#ruta-stencil">
+        <div class="cmp-tile cmp-dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="112" height="112" role="img" aria-label="Avala A — Contraste stencil"><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></div>
+        <div class="cmp-meta">
+          <span class="cmp-16"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A — Contraste stencil"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(2.32, -2.88) scale(1.04)"><path d="M 20 122 L 51.69 37.49 L 61.47 64.1 L 39.76 122 Z M 57.5 22 L 76.5 22 L 114 122 L 94.24 122 L 84.32 95 L 60.88 95 L 60.88 80 L 78.81 80 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg></span>
+          <span>16 px</span>
+        </div>
+      </a>
+    
+      </div>
+    </section>
+  </div>
+</body>
+</html>

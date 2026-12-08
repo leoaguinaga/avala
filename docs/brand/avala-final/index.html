@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avala — Refinamiento Final (Ruta 03 · Travesaño con intención)</title>
+  <style>
+    :root {
+      --ink: #1C1C1A;
+      --paper: #F3F2EE;
+      --card: #F8F7F4;
+      --border: #D5D2C8;
+      --muted: #66655F;
+      --accent: #B25B3E;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 24px 88px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+    nav.toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    nav.toc a {
+      font-size: 12px;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    nav.toc a:hover {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    section.block {
+      margin-bottom: 48px;
+    }
+    .sec-head {
+      margin-bottom: 18px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .sec-head p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 780px;
+    }
+
+    .panel {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 24px;
+    }
+    .panel-light {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .panel-dark {
+      background: var(--ink);
+      color: var(--paper);
+      border: 1px solid var(--ink);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .label-muted {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 12px;
+    }
+    .panel-dark .label-muted {
+      color: #A8A69E;
+    }
+
+    /* Matrix */
+    .rec-banner {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+      font-size: 13.5px;
+    }
+    .rec-banner strong {
+      font-weight: 600;
+    }
+    .matrix-group {
+      margin-bottom: 22px;
+    }
+    .matrix-group:last-child {
+      margin-bottom: 0;
+    }
+    .matrix-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .matrix-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .var-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .var-rec {
+      border: 1.5px solid var(--ink);
+      background: #FFFFFF;
+    }
+    .var-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .var-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .rec-pill {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .var-big {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0;
+    }
+    .var-smalls {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 18px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .vs-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+
+    /* Wordmark showcase */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .wm-hero {
+      padding: 28px 0 22px;
+    }
+    .wm-sizes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(28, 28, 26, 0.12);
+    }
+    .panel-dark .wm-sizes {
+      border-top-color: rgba(243, 242, 238, 0.14);
+    }
+    .wm-size-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .panel-dark .mono {
+      color: #A8A69E;
+    }
+
+    .compare-a-box {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Solo A & App Icon */
+    .icon-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 552px);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .a-512-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .a-512-box svg {
+      width: 512px;
+      height: 512px;
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .scales-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 20px;
+      padding: 12px 0;
+    }
+    .scale-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .app-icons-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      padding-top: 12px;
+    }
+    .app-icon-light {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Real-world tests */
+    .tests-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .browser-bar {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #E5E3DC;
+    }
+    .browser-tabs {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px 0;
+    }
+    .win-dots {
+      display: flex;
+      gap: 5px;
+      padding-bottom: 8px;
+    }
+    .win-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(28, 28, 26, 0.18);
+    }
+    .active-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--paper);
+      padding: 6px 12px;
+      border-radius: 7px 7px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .browser-body {
+      background: var(--paper);
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .app-header-sim {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .client-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .client-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .v-div {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+    .cert-sim {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .cert-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .cert-sign {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+    }
+    .cert-valid {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    /* Tech diagrams */
+    .tech-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 14px;
+    }
+    .spec-table th, .spec-table td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .spec-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .rules-list {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .rules-list li {
+      margin-bottom: 6px;
+    }
+    .rules-list strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 980px) {
+      .grid-2, .compare-a-box, .icon-layout, .tests-grid, .matrix-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="eyebrow">Avala · Identidad Final · Ruta 03 Refinada</div>
+        <h1>Travesaño con intención — Sistema final</h1>
+        <p class="subtitle">
+          Sistema geométrico de pesos acotados (S = 16 u · T = 0,85S · V = 0,80S), travesaño paralelo a 11°, «vala» serena alineada a altura de mayúscula, centrado óptico y versión hinteada para 16 px.
+        </p>
+      </div>
+      <nav class="toc">
+        <a href="#matriz">1. Matriz travesaño</a>
+        <a href="#wordmark">2. Wordmark final</a>
+        <a href="#icono">3. A sola & App icon</a>
+        <a href="#pruebas">4. Pruebas de uso</a>
+        <a href="#guia">5. Mini guía</a>
+        <a href="#construccion">6. Construcción</a>
+      </nav>
+    </header>
+
+    <!-- 1. MATRIX -->
+    <section class="block" id="matriz">
+      <div class="sec-head">
+        <h2>1. Matriz de variantes del travesaño</h2>
+        <p>Comparativa en grande y a 32 / 16 px para arranques, ángulos y salientes (todos los remates derechos son perpendiculares al trazo).</p>
+      </div>
+      <div class="panel">
+        <div class="rec-banner">
+          <strong>Recomendación: (a) Arranque flotante paralelo + 11° + saliente 0,8× S + remate perpendicular.</strong>
+          El corte izquierdo paralelo crea un canal de aire uniforme e intencional (no un recorte flotante), los 11° nacen de la bisectriz de la propia A (21,8°/2) y el saliente de 0,8× S se lee como «A+» a 16 px sin invadir a la «v».
+        </div>
+        
+    <div class="matrix-group">
+      <div class="matrix-group-title">Arranque izquierdo (ángulo 11° · saliente 0,8× S)</div>
+      <div class="matrix-3">
+        <div class="var-card var-rec">
+          <div class="var-head">
+            <span class="var-label">(a) Flotante paralelo</span>
+            <span class="rec-pill">Recomendada</span>
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">(b) Anclado a pierna izq.</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 42.48 87.33 L 111.67 73.88 L 114.26 87.23 L 36.48 102.35 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 42.48 87.33 L 111.67 73.88 L 114.26 87.23 L 36.48 102.35 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 42.48 87.33 L 111.67 73.88 L 114.26 87.23 L 36.48 102.35 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">(c) Flotante y corto</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 69.7 82.04 L 111.67 73.88 L 114.26 87.23 L 72.3 95.39 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 69.7 82.04 L 111.67 73.88 L 114.26 87.23 L 72.3 95.39 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 69.7 82.04 L 111.67 73.88 L 114.26 87.23 L 72.3 95.39 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        </div>
+    </div>
+    
+        
+    <div class="matrix-group">
+      <div class="matrix-group-title">Ángulo del travesaño (arranque paralelo · saliente 0,8× S)</div>
+      <div class="matrix-3">
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">8°</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.86, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 64.78 81.14 L 112.13 74.48 L 114.02 87.95 L 58.96 95.69 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.28, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 64.78 81.14 L 112.13 74.48 L 114.02 87.95 L 58.96 95.69 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.28, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 64.78 81.14 L 112.13 74.48 L 114.02 87.95 L 58.96 95.69 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card var-rec">
+          <div class="var-head">
+            <span class="var-label">11° (bisectriz 22°/2)</span>
+            <span class="rec-pill">Recomendada</span>
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">14°</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.81, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.12 85.29 L 111.17 73.31 L 114.46 86.5 L 56.89 100.86 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.24, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.12 85.29 L 111.17 73.31 L 114.46 86.5 L 56.89 100.86 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.24, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.12 85.29 L 111.17 73.31 L 114.46 86.5 L 56.89 100.86 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        </div>
+    </div>
+    
+        
+    <div class="matrix-group">
+      <div class="matrix-group-title">Saliente derecho sobre la pierna (arranque paralelo · ángulo 11°)</div>
+      <div class="matrix-3">
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">0,6× S (9,6 u)</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(3.19, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 108.53 74.49 L 111.12 87.84 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.58, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 108.53 74.49 L 111.12 87.84 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.58, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 108.53 74.49 L 111.12 87.84 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card var-rec">
+          <div class="var-head">
+            <span class="var-label">0,8× S (12,8 u)</span>
+            <span class="rec-pill">Recomendada</span>
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="var-card">
+          <div class="var-head">
+            <span class="var-label">1,0× S (16,0 u)</span>
+            
+          </div>
+          <div class="var-big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="136" height="136" role="img" aria-label="Avala A"><g transform="translate(2.48, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 114.81 73.27 L 117.4 86.62 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+          <div class="var-smalls">
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(7.93, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 114.81 73.27 L 117.4 86.62 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>32 px</span>
+            </div>
+            <div class="vs-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="16" height="16" role="img" aria-label="Avala A"><rect width="144" height="144" rx="24" fill="#1C1C1A"/><g transform="translate(7.93, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 114.81 73.27 L 117.4 86.62 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+              <span>16 px</span>
+            </div>
+          </div>
+        </div>
+        </div>
+    </div>
+    
+      </div>
+    </section>
+
+    <!-- 2. FINAL WORDMARK -->
+    <section class="block" id="wordmark">
+      <div class="sec-head">
+        <h2>2. Wordmark final (claro, oscuro y escalas)</h2>
+        <p>Espaciado óptico con hueco A→v de 1,0× S (16 u) medido desde el remate del travesaño y ritmo igualado en v·a·l·a. La «l» alinea exactamente a la altura de la A (100 u).</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel-light">
+          <span class="label-muted">Versión clara · #1C1C1A sobre #F3F2EE</span>
+          <div class="wm-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="height:74px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+          <div class="wm-sizes">
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:200px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+              <span class="mono">200 px</span>
+            </div>
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:120px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+              <span class="mono">120 px</span>
+            </div>
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+              <span class="mono">88 px</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-dark">
+          <span class="label-muted">Versión oscura · #F3F2EE sobre #1C1C1A</span>
+          <div class="wm-hero"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="height:74px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg></div>
+          <div class="wm-sizes">
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:200px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+              <span class="mono">200 px</span>
+            </div>
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:120px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+              <span class="mono">120 px</span>
+            </div>
+            <div class="wm-size-item">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="width:88px;height:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+              <span class="mono">88 px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison double-story vs single-story 'a' -->
+      <div class="compare-a-box">
+        <div class="panel-light" style="border-color:#1C1C1A; background:#FFFFFF;">
+          <span class="label-muted"><strong>«a» de doble piso (elegida)</strong> · Terminación superior a 11° en diálogo con el travesaño · Más institucional y coherente con Geist</span>
+          <div style="padding:14px 0 4px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="height:56px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+        </div>
+        <div class="panel-light">
+          <span class="label-muted"><strong>«a» de un solo piso (comparativa)</strong> · Más geométrica-circular, pero menos editorial en certificados PDF</span>
+          <div style="padding:14px 0 4px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 363.44 144" style="height:56px;width:auto;max-width:100%;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 237.24 50 L 250.04 50 L 250.04 122 L 237.24 122 L 237.24 112.5 C 233.24 121.7, 226.3 123.1, 215.8 123.1 C 199.36 123.1, 186.04 106.49, 186.04 86 C 186.04 65.51, 199.36 48.9, 215.8 48.9 C 226.3 48.9, 233.24 50.3, 237.24 59.5 Z M 217.98 60.3 C 207.13 60.3, 198.33 71.81, 198.33 86 C 198.33 100.19, 207.13 111.7, 217.98 111.7 C 228.84 111.7, 237.64 100.19, 237.64 86 C 237.64 71.81, 228.84 60.3, 217.98 60.3 Z M 259.04 22 L 271.84 22 L 271.84 122 L 259.04 122 Z M 330.64 50 L 343.44 50 L 343.44 122 L 330.64 122 L 330.64 112.5 C 326.64 121.7, 319.7 123.1, 309.2 123.1 C 292.76 123.1, 279.44 106.49, 279.44 86 C 279.44 65.51, 292.76 48.9, 309.2 48.9 C 319.7 48.9, 326.64 50.3, 330.64 59.5 Z M 311.38 60.3 C 300.53 60.3, 291.73 71.81, 291.73 86 C 291.73 100.19, 300.53 111.7, 311.38 111.7 C 322.24 111.7, 331.04 100.19, 331.04 86 C 331.04 71.81, 322.24 60.3, 311.38 60.3 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SOLO A & APP ICON -->
+    <section class="block" id="icono">
+      <div class="sec-head">
+        <h2>3. La A sola (16 a 512 px) y App icon</h2>
+        <p>Centrada ópticamente en 144×144 (78 % centro de piernas + 22 % caja total) para compensar el saliente derecho. A 16 px se utiliza la versión hinteada dedicada (<code>avala-a-16</code>).</p>
+      </div>
+
+      <div class="icon-layout">
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="panel-light">
+            <span class="label-muted">Escalas reales · 16 px (hinteada), 24, 32 y 64 px</span>
+            <div class="scales-row">
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Avala 16px"><rect width="16" height="16" rx="3.2" fill="#1C1C1A"/><path d="M 1.75 14.4 L 6.25 1.6 L 8.65 1.6 L 13.15 14.4 L 10.77 14.4 L 7.45 4.97 L 4.13 14.4 Z M 7.47 9.28 L 12.68 8.26 L 13.05 10.18 L 6.72 11.41 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+                <span class="mono">16 px*</span>
+              </div>
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="24" height="24" role="img" aria-label="Avala A"><rect width="144" height="144" rx="28" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+                <span class="mono">24 px</span>
+              </div>
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="32" height="32" role="img" aria-label="Avala A"><rect width="144" height="144" rx="28" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+                <span class="mono">32 px</span>
+              </div>
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="64" height="64" role="img" aria-label="Avala A"><rect width="144" height="144" rx="28" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+                <span class="mono">64 px</span>
+              </div>
+            </div>
+            <p class="mono" style="margin:6px 0 0;">*16 px usa avala-a-16 (grilla 16×16, canal abierto 1,45 px y saliente reducido a 0,65× para nitidez total).</p>
+          </div>
+
+          <div class="panel-light">
+            <span class="label-muted">App icon · Radio estándar (32/144 ≈ 22,2 %)</span>
+            <div class="app-icons-row">
+              <div class="scale-col">
+                <div class="app-icon-light"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="96" height="96" role="img" aria-label="Avala A"><rect width="144" height="144" rx="32" fill="#F3F2EE"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg></div>
+                <span class="mono">Claro (#F3F2EE)</span>
+              </div>
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="96" height="96" role="img" aria-label="Avala A"><rect width="144" height="144" rx="32" fill="#1C1C1A"/><g transform="translate(8.26, 4.32) scale(0.94)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#F3F2EE" fill-rule="nonzero"/></g></svg>
+                <span class="mono">Oscuro (#1C1C1A)</span>
+              </div>
+              <div class="scale-col">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="96" height="96" role="img" aria-label="Avala 16px"><rect width="16" height="16" rx="3.2" fill="#1C1C1A"/><path d="M 1.75 14.4 L 6.25 1.6 L 8.65 1.6 L 13.15 14.4 L 10.77 14.4 L 7.45 4.97 L 4.13 14.4 Z M 7.47 9.28 L 12.68 8.26 L 13.05 10.18 L 6.72 11.41 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+                <span class="mono">Zoom 6× de A-16</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-light">
+          <span class="label-muted">Glifo A solo · 512 px (centrado óptico)</span>
+          <div class="a-512-box">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="512" height="512" role="img" aria-label="Avala A"><g transform="translate(2.83, -1.44) scale(1.02)"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z" fill="#1C1C1A" fill-rule="nonzero"/></g></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. REAL-WORLD TESTS -->
+    <section class="block" id="pruebas">
+      <div class="sec-head">
+        <h2>4. Pruebas de uso real</h2>
+        <p>Comportamiento del wordmark y el favicon en interfaz B2B con marca cliente, pie de certificado PDF y pestaña de navegador.</p>
+      </div>
+
+      <div class="tests-grid">
+        <div class="panel">
+          <span class="label-muted">Encabezado de app · Junto al cliente</span>
+          <div class="app-header-sim">
+            <div class="client-lockup">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="4" stroke="#1C1C1A" stroke-width="2"/>
+                <path d="M7 16V8h10v8M12 8v8" stroke="#1C1C1A" stroke-width="1.8"/>
+              </svg>
+              <span class="client-name">Pacífico Tech</span>
+              <span class="v-div"></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="height:18px;width:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+            </div>
+            <div style="display:flex; gap:14px; font-size:12px; color:var(--muted); padding-top:8px; border-top:1px solid var(--border);">
+              <span>Cursos</span>
+              <span>Cohorte 2026</span>
+              <span style="color:var(--ink); font-weight:500;">Certificados</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <span class="label-muted">Pie de certificado PDF</span>
+          <div class="cert-sim">
+            <div>
+              <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted);">Certificado Verificable</div>
+              <div style="font-size:14px; font-weight:600; margin-top:2px;">Ingeniería de Datos Aplicada</div>
+            </div>
+            <div class="cert-foot">
+              <div>
+                <div class="mono" style="color:var(--ink);">AVL-PE-2026-9041</div>
+                <div class="mono">avala.pe/v/9041</div>
+              </div>
+              <div class="cert-sign">
+                <span class="cert-valid">Validado por</span>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 354.84 144" style="height:17px;width:auto;display:block;" role="img" aria-label="Avala"><path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <span class="label-muted">Pestaña de navegador · Favicon 16 px</span>
+          <div class="browser-bar">
+            <div class="browser-tabs">
+              <div class="win-dots"><span></span><span></span><span></span></div>
+              <div class="active-tab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Avala 16px"><rect width="16" height="16" rx="3.2" fill="#1C1C1A"/><path d="M 1.75 14.4 L 6.25 1.6 L 8.65 1.6 L 13.15 14.4 L 10.77 14.4 L 7.45 4.97 L 4.13 14.4 Z M 7.47 9.28 L 12.68 8.26 L 13.05 10.18 L 6.72 11.41 Z" fill="#F3F2EE" fill-rule="nonzero"/></svg>
+                <span>Avala — Verificación</span>
+              </div>
+            </div>
+            <div class="browser-body">
+              https://verificar.avala.pe/9041
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MINI GUIDE -->
+    <section class="block" id="guia">
+      <div class="sec-head">
+        <h2>5. Mini guía: Área de respeto y tamaño mínimo</h2>
+        <p>La unidad modular <strong>x</strong> equivale al grosor perpendicular de la pierna de la A (<code>x = S = 16 u</code>).</p>
+      </div>
+      <div class="grid-2">
+        <div class="panel-light">
+          <span class="label-muted">Área de respeto · Margen libre de 2x en los 4 lados</span>
+          
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450.84 236" class="tech-svg" role="img" aria-label="Área de respeto Avala">
+      <!-- Outer clearspace boundary -->
+      <rect x="36" y="36" width="378.84" height="164" fill="none" stroke="#8C8A82" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <!-- Ink bounding box -->
+      <rect x="68" y="68" width="314.84" height="100" fill="none" stroke="#C8C6BC" stroke-width="0.9"/>
+      <!-- Corner 2x squares -->
+      <rect x="36" y="36" width="32" height="32" fill="#1C1C1A" fill-opacity="0.08" stroke="#8C8A82" stroke-width="0.9"/>
+      <rect x="382.84" y="168" width="32" height="32" fill="#1C1C1A" fill-opacity="0.08" stroke="#8C8A82" stroke-width="0.9"/>
+      <text x="52" y="56" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#4A4944">2x</text>
+      <text x="398.84" y="188" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#4A4944">2x</text>
+      <text x="225.42" y="26" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="#4A4944">Margen mínimo libre: 2x en los 4 lados (x = grosor pierna A = 16 u)</text>
+      <g transform="translate(48, 46)">
+        <path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-rule="nonzero"/>
+      </g>
+    </svg>
+    
+        </div>
+        <div class="panel-light">
+          <span class="label-muted">Reglas de escala y cambio a la A sola</span>
+          <table class="spec-table">
+            <thead>
+              <tr><th>Pieza</th><th>Mínimo digital</th><th>Mínimo impreso</th><th>Uso</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Wordmark Avala</strong></td><td><code>72 px</code> ancho<br><span class="mono">(ideal ≥ 88 px)</span></td><td><code>18 mm</code> ancho</td><td>Headers, PDF, co-branding</td></tr>
+              <tr><td><strong>A sola (<code>avala-a</code>)</strong></td><td><code>20 px</code></td><td><code>5 mm</code></td><td>Avatares, sellos, botones</td></tr>
+              <tr><td><strong>A hinteada (<code>avala-a-16</code>)</strong></td><td><code>16 px</code></td><td>—</td><td>Favicon 16 px y UI micro</td></tr>
+            </tbody>
+          </table>
+          <ul class="rules-list">
+            <li><strong>Regla de cambio:</strong> por debajo de <strong>72 px de ancho</strong> (o 18 mm en PDF/impresión), sustituye el wordmark por la <strong>A sola</strong>.</li>
+            <li><strong>Por debajo de 20 px:</strong> usa exclusivamente la versión hinteada <code>avala-a-16</code> para evitar que el canal paralelo se cierre.</li>
+            <li><strong>Co-branding:</strong> el divisor vertical junto al logo del cliente se ubica a <strong>2x</strong> de distancia del borde del wordmark.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CONSTRUCTION SHEET -->
+    <section class="block" id="construccion">
+      <div class="sec-head">
+        <h2>6. Lámina de construcción y sistema de pesos</h2>
+        <p>Todas las medidas derivan de una altura de mayúscula de <code>100 u</code> y un grosor base <code>S = 16 u</code>.</p>
+      </div>
+      <div class="panel-light">
+        
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 474.84 210" class="tech-svg" role="img" aria-label="Lámina de construcción Avala">
+      <line x1="72" y1="34" x2="72" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="88" y1="34" x2="88" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="104" y1="34" x2="104" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="120" y1="34" x2="120" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="136" y1="34" x2="136" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="152" y1="34" x2="152" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="168" y1="34" x2="168" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="184" y1="34" x2="184" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="200" y1="34" x2="200" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="216" y1="34" x2="216" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="232" y1="34" x2="232" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="248" y1="34" x2="248" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="264" y1="34" x2="264" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="280" y1="34" x2="280" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="296" y1="34" x2="296" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="312" y1="34" x2="312" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="328" y1="34" x2="328" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="344" y1="34" x2="344" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="360" y1="34" x2="360" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="376" y1="34" x2="376" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="392" y1="34" x2="392" y2="172" stroke="#1C1C1A" stroke-opacity="0.06" stroke-width="0.8"/><line x1="36" y1="50" x2="410.84" y2="50" stroke="#8C8A82" stroke-width="0.9"/><line x1="36" y1="78" x2="410.84" y2="78" stroke="#8C8A82" stroke-width="0.9"/><line x1="36" y1="150" x2="410.84" y2="150" stroke="#8C8A82" stroke-width="0.9"/><line x1="227.64" y1="76.9" x2="402.84" y2="76.9" stroke="#B25B3E" stroke-width="0.8" stroke-dasharray="3 3"/><line x1="227.64" y1="151.1" x2="402.84" y2="151.1" stroke="#B25B3E" stroke-width="0.8" stroke-dasharray="3 3"/>
+      <g transform="translate(52, 28)">
+        <path d="M 20 122 L 60 22 L 76 22 L 116 122 L 98.77 122 L 68 45.08 L 37.23 122 Z M 63.97 83.15 L 111.67 73.88 L 114.26 87.23 L 57.96 98.18 Z M 119.84 50 L 133.31 50 L 149.68 99.93 L 150 99.93 L 166.37 50 L 179.84 50 L 156.24 122 L 143.44 122 Z M 233.45 122 L 233.45 113.6 C 228.41 119.8, 220.48 123.1, 209.83 123.1 C 195.12 123.1, 185.64 114.4, 185.64 101.8 C 185.64 88.6, 195.7 81.4, 212.93 79.8 L 233.25 77.9 L 233.25 72.4 C 233.25 63.8, 227.25 59.6, 216.99 59.6 C 207.51 59.6, 201.9 63.4, 200.54 69.6 L 188.16 72.1 C 189.9 57.2, 201.32 48.9, 217.57 48.9 C 235.38 48.9, 245.64 58.2, 245.64 73.4 L 245.64 122 Z M 233.25 87.2 L 215.45 88.8 C 204.22 89.8, 198.41 94, 198.41 101.4 C 198.41 108.6, 204.41 113, 213.7 113 C 225.12 113, 233.25 106.6, 233.25 96.4 Z M 254.24 22 L 267.04 22 L 267.04 122 L 254.24 122 Z M 322.65 122 L 322.65 113.6 C 317.61 119.8, 309.68 123.1, 299.03 123.1 C 284.32 123.1, 274.84 114.4, 274.84 101.8 C 274.84 88.6, 284.9 81.4, 302.13 79.8 L 322.45 77.9 L 322.45 72.4 C 322.45 63.8, 316.45 59.6, 306.19 59.6 C 296.71 59.6, 291.1 63.4, 289.74 69.6 L 277.36 72.1 C 279.1 57.2, 290.52 48.9, 306.77 48.9 C 324.58 48.9, 334.84 58.2, 334.84 73.4 L 334.84 122 Z M 322.45 87.2 L 304.65 88.8 C 293.42 89.8, 287.61 94, 287.61 101.4 C 287.61 108.6, 293.61 113, 302.9 113 C 314.32 113, 322.45 106.6, 322.45 96.4 Z" fill="#1C1C1A" fill-opacity="0.16" stroke="#1C1C1A" stroke-width="1.1" fill-rule="nonzero"/>
+      </g>
+      <rect x="163.67" y="97.88" width="16" height="14" fill="#B25B3E" fill-opacity="0.18" stroke="#B25B3E" stroke-width="0.8"/>
+      <line x1="109.96" y1="126.18" x2="181.96" y2="126.18" stroke="#B25B3E" stroke-width="0.9" stroke-dasharray="3 2"/><line x1="109.96" y1="126.18" x2="178.26" y2="112.93" stroke="#B25B3E" stroke-width="1"/><text x="187.96" y="129.18" font-family="ui-monospace, monospace" font-size="10" fill="#B25B3E">11° (21,8° / 2)</text>
+      <!-- Metric labels left -->
+      <text x="8" y="53" font-family="ui-monospace, monospace" font-size="9.5" fill="#5A5954">CAP 100</text>
+      <text x="8" y="81" font-family="ui-monospace, monospace" font-size="9.5" fill="#5A5954">X-H 72</text>
+      <text x="8" y="153" font-family="ui-monospace, monospace" font-size="9.5" fill="#5A5954">BASE 0</text>
+      <!-- Top & bottom callouts -->
+      <text x="120" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#4A4944">Ápice = S (16 u) · Pierna S = 16 u (21,8°)</text>
+      <text x="171.67" y="92.88" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#B25B3E">1,0×S</text>
+      <text x="312.24" y="42" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#4A4944">l = CAP · V = 12,8 u (0,80S)</text>
+      <text x="360.84" y="165.1" text-anchor="end" font-family="ui-monospace, monospace" font-size="9.5" fill="#B25B3E">Overshoot curvo = ±1,10 u (1,53% x-h)</text>
+      <text x="72" y="178" font-family="ui-monospace, monospace" font-size="9.5" fill="#4A4944">Retícula = 16 u (= S) · Travesaño T = 13,6 u (0,85S) · Saliente = 0,8×S (12,8 u) · Remate perpendicular</text>
+    </svg>
+    
+        <table class="spec-table">
+          <thead>
+            <tr><th>Parámetro</th><th>Fórmula / Valor</th><th>Propósito óptico</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Altura de mayúscula (CAP) y «l»</td><td><code>100,00 u</code> (y = 22 → 122)</td><td>La «l» iguala a la A para no competir por protagonismo</td></tr>
+            <tr><td>Altura x («v», «a»)</td><td><code>72,00 u</code> (y = 50 → 122)</td><td>Proporción moderna tipo Geist, legible a 88 px</td></tr>
+            <tr><td>Overshoot curvo («a»)</td><td><code>±1,10 u</code> (1,53 % de altura x)</td><td>Compensa la ilusión de menor altura en curvas</td></tr>
+            <tr><td>Piernas y ápice de la A (<code>S</code>)</td><td><code>16,00 u</code> (inclinación 21,8°)</td><td>Peso protagonista y unidad modular de la retícula</td></tr>
+            <tr><td>Travesaño (<code>T</code>)</td><td><code>13,60 u</code> (<code>0,85 × S</code>) · ángulo <code>11°</code></td><td>Bisectriz de la A (21,8°/2); grosor compensado al ir inclinado</td></tr>
+            <tr><td>Saliente derecho y arranque izq.</td><td>Saliente <code>0,8 × S</code> (12,8 u) · canal <code>0,65 × S</code></td><td>Arranque paralelo al brazo izquierdo; remate derecho perpendicular</td></tr>
+            <tr><td>Fustes de «vala» (<code>V</code>)</td><td><code>12,80 u</code> (<code>0,80 × S</code>)</td><td>Un paso más ligero que la A (ratio 4:5) de forma deliberada</td></tr>
+            <tr><td>Hueco óptico A → v</td><td><code>16,00 u</code> (<code>1,0 × S</code> desde el remate)</td><td>Evita lectura de ligadura manteniendo «Avala» unida</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
