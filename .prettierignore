@@ -1,0 +1,10 @@
+legacy/
+docs/
+plans/
+.agents/
+.claude/
+pnpm-lock.yaml
+**/.next/
+**/.astro/
+**/dist/
+**/node_modules/

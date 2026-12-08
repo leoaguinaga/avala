@@ -1,0 +1,19 @@
+{
+  "name": "@avala/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Contrato de la API pública /api/v1: esquemas zod y tipos compartidos por Front-Office y Back-Office.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "plugins": ["prettier-plugin-astro", "prettier-plugin-tailwindcss"],
+  "printWidth": 100,
+  "overrides": [
+    {
+      "files": "apps/front-office/**",
+      "options": { "tailwindStylesheet": "./apps/front-office/src/styles/global.css" }
+    },
+    {
+      "files": "apps/back-office/**",
+      "options": { "tailwindStylesheet": "./apps/back-office/app/globals.css" }
+    },
+    {
+      "files": "*.astro",
+      "options": { "parser": "astro" }
+    }
+  ]
+}

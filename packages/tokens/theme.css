@@ -1,0 +1,91 @@
+/*
+ * @avala/tokens · base compartida por los dos proyectos.
+ * Uso: @import "tailwindcss"; @import "@avala/tokens/theme.css"; y una paleta (public.css o app.css).
+ * Fuente de verdad: docs/propuestas/*.html.
+ */
+
+@theme {
+  /* Tipografía. Next la inyecta con next/font (--font-geist-*); Astro con @fontsource-variable/geist. */
+  --font-sans: var(--font-geist-sans, "Geist Variable"), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono, "Geist Mono Variable"), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Curvas (sustituyen a las de Tailwind por las de los prototipos). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Estados (iguales en el sitio público y en el aula). */
+  --color-ok: #1a7f37;
+  --color-ok-bg: #e9f6ec;
+  --color-warn: #9a5b00;
+  --color-warn-bg: #fdf3e1;
+  --color-risk: #b42318;
+  --color-risk-bg: #fdecea;
+
+  /* Color de la organización: valor por defecto; cada página lo pisa con style="--org: …". */
+  --color-org: var(--org, #c2410c);
+  --color-org-bg: color-mix(in srgb, var(--org, #c2410c) 10%, white);
+
+  /* Movimientos comunes. Los propios de una página se declaran en el CSS de entrada de su app. */
+  --animate-up: up 0.6s var(--ease-out) both;
+  --animate-fade: fade 0.4s var(--ease-out) both;
+  --animate-pop: pop 0.45s var(--ease-out) both;
+  --animate-shake: shake 0.4s var(--ease-out);
+  --animate-draw: draw 0.5s 0.2s var(--ease-out) forwards;
+  --animate-spin-slow: spin 1.2s linear infinite;
+
+  @keyframes up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(5px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(2px);
+    }
+  }
+  @keyframes draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+/* Movimiento reducido: se apagan desplazamientos, nunca la información. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

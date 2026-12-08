@@ -1,0 +1,12 @@
+{
+  "name": "@avala/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tokens de diseño de Avala como tema de Tailwind 4.",
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./public.css": "./public.css",
+    "./app.css": "./app.css"
+  },
+  "files": ["*.css"]
+}

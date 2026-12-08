@@ -146,7 +146,9 @@ Cada fase termina con: build verde, tests verdes, revisión en navegador a 1440 
 - Tag `pre-migracion`.
 - Comprobar que `front-office` arranca y que pasan sus tests: es la referencia contra la que comparamos.
 
-### Fase 1 · Esqueleto (tú creas, yo conecto)
+### Fase 1 · Esqueleto (tú creas, yo conecto) — EN CURSO
+> Hecho (8 dic): `backend/` y `back-office/` vacíos borrados; `front-office/` → `legacy/front-office/` (referencia hasta la Fase 5, puerto 3100); workspace raíz (`package.json`, `pnpm-workspace.yaml`, Prettier con plugins de Astro y Tailwind); `@avala/tokens` (`theme.css` + `public.css` + `app.css`); `@avala/contracts` (forma de error); `scripts/check-styles.mjs` (en legacy detecta 264 problemas: 10 CSS, 187 `style` con propiedades, 66 `style` condicionales). Falta: renombrar, crear las dos apps y conectarlas.
+
 **Tú:**
 1. Renombras `certifox/` → `avala/`.
 2. Creas `apps/front-office` con `pnpm create astro@latest` (plantilla vacía, TypeScript estricto) y `apps/back-office` con `pnpm create next-app@latest` (App Router, TS, Tailwind, ESLint, sin `src/`).

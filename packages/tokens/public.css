@@ -1,0 +1,36 @@
+/*
+ * @avala/tokens · paleta del sitio público (Front-Office).
+ * Mismos nombres que los prototipos de docs/propuestas: --bg → bg-bg, --ink → text-ink, --line → border-line.
+ */
+
+@theme {
+  --color-bg: #fbfbfd;
+  --color-bg-2: #f5f5f7;
+  --color-paper: #fffffe;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #424245;
+  --color-muted: #6e6e73;
+  --color-line: #d2d2d7;
+  --color-line-2: #e8e8ed;
+  --color-link: #0066cc;
+
+  /* Maquetación: max-w-page y px-gutter. */
+  --container-page: 1200px;
+  --spacing-gutter: clamp(20px, 5vw, 64px);
+}
+
+@layer base {
+  html {
+    @apply bg-bg font-sans text-ink antialiased;
+    scroll-behavior: smooth;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  ::selection {
+    @apply bg-ink text-paper;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-link;
+  }
+}

@@ -4,7 +4,19 @@
     {
       "name": "front-office",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "front-office", "dev", "--port", "3100"],
+      "runtimeArgs": ["--filter", "front-office", "dev", "--port", "4321"],
+      "port": 4321
+    },
+    {
+      "name": "back-office",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "back-office", "dev", "--port", "3000"],
+      "port": 3000
+    },
+    {
+      "name": "legacy",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "legacy/front-office", "dev", "--port", "3100"],
       "port": 3100
     }
   ]
