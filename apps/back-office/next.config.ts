@@ -26,6 +26,7 @@ const MOVED: Array<[string, string]> = [
 // Sin cacheComponents todavía: el código trasplantado usa `export const dynamic = "force-dynamic"`.
 // Se activa cuando el aula se rehaga (Fase 6).
 const nextConfig: NextConfig = {
+  transpilePackages: ["@avala/contracts"],
   experimental: {
     authInterrupts: true,
   },

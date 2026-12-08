@@ -1,4 +1,5 @@
 import "server-only";
+import { publicBaseUrl } from "@/server/certificate-qr";
 import { db } from "@/server/db";
 import { SessionContext, requireAuth } from "@/server/policies";
 import { deriveCertificateState } from "@/lib/certificate-code";
@@ -75,7 +76,7 @@ export function normalizeSlugInput(raw: string): string {
 export async function purgeCloudflareProfileCache(slug: string): Promise<void> {
   const zoneId = process.env.CLOUDFLARE_ZONE_ID;
   const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-  const appOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://avala.pe").replace(/\/$/, "");
+  const appOrigin = publicBaseUrl();
 
   if (!zoneId || !apiToken || !slug) return;
 

@@ -69,6 +69,14 @@ export async function listPublicCourseCards(organizationId?: string): Promise<Pu
     });
 }
 
+/** Catálogo de una organización por su slug. `null` si la organización no existe. */
+export async function listPublicCourseCardsByOrgSlug(
+  slug: string,
+): Promise<PublicCourseCard[] | null> {
+  const org = await db.organization.findUnique({ where: { slug }, select: { id: true } });
+  return org ? listPublicCourseCards(org.id) : null;
+}
+
 export async function getPublicOrganization(slug: string) {
   const org = await db.organization.findUnique({ where: { slug } });
   if (!org) return null;

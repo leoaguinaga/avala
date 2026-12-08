@@ -168,6 +168,23 @@ Mover desde `front-office/` (el viejo) a `apps/back-office/`, tal cual:
 - **Verificación:** `prisma migrate status` limpio contra la misma base; los 11 tests pasan; login y aula funcionan igual que antes.
 
 ### Fase 3 · API pública `/api/v1/public`
+> HECHA (8 dic 2026). Contratos zod en `packages/contracts/src/*` (uno por recurso). Infra en `apps/back-office/server/api/`: `route()` (ApiError → `{ error }`, resto → 500 sin detalles), `ok()` valida la salida contra el contrato antes de responder, `readBody`/`parse` → 400, `businessError` (solo `new Error(...)` de los servicios → 400 con su mensaje), `requireService` (clave con `timingSafeEqual`; sin `AVALA_SERVICE_KEY` queda **cerrado**), `limit()` por IP (con clave se usa `X-Avala-Client-Ip`, porque Vercel reescribe `X-Forwarded-For`). OG en `server/og/` (Satori, exento de `check:styles`). `publicBaseUrl()` lee `NEXT_PUBLIC_SITE_URL`. 46 tests de contrato (118 en total) + prueba manual contra la base.
+
+| Endpoint | Clave | Caché | Límite |
+| --- | --- | --- | --- |
+| `GET courses?org=` · `orgs/:org` · `orgs/:org/courses/:course` · `sitemap` | — | 60 s + swr 300 | — |
+| `GET certificates/:code` (registra la consulta) | — | no-store | 30/min |
+| `GET certificates/:code/pdf` · `profiles/:user/download` | — | no-store | — |
+| `GET certificates/:code/og` · `profiles/:user/og` | — | 1 h + swr 1 d | — |
+| `GET profiles/:user` (vista anónima; privado = 404) | — | no-store | — |
+| `POST enrollments` | sí | — | 10/10 min |
+| `GET enrollments/:token` | sí | no-store | — |
+| `POST enrollments/:token/receipt` · `receipt-upload` | sí | — | 10/10 min |
+| `POST identity/dni` | sí | — | 8/min, 40/h |
+| `POST demo-requests` (campo trampa `website`) | sí | — | 5/h |
+| `GET /api/v1/me` (CORS con cookies solo para `NEXT_PUBLIC_SITE_URL`) | — | no-store | — |
+
+Pendiente para la Fase 4/5: el límite es en memoria (por instancia de Vercel); si hace falta uno global, moverlo a Upstash/KV. `app/api/matriculas/*` y `app/api/certificados/*` (viejas) se retiran en la Fase 5.
 - Contratos en `@avala/contracts` para: catálogo, organización, curso + grupos, verificación, perfil público, matrícula, DNI, demo.
 - Handlers finos sobre los servicios existentes (`public-catalog`, `course-page`, `verification`, `public-profile`, `enrollment`, `identity`, `for-orgs`).
 - PDF y OG de certificados/perfiles se sirven desde aquí.

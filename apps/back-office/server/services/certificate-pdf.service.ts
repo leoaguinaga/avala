@@ -1,4 +1,5 @@
 import "server-only";
+import { publicBaseUrl } from "@/server/certificate-qr";
 import React from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
@@ -110,7 +111,7 @@ export async function loadCertificateC3PropsByCode(
           },
         ];
 
-  const appOrigin = (process.env.NEXT_PUBLIC_APP_URL || "https://avala.pe").replace(/\/$/, "");
+  const appOrigin = publicBaseUrl();
 
   const props: CertificateC3Props = {
     code: cert.code,

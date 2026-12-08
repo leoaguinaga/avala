@@ -11,8 +11,9 @@ export async function certificateQrSvg(url: string): Promise<string> {
   });
 }
 
+/** Origen del sitio público (Front-Office), donde viven /v/:codigo y /p/:usuario. */
 export function publicBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL || "https://avala.pe").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://avala.pe").replace(/\/$/, "");
 }
 
 /** "avala.pe/v/AVL-…" tal como se imprime en el certificado. */

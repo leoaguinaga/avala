@@ -25,8 +25,8 @@ const SKIP_DIRS = new Set([
   ".turbo",
   "coverage",
 ]);
-// @react-pdf usa objetos de estilo propios (no CSS del navegador): fuera de esta regla.
-const SKIP_PATHS = ["apps/back-office/server/pdf/"];
+// @react-pdf y Satori (imágenes OG) usan objetos de estilo propios, no CSS del navegador.
+const SKIP_PATHS = ["apps/back-office/server/pdf/", "apps/back-office/server/og/"];
 const MARKUP = new Set([".astro", ".tsx", ".jsx", ".html"]);
 
 const errors = [];
