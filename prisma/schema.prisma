@@ -500,3 +500,22 @@ model PasswordResetToken {
   @@index([userId])
   @@map("password_reset_tokens")
 }
+
+// -----------------------------------------------------------------------------
+// Front office: solicitudes de demo (/para-organizaciones#demo)
+// -----------------------------------------------------------------------------
+model DemoRequest {
+  id           String    @id @default(cuid())
+  name         String    @db.VarChar(80)
+  organization String    @db.VarChar(120)
+  kind         String    @db.VarChar(10) // ins | cer | ist
+  phone        String    @db.VarChar(9)
+  email        String    @db.VarChar(160)
+  size         String    @db.VarChar(20)
+  interests    String[]
+  createdAt    DateTime  @default(now())
+  handledAt    DateTime?
+
+  @@index([createdAt])
+  @@map("demo_requests")
+}
