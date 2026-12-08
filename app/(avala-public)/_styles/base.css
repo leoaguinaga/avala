@@ -1,0 +1,17 @@
+/* Reglas que deben vivir en <html>; el resto de estilos del front office está acotado a .pg-* */
+html:has(.avala) {
+  scroll-behavior: smooth;
+  background: #fbfbfd;
+}
+html:has(.avala dialog[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.avala) {
+    scroll-behavior: auto;
+  }
+}
+.avala {
+  flex: 1;
+}
+.pg-verificar .sheet .anim-slot > .anim { animation-delay: var(--d); }

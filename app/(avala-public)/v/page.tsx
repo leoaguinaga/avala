@@ -1,59 +1,60 @@
-import { Metadata } from "next";
-import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
-import { PublicNav } from "@/components/avala/public-nav";
-import { PublicFooter } from "@/components/avala/public-footer";
-import { VerificationSearchForm } from "@/features/verification/components/verification-search-form";
+import type { Metadata } from "next";
+import "../_styles/verificar.css";
+import { PublicPage } from "@/components/avala/site/public-page";
+import { Certificate } from "@/components/avala/certificate/certificate";
+import { CodeField } from "@/features/verification/components/code-field";
+import { exampleCertificate } from "@/server/example-certificate";
+import { certificateQrSvg, publicBaseUrl } from "@/server/certificate-qr";
 
 export const metadata: Metadata = {
-  title: "Verificar certificado",
-  description:
-    "Consulta la autenticidad y vigencia de un certificado emitido con Avala usando su código único.",
-  robots: { index: false, follow: false },
+  title: "Verificar un certificado",
+  description: "Escribe el código AVL de un certificado y comprueba si es válido, está vencido o fue revocado.",
+  alternates: { canonical: "/v" },
 };
 
-export default function VerifyIndexPage() {
+export default async function VerifySearchPage() {
+  const [example, qr] = await Promise.all([exampleCertificate(), certificateQrSvg(`${publicBaseUrl()}/v`)]);
   return (
-    <>
-      <PublicNav
-        brand={{ type: "avala", href: "/" }}
-        links={[
-          { label: "Producto", href: "/#producto" },
-          { label: "Para quién", href: "/#para-quien" },
-        ]}
-        actions={[{ label: "Iniciar sesión", href: "/ingresar", variant: "secondary" }]}
-      />
-
-      <main className="mx-auto flex w-full max-w-[600px] flex-1 flex-col justify-center px-5 py-16 md:py-24">
-        <div className="mb-6 flex size-14 items-center justify-center rounded-full bg-muted text-foreground">
-          <ShieldCheck className="size-7" aria-hidden="true" />
-        </div>
-
-        <h1 className="type-display-l text-foreground mb-3">
-          Verifica un certificado
-        </h1>
-        <p className="text-[16px] leading-[1.5] text-muted-foreground mb-8">
-          Ingresa el código impreso en el documento (con o sin guiones) para comprobar en segundos quién lo emitió y si sigue vigente.
-        </p>
-
-        <VerificationSearchForm
-          placeholder="Ej. AVL-7Q4K-2M9X"
-          buttonLabel="Verificar certificado"
-          inline
-        />
-
-        <p className="mt-4 text-[12px] text-muted-foreground">
-          Ejemplo para probar:{" "}
-          <Link
-            href="/v/AVL-7Q4K-2M9X"
-            className="font-mono text-link hover:underline"
-          >
-            AVL-7Q4K-2M9X
-          </Link>
-        </p>
+    <PublicPage page="verificar">
+      <main id="app" tabIndex={-1}>
+        <section className="search wrap" aria-labelledby="h">
+          <div className="eyebrow">Verificación de certificados</div>
+          <h1 id="h">Verifica un certificado.</h1>
+          <p className="lede">
+            Escribe el código que aparece debajo del QR. Te mostramos lo que el emisor registró, tal como está hoy.
+          </p>
+          <div>
+            <CodeField id="code" />
+          </div>
+          <div className="helps">
+            <article className="help">
+              <div className="peek">
+                <Certificate cert={example} decorative />
+              </div>
+              <div>
+                <h2>Dónde está el código</h2>
+                <p>En la esquina inferior derecha del certificado, debajo del QR. Empieza siempre con AVL.</p>
+              </div>
+            </article>
+            <article className="help">
+              <div className="scan" aria-hidden="true">
+                <div className="frame">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
+                  <span className="line" />
+                </div>
+              </div>
+              <div>
+                <h2>O escanea el QR</h2>
+                <p>Apunta la cámara de tu celular al QR. Te trae directo a esta página, con el código ya puesto.</p>
+              </div>
+            </article>
+          </div>
+        </section>
       </main>
-
-      <PublicFooter />
-    </>
+    </PublicPage>
   );
 }

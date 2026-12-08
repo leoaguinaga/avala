@@ -6,6 +6,9 @@ import {
   normalizeCertificateCode,
 } from "@/lib/certificate-code";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
+import type { CertificateView } from "@/components/avala/certificate/types";
+import { certificateQrSvg, printedVerifyUrl, publicBaseUrl } from "@/server/certificate-qr";
+import { longRange, shortDate } from "@/lib/dates-es";
 
 export interface PublicVerificationDto {
   id: string;
@@ -23,6 +26,9 @@ export interface PublicVerificationDto {
   revokedAtFormatted: string | null;
   revokeReason: string | null;
   profileSlug: string | null;
+  documentType: string;
+  /** Objeto certificado listo para dibujar. */
+  certificate: CertificateView;
   organization: {
     name: string;
     legalName: string;
@@ -32,6 +38,8 @@ export interface PublicVerificationDto {
     initials: string | null;
     logoUrl: string | null;
     contactEmail: string | null;
+    city: string | null;
+    tagline: string | null;
   };
 }
 
@@ -95,9 +103,10 @@ export async function getVerificationByCode(
       enrollment: {
         include: {
           user: true,
+          group: true,
           course: {
             include: {
-              organization: true,
+              organization: { include: { signers: { orderBy: { order: "asc" } } } },
               instructor: true,
             },
           },
@@ -140,9 +149,54 @@ export async function getVerificationByCode(
         : genericRevokeMessage
       : null;
 
+  const initials =
+    org?.initials ||
+    orgName
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") ||
+    "AV";
+  const group = cert.enrollment.group;
+  const courseDetail = group
+    ? `dictado ${longRange(group.startsAt, group.endsAt ?? group.startsAt)}${
+        (group.modality ?? course.modality) ? ` en modalidad ${(group.modality ?? course.modality).toLowerCase()}` : ""
+      }.`
+    : null;
+  const signers = org?.signers?.length
+    ? org.signers.map((s) => ({ name: s.name, role: s.role, signatureUrl: null }))
+    : [{ name: course.instructor.name, role: "Docente del curso", signatureUrl: null }];
+
+  const certificate: CertificateView = {
+    code: cert.code,
+    number: null,
+    kind: "Certificado de aprobación",
+    holderName: holder.name,
+    courseTitle: course.title,
+    courseDetail,
+    hours,
+    grade: visibleGrade != null ? `${formatGrade(visibleGrade)} / 20` : null,
+    issued: shortDate(cert.issuedAt),
+    place: cert.place ?? org?.city ?? null,
+    verifyUrl: printedVerifyUrl(cert.code),
+    org: {
+      name: orgName,
+      subtitle: [org?.tagline, org?.ruc ? `RUC ${org.ruc}` : null].filter(Boolean).join(" · ") || null,
+      initials,
+      color: org?.accentColor || "#2A2A28",
+      logoUrl: org?.logoUrl ?? null,
+      city: org?.city ? `${org.city}, Perú` : null,
+    },
+    signers,
+    qrSvg: await certificateQrSvg(`${publicBaseUrl()}/v/${cert.code}`),
+  };
+
   return {
     id: cert.id,
     code: cert.code,
+    documentType: holder.documentType || "DNI",
+    certificate,
     state,
     verifiedAtFormatted: formatLimaDateTime(now),
     holderName: holder.name,
@@ -166,8 +220,14 @@ export async function getVerificationByCode(
       initials: org?.initials ?? null,
       logoUrl: org?.logoUrl ?? null,
       contactEmail: org?.contactEmail ?? null,
+      city: org?.city ?? null,
+      tagline: org?.tagline ?? null,
     },
   };
+}
+
+function formatGrade(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ",");
 }
 
 export async function recordCertificateVerification(
