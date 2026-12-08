@@ -13,8 +13,11 @@ export function proxy(request: NextRequest) {
     request.cookies.get("better-auth.session_token") ||
     request.cookies.get("__Secure-better-auth.session_token");
 
-  // Si intenta entrar al campus sin cookie de sesión, redirige al login
-  if (pathname.startsWith("/campus")) {
+  if (
+    pathname.startsWith("/campus") ||
+    pathname.startsWith("/cuenta") ||
+    pathname.startsWith("/elegir-organizacion")
+  ) {
     if (!sessionCookie) {
       const loginUrl = new URL("/ingresar", request.url);
       loginUrl.searchParams.set("from", pathname);
@@ -26,5 +29,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/campus/:path*"],
+  matcher: ["/campus/:path*", "/cuenta/:path*", "/elegir-organizacion/:path*"],
 };

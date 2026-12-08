@@ -70,7 +70,10 @@ export async function getClassroomData(
         id: l.id,
         title: l.title,
         order: l.order,
-        videoUrl: l.videoUrl,
+        kind: l.kind,
+        description: l.description,
+        url: l.url,
+        startsAt: l.startsAt ? l.startsAt.toISOString() : null,
         durationMin: l.durationMin,
         moduleId: l.moduleId,
         isCompleted: true, // El docente tiene vista completa
@@ -90,6 +93,7 @@ export async function getClassroomData(
         hours: course.hours,
         instructorName: course.instructor.name,
         institution: course.instructor.institution,
+        liveSessionUrl: course.liveSessionUrl,
       },
       accessStatus: "INSTRUCTOR_PREVIEW",
       modules,
@@ -132,6 +136,7 @@ export async function getClassroomData(
         hours: course.hours,
         instructorName: course.instructor.name,
         institution: course.instructor.institution,
+        liveSessionUrl: course.liveSessionUrl,
       },
       accessStatus: "NOT_ENROLLED",
       modules: [],
@@ -142,8 +147,8 @@ export async function getClassroomData(
     };
   }
 
-  // AC-11: Matrícula PENDIENTE no deja reproducir lecciones
-  if (enrollment.status === "PENDING") {
+  // AC-11: Matrícula PENDIENTE u OBSERVADA no deja reproducir lecciones
+  if (enrollment.status === "PENDING" || enrollment.status === "OBSERVED") {
     return {
       course: {
         id: course.id,
@@ -155,6 +160,7 @@ export async function getClassroomData(
         hours: course.hours,
         instructorName: course.instructor.name,
         institution: course.instructor.institution,
+        liveSessionUrl: course.liveSessionUrl,
       },
       accessStatus: "PENDING_PAYMENT",
       enrollmentId: enrollment.id,
@@ -178,7 +184,10 @@ export async function getClassroomData(
       id: l.id,
       title: l.title,
       order: l.order,
-      videoUrl: l.videoUrl,
+      kind: l.kind,
+      description: l.description,
+      url: l.url,
+      startsAt: l.startsAt ? l.startsAt.toISOString() : null,
       durationMin: l.durationMin,
       moduleId: l.moduleId,
       isCompleted: completedLessonIdSet.has(l.id),
@@ -222,6 +231,7 @@ export async function getClassroomData(
       hours: course.hours,
       instructorName: course.instructor.name,
       institution: course.instructor.institution,
+        liveSessionUrl: course.liveSessionUrl,
     },
     accessStatus: "GRANTED",
     enrollmentId: enrollment.id,

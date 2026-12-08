@@ -9,6 +9,7 @@ import {
   addModuleToCourse,
   addLessonToModule,
   deleteLessonFromModule,
+  type LessonInput,
 } from "@/server/services/course-management.service";
 
 const CreateCourseSchema = z.object({
@@ -57,6 +58,10 @@ export async function togglePublishCourseAction(courseId: string) {
     revalidatePath("/cursos");
     revalidatePath(`/campus/cursos/${updated.slug}`);
     revalidatePath(`/cursos/${updated.slug}`);
+    if ("organization" in updated && updated.organization?.slug) {
+      revalidatePath(`/o/${updated.organization.slug}`);
+      revalidatePath(`/o/${updated.organization.slug}/cursos/${updated.slug}`);
+    }
 
     return { success: true, data: updated };
   } catch (err: unknown) {
@@ -88,7 +93,7 @@ export async function addModuleAction(courseId: string, title: string) {
 
 export async function addLessonAction(
   moduleId: string,
-  input: { title: string; durationMin: number; videoUrl?: string }
+  input: LessonInput
 ) {
   try {
     const session = await getSession();

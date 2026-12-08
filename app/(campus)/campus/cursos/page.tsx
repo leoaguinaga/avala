@@ -105,7 +105,9 @@ export default async function CampusCursosPage() {
         title: l.title,
         order: l.order,
         durationMin: l.durationMin,
-        videoUrl: l.videoUrl,
+        kind: l.kind,
+        url: l.url,
+        startsAt: l.startsAt ? l.startsAt.toISOString() : null,
       })),
     })),
     activeStudentsCount: c.enrollments.filter(

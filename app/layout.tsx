@@ -1,12 +1,30 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/manrope";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 
+const geistSans = Geist({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600"],
+  variable: "--font-geist-sans",
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Certifox — Acreditación Técnica y Cursos Certificados",
+  title: {
+    default: "Avala — Certificados que se verifican en segundos",
+    template: "%s · Avala",
+  },
   description:
-    "Cursos técnicos y vocacionales dictados por instructores calificados con validación criptográfica y registro público inmutable.",
+    "Avala es el aula virtual y el certificado verificable para instructores, certificadoras e institutos del Perú.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://avala.pe"),
 };
 
 export default function RootLayout({
@@ -15,8 +33,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans bg-[#FFFDF9] text-[#0D1C2F]">
+    <html
+      lang="es"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col font-sans bg-card text-foreground">
         {children}
         <Toaster position="top-right" richColors />
       </body>

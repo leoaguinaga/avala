@@ -8,6 +8,7 @@ import {
   AuthorizationError,
 } from "@/server/policies";
 import crypto from "crypto";
+import type { LessonKind } from "@prisma/client";
 
 export interface CreateCourseInput {
   title: string;
@@ -75,18 +76,8 @@ export async function createCourse(
       modules: {
         create: [
           {
-            title: "Módulo 1: Fundamentos y Procedimientos Operativos",
+            title: "Presentación del curso",
             order: 1,
-            lessons: {
-              create: [
-                {
-                  title: "1.1 Introducción y Normativa de Seguridad",
-                  order: 1,
-                  durationMin: 30,
-                  videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-                },
-              ],
-            },
           },
         ],
       },
@@ -146,6 +137,9 @@ export async function toggleCoursePublish(
   const updated = await prisma.course.update({
     where: { id: courseId },
     data: { published: !course.published },
+    include: {
+      organization: { select: { slug: true } },
+    },
   });
 
   await prisma.auditLog.create({
@@ -194,17 +188,24 @@ export async function addModuleToCourse(
   });
 }
 
+export interface LessonInput {
+  title: string;
+  kind: LessonKind;
+  url?: string;
+  description?: string;
+  /** ISO; obligatorio solo para clases en vivo. */
+  startsAt?: string;
+  durationMin?: number;
+}
+
 /**
- * Agregar lección a un módulo.
+ * Agregar un recurso (enlace externo) a una semana.
+ * Avala no aloja video: el docente pega el enlace de YouTube, Drive o Zoom.
  */
 export async function addLessonToModule(
   session: SessionContext | null | undefined,
   moduleId: string,
-  input: {
-    title: string;
-    durationMin: number;
-    videoUrl?: string;
-  }
+  input: LessonInput
 ) {
   const moduleRecord = await prisma.module.findUnique({
     where: { id: moduleId },
@@ -222,12 +223,37 @@ export async function addLessonToModule(
 
   const nextOrder = (moduleRecord.lessons[0]?.order || 0) + 1;
 
+  if (!["VIDEO", "DOCUMENT", "LINK", "LIVE"].includes(input.kind)) {
+    throw new AuthorizationError("Tipo de recurso no válido", 400);
+  }
+
+  const url = input.url?.trim() || null;
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+    } catch {
+      throw new AuthorizationError("El enlace no es válido. Debe empezar con https://", 400);
+    }
+  }
+
+  let startsAt: Date | null = null;
+  if (input.kind === "LIVE") {
+    if (!input.startsAt || Number.isNaN(Date.parse(input.startsAt))) {
+      throw new AuthorizationError("Indica la fecha y hora de la clase en vivo", 400);
+    }
+    startsAt = new Date(input.startsAt);
+  }
+
   return await prisma.lesson.create({
     data: {
       moduleId,
       title: input.title.trim(),
-      durationMin: Math.max(1, input.durationMin || 20),
-      videoUrl: input.videoUrl?.trim() || null,
+      kind: input.kind,
+      url,
+      description: input.description?.trim() || null,
+      startsAt,
+      durationMin: Math.max(0, Math.round(input.durationMin || 0)),
       order: nextOrder,
     },
   });

@@ -1,473 +1,561 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  PlayCircle,
-  CheckCircle2,
-  Circle,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
   ChevronLeft,
-  ChevronRight,
-  Menu,
-  X,
+  FileText,
+  Link2,
+  PlayCircle,
+  Video,
   FileCheck,
   Award,
-  Layers,
-  Clock,
-  Loader2,
+  Radio,
 } from "lucide-react";
-import { ClassroomData, ClassroomLesson } from "../types";
-import { toggleLessonProgressAction } from "@/features/classroom/actions";
 import { toast } from "sonner";
+import { ClassroomData, ClassroomLesson, ClassroomModule } from "../types";
+import { toggleLessonProgressAction } from "@/features/classroom/actions";
+import { StatusBadge } from "@/components/avala/status-badge";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  RESOURCE_KIND_LABEL,
+  ResourceKind,
+  displayHost,
+  embedUrl,
+  formatLiveDate,
+  liveState,
+  providerLabel,
+} from "@/lib/resource-links";
 import { cn } from "@/lib/utils";
 
 interface ClassroomViewProps {
   initialData: ClassroomData;
 }
 
+const KIND_ICON: Record<ResourceKind, typeof Video> = {
+  VIDEO: PlayCircle,
+  DOCUMENT: FileText,
+  LINK: Link2,
+  LIVE: Video,
+};
+
+/**
+ * Aula por semanas: cada semana agrupa recursos que viven fuera de Avala
+ * (YouTube, Drive, PDF, Zoom/Meet). El alumno abre el recurso, lo revisa
+ * y lo marca; el avance del curso cuenta recursos revisados.
+ */
 export function ClassroomView({ initialData }: ClassroomViewProps) {
   const [data, setData] = useState<ClassroomData>(initialData);
-  const [isPending, startTransition] = useTransition();
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
+  const isPreview = data.accessStatus === "INSTRUCTOR_PREVIEW";
 
-  // Flatten lessons in order
-  const allLessons: ClassroomLesson[] = data.modules.flatMap((m) => m.lessons);
+  const allLessons = useMemo(() => data.modules.flatMap((m) => m.lessons), [data.modules]);
 
-  // Default to first non-completed lesson, or first lesson
-  const [selectedLessonId, setSelectedLessonId] = useState<string>(() => {
-    const firstPending = allLessons.find((l) => !l.isCompleted);
-    return firstPending ? firstPending.id : allLessons[0]?.id || "";
+  // Semana abierta por defecto: la que contiene el primer recurso sin revisar.
+  const [openWeeks, setOpenWeeks] = useState<Set<string>>(() => {
+    const firstPending = initialData.modules.find((m) => m.lessons.some((l) => !l.isCompleted));
+    const target = firstPending ?? initialData.modules[0];
+    return new Set(target ? [target.id] : []);
   });
+  const [openResource, setOpenResource] = useState<string | null>(null);
 
-  const currentLessonIndex = allLessons.findIndex((l) => l.id === selectedLessonId);
-  const currentLesson = allLessons[currentLessonIndex] || allLessons[0];
-  const prevLesson = currentLessonIndex > 0 ? allLessons[currentLessonIndex - 1] : null;
-  const nextLesson =
-    currentLessonIndex < allLessons.length - 1 ? allLessons[currentLessonIndex + 1] : null;
+  const nextLive = useMemo(() => {
+    const now = new Date();
+    return allLessons
+      .filter((l) => l.kind === "LIVE" && l.startsAt)
+      .filter((l) => liveState(l.startsAt, l.durationMin, now) !== "past")
+      .sort((a, b) => new Date(a.startsAt!).getTime() - new Date(b.startsAt!).getTime())[0];
+  }, [allLessons]);
 
-  // Find module of current lesson
-  const currentModule = data.modules.find((m) =>
-    m.lessons.some((l) => l.id === currentLesson?.id)
-  );
-
-  const handleToggleComplete = () => {
-    if (!currentLesson) return;
-    const newCompleted = !currentLesson.isCompleted;
-
-    startTransition(async () => {
-      // Optimistic update
-      setData((prev) => {
-        const updatedModules = prev.modules.map((mod) => ({
-          ...mod,
-          lessons: mod.lessons.map((les) =>
-            les.id === currentLesson.id ? { ...les, isCompleted: newCompleted } : les
-          ),
-        }));
-        const newCompletedCount = updatedModules
-          .flatMap((m) => m.lessons)
-          .filter((l) => l.isCompleted).length;
-        const newPercent =
-          prev.totalLessons > 0
-            ? Math.round((newCompletedCount / prev.totalLessons) * 100)
-            : 0;
-
-        return {
-          ...prev,
-          modules: updatedModules,
-          completedLessonsCount: newCompletedCount,
-          progressPercent: newPercent,
-        };
-      });
-
-      const res = await toggleLessonProgressAction({
-        courseSlug: data.course.slug,
-        lessonId: currentLesson.id,
-        completed: newCompleted,
-      });
-
-      if (!res.success) {
-        toast.error(res.error || "No se pudo actualizar el progreso");
-        // Revertir
-        setData(initialData);
-      } else {
-        if (newCompleted) {
-          toast.success("¡Lección completada!");
-          if (res.data?.courseJustCompleted) {
-            toast.success("🎉 ¡Felicidades! Has completado el programa formativo.");
-          }
-        }
-      }
+  const toggleWeek = (id: string) =>
+    setOpenWeeks((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
-  };
 
-  // Convert regular YouTube URL to embed URL if needed
-  const getEmbedUrl = (url: string | null) => {
-    if (!url) return null;
-    if (url.includes("youtube.com/watch?v=")) {
-      return url.replace("watch?v=", "embed/");
-    }
-    if (url.includes("youtu.be/")) {
-      return url.replace("youtu.be/", "www.youtube.com/embed/");
-    }
-    return url;
-  };
+  const setLessonCompleted = (lessonId: string, completed: boolean) =>
+    setData((prev) => {
+      const modules = prev.modules.map((m) => ({
+        ...m,
+        lessons: m.lessons.map((l) => (l.id === lessonId ? { ...l, isCompleted: completed } : l)),
+      }));
+      const done = modules.flatMap((m) => m.lessons).filter((l) => l.isCompleted).length;
+      return {
+        ...prev,
+        modules,
+        completedLessonsCount: done,
+        progressPercent: prev.totalLessons > 0 ? Math.round((done / prev.totalLessons) * 100) : 0,
+      };
+    });
 
-  const embedUrl = currentLesson ? getEmbedUrl(currentLesson.videoUrl) : null;
+  const handleToggleComplete = async (lesson: ClassroomLesson) => {
+    if (isPreview || pendingIds.has(lesson.id)) return;
+    const completed = !lesson.isCompleted;
+
+    // Optimista: el check cambia en el mismo frame del clic.
+    setLessonCompleted(lesson.id, completed);
+    setPendingIds((prev) => new Set(prev).add(lesson.id));
+
+    const res = await toggleLessonProgressAction({
+      courseSlug: data.course.slug,
+      lessonId: lesson.id,
+      completed,
+    });
+
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(lesson.id);
+      return next;
+    });
+
+    if (!res.success) {
+      setLessonCompleted(lesson.id, !completed);
+      toast.error(res.error || "No se pudo guardar tu avance");
+      return;
+    }
+    if (completed && res.data?.courseJustCompleted) {
+      toast.success("Completaste todos los recursos del curso.");
+    }
+  };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8F9FC] dark:bg-stone-950 pb-16">
-      {/* Top Bar / Breadcrumb & Progress */}
-      <div className="bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 sticky top-16 z-20 px-4 sm:px-6 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="flex min-h-screen flex-col bg-background pb-16">
+      {/* Cabecera del curso */}
+      <div className="sticky top-16 z-20 border-b border-border bg-background/85 px-4 py-3 backdrop-blur-xl sm:px-6 [@media(prefers-reduced-transparency:reduce)]:bg-background">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/campus/cursos"
-              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors shrink-0"
-              title="Volver a mis cursos"
+              aria-label="Volver a mis cursos"
+              className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="size-5" />
             </Link>
             <div className="min-w-0">
-              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#FD761A] truncate block">
-                {data.course.category} • Aula Virtual
-              </span>
-              <h1 className="text-xs sm:text-sm md:text-base font-bold text-stone-900 dark:text-white truncate">
+              <p className="truncate text-[12px] text-muted-foreground">
+                {data.course.institution ?? data.course.instructorName} · {data.course.category}
+              </p>
+              <h1 className="truncate text-[15px] font-medium text-foreground sm:text-[17px]">
                 {data.course.title}
               </h1>
             </div>
           </div>
 
-          {/* Progress Indicator & Mobile Drawer Toggle */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex flex-col items-end gap-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                  Progreso del curso:
-                </span>
-                <span className="text-xs font-black text-stone-900 dark:text-white font-mono">
-                  {data.progressPercent}%
-                </span>
-              </div>
-              <div className="w-32 sm:w-40 h-2 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+          {!isPreview ? (
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <span className="text-[12px] text-muted-foreground tabular-nums">
+                <span className="font-medium text-foreground">{data.completedLessonsCount}</span> de{" "}
+                {data.totalLessons} revisados
+              </span>
+              <div
+                role="progressbar"
+                aria-valuenow={data.progressPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Avance del curso"
+                className="h-1.5 w-28 overflow-hidden rounded-full bg-progress-track sm:w-40"
+              >
                 <div
-                  className="h-full bg-[#FD761A] transition-all duration-300"
+                  className="h-full rounded-full bg-progress transition-[width] duration-500 ease-out motion-reduce:transition-none"
                   style={{ width: `${data.progressPercent}%` }}
                 />
               </div>
             </div>
-
-            {/* Mobile Drawer Trigger (RNF-08: Usable desde 360 px) */}
-            <button
-              type="button"
-              onClick={() => setIsMobileDrawerOpen(true)}
-              className="lg:hidden px-3 py-1.5 rounded-lg bg-orange-50 text-[#FD761A] dark:bg-orange-950/60 dark:text-orange-400 font-bold text-xs flex items-center gap-1.5 border border-orange-200 dark:border-orange-900/60 cursor-pointer"
-            >
-              <Menu className="w-4 h-4" />
-              <span>
-                Temario ({data.completedLessonsCount}/{data.totalLessons})
-              </span>
-            </button>
-          </div>
+          ) : (
+            <StatusBadge label="Vista del docente" tone="info" />
+          )}
         </div>
       </div>
 
-      {/* Main Classroom Layout */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Player & Active Lesson Info (8 Cols on LG) */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
-          {/* Video Player Card */}
-          <div className="bg-black rounded-2xl overflow-hidden shadow-md border border-stone-800 relative aspect-video flex items-center justify-center">
-            {embedUrl ? (
-              <iframe
-                src={embedUrl}
-                title={currentLesson?.title || "Reproductor de clase"}
-                className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <div className="text-center p-6 space-y-3">
-                <div className="size-16 rounded-2xl bg-stone-900 border border-stone-800 text-[#FD761A] flex items-center justify-center mx-auto">
-                  <PlayCircle className="size-8" />
-                </div>
-                <h3 className="text-white font-bold text-sm sm:text-base">
-                  {currentLesson?.title || "Selecciona una lección"}
-                </h3>
-                <p className="text-stone-400 text-xs max-w-sm mx-auto">
-                  Esta sesión técnica incluye material práctico y evaluación en vivo con el docente.
-                </p>
-              </div>
-            )}
-          </div>
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {/* Contenido por semanas */}
+        <section aria-labelledby="contenido-title" className="flex flex-col gap-3">
+          <h2 id="contenido-title" className="sr-only">
+            Contenido del curso
+          </h2>
 
-          {/* Lesson Details & Actions Bar */}
-          <div className="bg-white dark:bg-stone-900 rounded-2xl p-5 sm:p-6 border border-stone-200 dark:border-stone-800 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-                  {currentModule?.title || "Módulo formativo"}
-                </span>
-                <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white mt-0.5">
-                  {currentLesson?.title}
-                </h2>
-                <div className="flex items-center gap-3 mt-1.5 text-xs text-stone-500">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-stone-400" />
-                    {currentLesson?.durationMin || 30} min
-                  </span>
-                  <span>•</span>
-                  <span>Docente: {data.course.instructorName}</span>
-                </div>
-              </div>
-
-              {/* Action: Marcar como completada */}
-              <button
-                type="button"
-                onClick={handleToggleComplete}
-                disabled={isPending}
-                className={cn(
-                  "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer shrink-0",
-                  currentLesson?.isCompleted
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
-                    : "bg-[#FD761A] hover:bg-[#e05d04] text-white"
-                )}
-              >
-                {isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Guardando...</span>
-                  </>
-                ) : currentLesson?.isCompleted ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>Completada ✓</span>
-                  </>
-                ) : (
-                  <>
-                    <Circle className="w-4 h-4" />
-                    <span>Marcar como completada</span>
-                  </>
-                )}
-              </button>
+          {data.modules.length === 0 && (
+            <div className="rounded-[var(--radius-xl)] border border-dashed border-border bg-card p-8 text-center text-[14px] text-muted-foreground">
+              El docente aún no publica contenido para este curso.
             </div>
+          )}
 
-            {/* Bottom Controls: Prev / Next */}
-            <div className="pt-4 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between">
-              <button
-                type="button"
-                disabled={!prevLesson}
-                onClick={() => prevLesson && setSelectedLessonId(prevLesson.id)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Lección anterior</span>
-              </button>
+          {data.modules.map((module, index) => (
+            <WeekSection
+              key={module.id}
+              index={index}
+              module={module}
+              open={openWeeks.has(module.id)}
+              onToggle={() => toggleWeek(module.id)}
+              openResource={openResource}
+              onOpenResource={(id) => setOpenResource((cur) => (cur === id ? null : id))}
+              onToggleComplete={handleToggleComplete}
+              pendingIds={pendingIds}
+              isPreview={isPreview}
+            />
+          ))}
+        </section>
 
-              <button
-                type="button"
-                disabled={!nextLesson}
-                onClick={() => nextLesson && setSelectedLessonId(nextLesson.id)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <span>Siguiente lección</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+        {/* Columna lateral: lo que viene */}
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-36">
+          <LiveCard lesson={nextLive} roomUrl={data.course.liveSessionUrl} />
 
-          {/* Assessment & Certification Banner */}
           {data.assessments.length > 0 && (
-            <div className="bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent dark:from-orange-950/40 rounded-2xl p-5 border border-orange-200/80 dark:border-orange-900/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-[var(--radius-xl)] border border-border bg-card p-4">
               <div className="flex items-start gap-3">
-                <div className="size-10 rounded-xl bg-orange-100 dark:bg-orange-950 text-[#FD761A] flex items-center justify-center shrink-0 mt-0.5">
-                  <FileCheck className="size-5" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-                    Evaluación práctica del programa
-                  </h4>
-                  <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-                    {data.assessments[0].title} (Nota mínima aprobatoria:{" "}
-                    {data.assessments[0].passingScore}/20)
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-muted text-foreground">
+                  <FileCheck className="size-[18px]" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-medium text-foreground">Evaluación</p>
+                  <p className="mt-0.5 text-[13px] leading-[1.45] text-muted-foreground">
+                    {data.assessments[0].title}. Nota mínima{" "}
+                    <span className="font-mono text-foreground">{data.assessments[0].passingScore}/20</span>.
                   </p>
                 </div>
               </div>
               <Link
                 href="/campus/tareas"
-                className="px-3.5 py-2 rounded-xl bg-[#FD761A] hover:bg-[#e05d04] text-white text-xs font-bold transition-colors shadow-2xs shrink-0 inline-flex items-center gap-1.5"
+                className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-3 w-full")}
               >
-                <span>Ver o entregar tarea</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                Ver o entregar
               </Link>
             </div>
           )}
 
           {data.enrollmentStatus === "COMPLETED" && (
-            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 flex items-center justify-center shrink-0">
-                  <Award className="size-5" />
-                </div>
+            <div className="rounded-[var(--radius-xl)] border border-border bg-success-subtle p-4">
+              <div className="flex items-start gap-3">
+                <Award className="mt-0.5 size-5 shrink-0 text-success-foreground" aria-hidden="true" />
                 <div>
-                  <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
-                    ¡Programa Oficial Completado!
-                  </h4>
-                  <p className="text-xs text-emerald-800 dark:text-emerald-400 mt-0.5">
-                    Has completado las lecciones y aprobado las evaluaciones técnicas requeridas.
+                  <p className="text-[14px] font-medium text-success-foreground">Curso completado</p>
+                  <p className="mt-0.5 text-[13px] text-success-foreground/80">
+                    Tu certificado aparece en cuanto la institución lo emite.
                   </p>
                 </div>
               </div>
               <Link
                 href="/campus/certificados"
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shadow-2xs shrink-0 inline-flex items-center gap-1.5"
+                className={cn(buttonVariants({ variant: "default", size: "sm" }), "mt-3 w-full")}
               >
-                <span>Ver mis certificados</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                Ver mis certificados
               </Link>
             </div>
           )}
-        </div>
 
-        {/* Right Column: Desktop Syllabus / Lessons List (4 Cols on LG) */}
-        <aside className="hidden lg:flex lg:col-span-4 flex-col bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xs overflow-hidden sticky top-36">
-          <div className="p-4 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between bg-stone-50/60 dark:bg-stone-800/40">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                Temario del Curso
-              </h3>
-              <p className="text-xs font-semibold text-stone-900 dark:text-white mt-0.5">
-                {data.completedLessonsCount} de {data.totalLessons} lecciones ({data.progressPercent}%)
-              </p>
-            </div>
-            <span className="size-8 rounded-lg bg-orange-100 dark:bg-orange-950/60 text-[#FD761A] flex items-center justify-center text-xs font-bold">
-              <Layers className="size-4" />
-            </span>
-          </div>
-
-          <div className="divide-y divide-stone-100 dark:divide-stone-800 max-h-[calc(100vh-280px)] overflow-y-auto">
-            {data.modules.map((module, mIdx) => (
-              <div key={module.id} className="p-3">
-                <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider px-2 block mb-1">
-                  Módulo {mIdx + 1}: {module.title}
-                </span>
-
-                <div className="space-y-1">
-                  {module.lessons.map((lesson) => {
-                    const isCurrent = lesson.id === selectedLessonId;
-                    return (
-                      <button
-                        key={lesson.id}
-                        type="button"
-                        onClick={() => setSelectedLessonId(lesson.id)}
-                        className={cn(
-                          "w-full text-left p-2.5 rounded-xl transition-all flex items-start gap-2.5 cursor-pointer",
-                          isCurrent
-                            ? "bg-orange-50 dark:bg-orange-950/50 text-[#FD761A] font-bold border border-orange-200 dark:border-orange-900/60 shadow-2xs"
-                            : "hover:bg-stone-50 dark:hover:bg-stone-800/60 text-stone-700 dark:text-stone-300"
-                        )}
-                      >
-                        <div className="mt-0.5 shrink-0">
-                          {lesson.isCompleted ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                          ) : isCurrent ? (
-                            <PlayCircle className="w-4 h-4 text-[#FD761A]" />
-                          ) : (
-                            <Circle className="w-4 h-4 text-stone-300 dark:text-stone-600" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className={cn(
-                              "text-xs leading-snug line-clamp-2",
-                              lesson.isCompleted && !isCurrent && "line-through text-stone-400"
-                            )}
-                          >
-                            {lesson.title}
-                          </p>
-                          <span className="text-[10px] text-stone-400 mt-0.5 block">
-                            {lesson.durationMin} min
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="px-1 text-[12px] leading-[1.5] text-muted-foreground">
+            Los videos y materiales se abren desde donde el docente los publicó (YouTube, Drive, Zoom). Marca cada
+            recurso cuando lo revises para llevar tu avance.
+          </p>
         </aside>
       </div>
+    </div>
+  );
+}
 
-      {/* Mobile Drawer (RNF-08: Usable desde 360 px) */}
-      {isMobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end lg:hidden">
-          <div className="w-full max-w-sm bg-white dark:bg-stone-900 h-full flex flex-col shadow-2xl">
-            <div className="p-4 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-stone-900 dark:text-white">
-                  Temario del Programa
-                </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  {data.completedLessonsCount} de {data.totalLessons} lecciones completadas
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+/* -------------------------------------------------------------------------- */
 
-            <div className="flex-1 overflow-y-auto divide-y divide-stone-100 dark:divide-stone-800 p-3">
-              {data.modules.map((module, mIdx) => (
-                <div key={module.id} className="py-2">
-                  <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider px-2 block mb-1">
-                    Módulo {mIdx + 1}: {module.title}
-                  </span>
-                  <div className="space-y-1">
-                    {module.lessons.map((lesson) => {
-                      const isCurrent = lesson.id === selectedLessonId;
-                      return (
-                        <button
-                          key={lesson.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedLessonId(lesson.id);
-                            setIsMobileDrawerOpen(false);
-                          }}
-                          className={cn(
-                            "w-full text-left p-2.5 rounded-xl transition-all flex items-start gap-2.5 cursor-pointer",
-                            isCurrent
-                              ? "bg-orange-50 dark:bg-orange-950/50 text-[#FD761A] font-bold border border-orange-200 dark:border-orange-900/60"
-                              : "hover:bg-stone-50 text-stone-700 dark:text-stone-300"
-                          )}
-                        >
-                          <div className="mt-0.5 shrink-0">
-                            {lesson.isCompleted ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                            ) : isCurrent ? (
-                              <PlayCircle className="w-4 h-4 text-[#FD761A]" />
-                            ) : (
-                              <Circle className="w-4 h-4 text-stone-300" />
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs leading-snug">{lesson.title}</p>
-                            <span className="text-[10px] text-stone-400 mt-0.5 block">
-                              {lesson.durationMin} min
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+interface WeekSectionProps {
+  index: number;
+  module: ClassroomModule;
+  open: boolean;
+  onToggle: () => void;
+  openResource: string | null;
+  onOpenResource: (id: string) => void;
+  onToggleComplete: (lesson: ClassroomLesson) => void;
+  pendingIds: Set<string>;
+  isPreview: boolean;
+}
+
+function WeekSection({
+  index,
+  module,
+  open,
+  onToggle,
+  openResource,
+  onOpenResource,
+  onToggleComplete,
+  pendingIds,
+  isPreview,
+}: WeekSectionProps) {
+  const done = module.lessons.filter((l) => l.isCompleted).length;
+  const total = module.lessons.length;
+  const panelId = `semana-${module.id}`;
+
+  return (
+    <div className="overflow-hidden rounded-[var(--radius-xl)] border border-border bg-card">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors hover:bg-muted/60 active:bg-muted sm:px-5"
+      >
+        <span className="w-[68px] shrink-0 font-mono text-[12px] text-muted-foreground">
+          Semana {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">{module.title}</span>
+        {!isPreview && total > 0 && (
+          <span
+            className={cn(
+              "hidden shrink-0 text-[12px] tabular-nums sm:inline",
+              done === total ? "text-success-foreground" : "text-muted-foreground"
+            )}
+          >
+            {done === total ? "Completa" : `${done}/${total}`}
+          </span>
+        )}
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-[18px] shrink-0 text-muted-foreground transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* grid-rows 0fr→1fr: altura animable y reversible a mitad de camino */}
+      <div
+        id={panelId}
+        className={cn(
+          "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden" inert={!open}>
+          {total === 0 ? (
+            <p className="border-t border-border px-5 py-4 text-[13px] text-muted-foreground">
+              Sin recursos publicados para esta semana.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border border-t border-border">
+              {module.lessons.map((lesson) => (
+                <ResourceRow
+                  key={lesson.id}
+                  lesson={lesson}
+                  expanded={openResource === lesson.id}
+                  onExpand={() => onOpenResource(lesson.id)}
+                  onToggleComplete={() => onToggleComplete(lesson)}
+                  pending={pendingIds.has(lesson.id)}
+                  isPreview={isPreview}
+                />
               ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+interface ResourceRowProps {
+  lesson: ClassroomLesson;
+  expanded: boolean;
+  onExpand: () => void;
+  onToggleComplete: () => void;
+  pending: boolean;
+  isPreview: boolean;
+}
+
+function ResourceRow({ lesson, expanded, onExpand, onToggleComplete, pending, isPreview }: ResourceRowProps) {
+  const Icon = KIND_ICON[lesson.kind];
+  const host = providerLabel(lesson.url) ?? displayHost(lesson.url);
+  const embed = lesson.kind === "LIVE" ? null : embedUrl(lesson.url);
+  const live = lesson.kind === "LIVE" ? liveState(lesson.startsAt, lesson.durationMin) : null;
+  const expandable = Boolean(embed || lesson.description || lesson.kind === "LIVE");
+
+  const meta: string[] = [RESOURCE_KIND_LABEL[lesson.kind]];
+  if (lesson.kind === "LIVE" && lesson.startsAt) meta.push(formatLiveDate(lesson.startsAt));
+  else if (host) meta.push(host);
+  if (lesson.kind !== "LIVE" && lesson.durationMin > 0) meta.push(`${lesson.durationMin} min`);
+
+  const titleContent = (
+    <>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] transition-colors",
+          live === "live" ? "bg-danger-subtle text-danger-foreground" : "bg-muted text-foreground"
+        )}
+      >
+        <Icon className="size-[18px]" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-medium text-foreground">{lesson.title}</span>
+        <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{meta.join(" · ")}</span>
+      </span>
+      {live === "live" && <StatusBadge label="En vivo" tone="danger" />}
+    </>
+  );
+
+  return (
+    <li>
+      <div className="flex items-center gap-2 py-2.5 pl-4 pr-3 sm:pl-5">
+        {expandable ? (
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-expanded={expanded}
+            className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] py-1 text-left transition-transform active:scale-[0.99]"
+          >
+            {titleContent}
+          </button>
+        ) : (
+          <a
+            href={lesson.url ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="-my-1 flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] py-1 text-left transition-transform active:scale-[0.99]"
+          >
+            {titleContent}
+            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </a>
+        )}
+
+        {!isPreview && (
+          <button
+            type="button"
+            onClick={onToggleComplete}
+            disabled={pending}
+            aria-pressed={lesson.isCompleted}
+            aria-label={lesson.isCompleted ? `Desmarcar «${lesson.title}»` : `Marcar «${lesson.title}» como revisado`}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90 disabled:opacity-60"
+          >
+            <span
+              className={cn(
+                "flex size-[22px] items-center justify-center rounded-full border-[1.5px] transition-colors duration-150",
+                lesson.isCompleted
+                  ? "border-success bg-success text-white"
+                  : "border-input bg-card text-transparent hover:border-muted-foreground"
+              )}
+            >
+              <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            </span>
+          </button>
+        )}
+      </div>
+
+      {expandable && (
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          )}
+        >
+          <div className="min-h-0 overflow-hidden" inert={!expanded}>
+            <div className="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pl-[68px]">
+              {lesson.description && (
+                <p className="text-[14px] leading-[1.55] text-muted-foreground">{lesson.description}</p>
+              )}
+
+              {expanded && embed && (
+                <div
+                  className={cn(
+                    "overflow-hidden rounded-[var(--radius-lg)] border border-border bg-inverse",
+                    lesson.kind === "VIDEO" ? "aspect-video" : "aspect-[4/3] sm:aspect-[16/10]"
+                  )}
+                >
+                  <iframe
+                    src={embed}
+                    title={lesson.title}
+                    loading="lazy"
+                    className="size-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+
+              {lesson.kind === "LIVE" && (
+                <p className="text-[13px] text-muted-foreground">
+                  {live === "past"
+                    ? "Esta clase ya pasó. Si el docente subió la grabación, aparecerá como un recurso más de la semana."
+                    : live === "live"
+                      ? "La clase está en curso. Entra con tu nombre completo para que el docente registre tu asistencia."
+                      : lesson.startsAt
+                        ? `Empieza el ${formatLiveDate(lesson.startsAt)}. Puedes entrar 15 minutos antes.`
+                        : "El docente aún no define la fecha."}
+                </p>
+              )}
+
+              {lesson.url && (
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={lesson.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      buttonVariants({
+                        variant: lesson.kind === "LIVE" && live === "live" ? "default" : "secondary",
+                        size: "sm",
+                      }),
+                      lesson.kind === "LIVE" && live === "past" && "pointer-events-none opacity-50"
+                    )}
+                  >
+                    {lesson.kind === "LIVE" ? "Unirse a la clase" : `Abrir en ${host ?? "una pestaña nueva"}`}
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>
+      )}
+    </li>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function LiveCard({ lesson, roomUrl }: { lesson: ClassroomLesson | undefined; roomUrl: string | null }) {
+  if (!lesson && !roomUrl) return null;
+
+  const state = lesson ? liveState(lesson.startsAt, lesson.durationMin) : null;
+  const url = lesson?.url ?? roomUrl;
+
+  return (
+    <div className="rounded-[var(--radius-xl)] border border-border bg-card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12px] text-muted-foreground">
+          {lesson ? "Próxima clase en vivo" : "Sala de clases del curso"}
+        </p>
+        {state === "live" && (
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-danger-foreground">
+            <Radio className="size-3.5 motion-safe:animate-pulse" aria-hidden="true" />
+            En vivo
+          </span>
+        )}
+      </div>
+      {lesson && (
+        <>
+          <p className="mt-1.5 text-[15px] font-medium leading-[1.35] text-foreground">{lesson.title}</p>
+          {lesson.startsAt && (
+            <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">{formatLiveDate(lesson.startsAt)}</p>
+          )}
+        </>
+      )}
+      {!lesson && roomUrl && (
+        <p className="mt-1.5 font-mono text-[12px] text-muted-foreground">{providerLabel(roomUrl)}</p>
+      )}
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            buttonVariants({ variant: state === "live" ? "default" : "secondary", size: "sm" }),
+            "mt-3 w-full"
+          )}
+        >
+          {state === "live" ? "Unirse ahora" : `Abrir ${providerLabel(url) ?? "sala"}`}
+          <ArrowUpRight className="size-4" aria-hidden="true" />
+        </a>
       )}
     </div>
   );

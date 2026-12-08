@@ -10,6 +10,7 @@ import {
   UserCheck,
   Loader2,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { confirmPaymentAction } from "@/features/catalog/actions";
 import { toast } from "sonner";
@@ -22,7 +23,7 @@ export interface EnrollmentItem {
   documentMasked: string;
   courseId: string;
   courseTitle: string;
-  status: "PENDING" | "ACTIVE" | "COMPLETED";
+  status: "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED";
   createdAt: string;
   activatedAt: string | null;
   completedAt: string | null;
@@ -272,6 +273,12 @@ export function InstructorStudentsView({
                           <span>Pendiente</span>
                         </span>
                       )}
+                      {enr.status === "OBSERVED" && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 text-[11px] font-bold border border-red-200">
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>Observado</span>
+                        </span>
+                      )}
                       {enr.status === "ACTIVE" && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
                           <Check className="w-3 h-3" />
@@ -286,7 +293,7 @@ export function InstructorStudentsView({
                       )}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {enr.status === "PENDING" ? (
+                      {enr.status === "PENDING" || enr.status === "OBSERVED" ? (
                         <button
                           type="button"
                           onClick={() => handleOpenConfirmModal(enr)}

@@ -11,6 +11,22 @@ export class AuthorizationError extends Error {
 }
 
 export type UserRole = "STUDENT" | "INSTRUCTOR";
+export type OrgMemberRole = "OWNER" | "ADMIN" | "INSTRUCTOR" | "STUDENT";
+
+/**
+ * Valida que el miembro tenga uno de los roles permitidos en su organización.
+ */
+export function assertOrgRole(
+  membership: { role: string } | null | undefined,
+  allowedRoles: OrgMemberRole[]
+): void {
+  if (!membership || !allowedRoles.includes(membership.role as OrgMemberRole)) {
+    throw new AuthorizationError(
+      "No tienes permisos suficientes dentro de esta organización",
+      403
+    );
+  }
+}
 
 export interface SessionUser {
   id: string;

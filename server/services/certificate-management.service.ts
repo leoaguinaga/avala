@@ -9,22 +9,13 @@ import {
   AuthorizationError,
 } from "@/server/policies";
 import crypto from "crypto";
+import { generateAvalaCode } from "@/lib/certificate-code";
 
 export interface IssueCertificateResult {
   success: boolean;
   code: string;
   sha256: string;
   isAlreadyIssued?: boolean;
-}
-
-/**
- * Genera un código de alta entropía (≥ 96 bits).
- * Formato: CFX-{AÑO}-{6 CARACTERES CRIPTOGRÁFICOS}
- */
-function generateCertificateCode(): string {
-  const year = new Date().getFullYear();
-  const randomChars = crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
-  return `CFX-${year}-${randomChars}`;
 }
 
 /**
@@ -53,9 +44,18 @@ export async function issueCertificate(
   const enrollment = await prisma.enrollment.findUnique({
     where: { id: enrollmentId },
     include: {
-      course: true,
+      course: {
+        include: {
+          organization: true,
+        },
+      },
       user: true,
       certificate: true,
+      submissions: {
+        where: { status: "APPROVED" },
+        orderBy: { submittedAt: "desc" },
+        take: 1,
+      },
     },
   });
 
@@ -84,11 +84,11 @@ export async function issueCertificate(
     };
   }
 
-  // Generar código único y SHA-256
-  let code = generateCertificateCode();
+  // Generar código único Crockford base32 (AVL-XXXX-XXXX) y SHA-256
+  let code = generateAvalaCode();
   let exists = await prisma.certificate.findUnique({ where: { code } });
   while (exists) {
-    code = generateCertificateCode();
+    code = generateAvalaCode();
     exists = await prisma.certificate.findUnique({ where: { code } });
   }
 
@@ -103,6 +103,8 @@ export async function issueCertificate(
     issuedAt,
   });
 
+  const approvedScore = enrollment.submissions?.[0]?.score ?? null;
+
   const certificate = await prisma.certificate.create({
     data: {
       code,
@@ -110,6 +112,9 @@ export async function issueCertificate(
       status: "VALID",
       issuedAt,
       expiresAt,
+      hours: enrollment.course.hours ?? 0,
+      grade: approvedScore,
+      place: enrollment.course.organization?.city ?? null,
       enrollmentId: enrollment.id,
     },
   });
@@ -183,6 +188,7 @@ export async function revokeCertificate(
       status: "REVOKED",
       revokedAt,
       revocationReason: input.reason.trim(),
+      pdfKey: null,
     },
   });
 

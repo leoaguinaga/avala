@@ -27,8 +27,59 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // AC-21: /campus/* devuelve no-store para no cachearse en CDN ni proxies intermedios
+        // AC-21: /campus/* y /cuenta/* devuelven no-store para no cachearse en CDN ni proxies intermedios
         source: "/campus/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+          {
+            key: "Expires",
+            value: "0",
+          },
+        ],
+      },
+      {
+        source: "/cuenta/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+          {
+            key: "Expires",
+            value: "0",
+          },
+        ],
+      },
+      {
+        source: "/m/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, no-cache, must-revalidate, max-age=0",
+          },
+          {
+            key: "Pragma",
+            value: "no-cache",
+          },
+          {
+            key: "Expires",
+            value: "0",
+          },
+        ],
+      },
+      {
+        source: "/invitacion/:path*",
         headers: [
           {
             key: "Cache-Control",
@@ -49,13 +100,33 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/verificar-certificado",
-        destination: "/verificar",
+        source: "/verify",
+        destination: "/v",
         permanent: true,
       },
       {
-        source: "/verificar-certificado/:path*",
-        destination: "/verificar/:path*",
+        source: "/verify/:codigo*",
+        destination: "/v/:codigo*",
+        permanent: true,
+      },
+      {
+        source: "/verificar",
+        destination: "/v",
+        permanent: true,
+      },
+      {
+        source: "/verificar/:codigo*",
+        destination: "/v/:codigo*",
+        permanent: true,
+      },
+      {
+        source: "/verificar-certificado",
+        destination: "/v",
+        permanent: true,
+      },
+      {
+        source: "/verificar-certificado/:codigo*",
+        destination: "/v/:codigo*",
         permanent: true,
       },
       {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   User,
   Mail,
@@ -13,6 +14,7 @@ import {
   UploadCloud,
   Shield,
   Calendar,
+  ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserProfileData } from "../types";
@@ -305,6 +307,25 @@ export function ProfileManagementView({ initialProfile }: ProfileManagementViewP
               <span>{isSaving ? "Guardando..." : "Guardar Cambios"}</span>
             </button>
           </div>
+        </div>
+
+        {/* Public Profile Settings Link Card */}
+        <div className="bg-muted rounded-2xl border border-border p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm sm:text-base font-medium text-foreground">
+              Tu perfil público de certificaciones
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Comparte un enlace verificable con tus certificados emitidos en Avala. Es opcional y tú decides qué se muestra.
+            </p>
+          </div>
+          <Link
+            href="/cuenta/perfil-publico"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-input bg-secondary px-4 text-xs font-medium text-secondary-foreground hover:bg-accent transition-colors shrink-0"
+          >
+            <span>Configurar perfil público</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
         </div>
 
         {/* Security & Password Card */}

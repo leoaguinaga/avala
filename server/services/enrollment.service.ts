@@ -1,7 +1,15 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
 import { assertCanManageCourse, SessionContext } from "@/server/policies";
 import { env } from "@/lib/env";
+import { maskEmail } from "@/lib/password-rules";
+import type {
+  EnrollmentCheckoutDto,
+  EnrollmentCheckoutStage,
+  PaymentMethodType,
+  RequestEnrollmentV2Result,
+} from "@/features/enrollment/types";
 
 export interface RequestEnrollmentParams {
   courseId: string;
@@ -177,13 +185,13 @@ export async function confirmEnrollmentPayment(
  */
 export async function getInstructorEnrollments(
   session: SessionContext,
-  statusFilter?: "ALL" | "PENDING" | "ACTIVE" | "COMPLETED"
+  statusFilter?: "ALL" | "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED"
 ) {
   const instructorId = session.user.id;
 
   const whereClause: {
     course: { instructorId: string };
-    status?: "PENDING" | "ACTIVE" | "COMPLETED";
+    status?: "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED";
   } = {
     course: {
       instructorId,
@@ -219,4 +227,447 @@ export async function getInstructorEnrollments(
     hasCertificate: !!enr.certificate,
     certificateCode: enr.certificate?.code || null,
   }));
+}
+
+function buildPaymentReference(studentName: string, courseSlug: string): string {
+  const firstWord = studentName
+    .trim()
+    .split(/\s+/)[0]
+    ?.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase() || "ALUMNO";
+  const slugParts = courseSlug
+    .split("-")
+    .map((p) => p.replace(/[^a-zA-Z0-9]/g, "").toUpperCase())
+    .filter(Boolean);
+  const courseCode =
+    slugParts.length >= 2
+      ? `${slugParts[0].slice(0, 3)}-${slugParts[slugParts.length - 1].slice(0, 3)}`
+      : (slugParts[0] || "CURSO").slice(0, 6);
+  return `${firstWord.slice(0, 8)}-${courseCode}`;
+}
+
+function buildWhatsAppUrl(params: {
+  phone: string | null | undefined;
+  studentName: string;
+  courseTitle: string;
+  orgName: string;
+  reference: string;
+}): string {
+  const digits = (params.phone || env.NEXT_PUBLIC_PAYMENT_WHATSAPP || "51999999999").replace(
+    /\D/g,
+    ""
+  );
+  const normalizedPhone = digits.length === 9 ? `51${digits}` : digits;
+  const text = encodeURIComponent(
+    `Hola, soy ${params.studentName}. Te escribo por mi matrícula en "${params.courseTitle}" (${params.orgName}) — Ref: ${params.reference}.`
+  );
+  return `https://wa.me/${normalizedPhone}?text=${text}`;
+}
+
+/**
+ * Solicita una matrícula v2 (Figma 08 · Matrícula R2):
+ * Valida DNI de 8 dígitos, crea/reutiliza usuario y genera reserva de 48h con accessToken único.
+ */
+export async function requestCourseEnrollmentV2(params: {
+  courseId: string;
+  fullName: string;
+  documentNumber: string;
+  email: string;
+  phone: string;
+  acceptedTerms: boolean;
+  currentUserId?: string;
+  now?: Date;
+}): Promise<RequestEnrollmentV2Result> {
+  if (!params.acceptedTerms) {
+    throw new Error("Debes aceptar los términos y la política de privacidad.");
+  }
+
+  const cleanName = params.fullName.trim();
+  if (cleanName.length < 3) {
+    throw new Error("Ingresa tus nombres y apellidos completos.");
+  }
+
+  const cleanDni = params.documentNumber.replace(/\D/g, "");
+  if (!/^\d{8}$/.test(cleanDni)) {
+    throw new Error("Ingresa un DNI válido de 8 dígitos.");
+  }
+
+  const cleanEmail = params.email.toLowerCase().trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error("Ingresa un correo electrónico válido.");
+  }
+
+  const cleanPhoneDigits = params.phone.replace(/\D/g, "");
+  if (cleanPhoneDigits.length < 9) {
+    throw new Error("Ingresa un número de celular válido (mínimo 9 dígitos).");
+  }
+
+  const course = await db.course.findUnique({
+    where: { id: params.courseId },
+    include: { organization: true },
+  });
+
+  if (!course || !course.published) {
+    throw new Error("El curso solicitado no está disponible para matrícula.");
+  }
+
+  let userId = params.currentUserId;
+
+  if (userId) {
+    const loggedUser = await db.user.findUnique({ where: { id: userId } });
+    if (!loggedUser) {
+      userId = undefined;
+    } else if (!loggedUser.documentNumber) {
+      await db.user.update({
+        where: { id: loggedUser.id },
+        data: { documentType: "DNI", documentNumber: cleanDni },
+      });
+    }
+  }
+
+  if (!userId) {
+    const existingUser = await db.user.findUnique({
+      where: { email: cleanEmail },
+    });
+
+    if (existingUser) {
+      userId = existingUser.id;
+      if (!existingUser.documentNumber) {
+        await db.user.update({
+          where: { id: existingUser.id },
+          data: { documentType: "DNI", documentNumber: cleanDni },
+        });
+      }
+    } else {
+      const createdUser = await db.user.create({
+        data: {
+          email: cleanEmail,
+          name: cleanName,
+          role: "STUDENT",
+          documentType: "DNI",
+          documentNumber: cleanDni,
+        },
+      });
+      userId = createdUser.id;
+    }
+  }
+
+  const now = params.now ?? new Date();
+  const reservedUntil = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+  const existingEnrollment = await db.enrollment.findUnique({
+    where: {
+      userId_courseId: {
+        userId,
+        courseId: course.id,
+      },
+    },
+  });
+
+  if (existingEnrollment) {
+    const accessToken =
+      existingEnrollment.accessToken || randomBytes(16).toString("hex");
+    const needsTokenOrReserve =
+      !existingEnrollment.accessToken || !existingEnrollment.reservedUntil;
+
+    if (needsTokenOrReserve) {
+      await db.enrollment.update({
+        where: { id: existingEnrollment.id },
+        data: {
+          accessToken,
+          reservedUntil: existingEnrollment.reservedUntil ?? reservedUntil,
+        },
+      });
+    }
+
+    return {
+      enrollmentId: existingEnrollment.id,
+      accessToken,
+    };
+  }
+
+  const accessToken = randomBytes(16).toString("hex");
+  const created = await db.enrollment.create({
+    data: {
+      userId,
+      courseId: course.id,
+      status: "PENDING",
+      reservedUntil,
+      accessToken,
+    },
+  });
+
+  return {
+    enrollmentId: created.id,
+    accessToken,
+  };
+}
+
+/**
+ * Obtiene el detalle público-privado (por accessToken único) del flujo de pago de matrícula (R3-R6).
+ */
+export async function getEnrollmentCheckoutByToken(
+  token: string
+): Promise<EnrollmentCheckoutDto | null> {
+  const cleanToken = token.trim();
+  if (!cleanToken) return null;
+
+  const enrollment = await db.enrollment.findUnique({
+    where: { accessToken: cleanToken },
+    include: {
+      user: true,
+      course: {
+        include: {
+          organization: true,
+        },
+      },
+    },
+  });
+
+  if (!enrollment) return null;
+
+  let stage: EnrollmentCheckoutStage = "PAYMENT_PENDING";
+  if (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") {
+    stage = "ENABLED";
+  } else if (enrollment.status === "OBSERVED") {
+    stage = "OBSERVED";
+  } else if (
+    enrollment.paymentSubmittedAt ||
+    enrollment.paymentOperationCode ||
+    enrollment.paymentReceiptUrl
+  ) {
+    stage = "UNDER_REVIEW";
+  }
+
+  const org = enrollment.course.organization;
+  const orgName = org?.name ?? "Avala";
+  const paymentReference = buildPaymentReference(
+    enrollment.user.name,
+    enrollment.course.slug
+  );
+
+  const methodNormalized: PaymentMethodType | null =
+    enrollment.paymentMethod === "YAPE" ||
+    enrollment.paymentMethod === "PLIN" ||
+    enrollment.paymentMethod === "TRANSFER"
+      ? enrollment.paymentMethod
+      : null;
+
+  const rawDoc = enrollment.user.documentNumber?.trim() || "";
+  const docMasked = rawDoc ? `••••${rawDoc.slice(-4)}` : "••••0000";
+
+  return {
+    enrollmentId: enrollment.id,
+    accessToken: enrollment.accessToken ?? cleanToken,
+    stage,
+    status: enrollment.status,
+    course: {
+      id: enrollment.course.id,
+      slug: enrollment.course.slug,
+      title: enrollment.course.title,
+      hours: enrollment.course.hours,
+      level: enrollment.course.level,
+      pricePen:
+        enrollment.course.pricePen !== null &&
+        enrollment.course.pricePen !== undefined
+          ? Number(enrollment.course.pricePen)
+          : null,
+    },
+    organization: {
+      id: org?.id ?? "avala-default",
+      slug: org?.slug ?? "demo-avala",
+      name: orgName,
+      accentColor: org?.accentColor ?? "#0F766E",
+      initials: org?.initials ?? "AV",
+      logoUrl: org?.logoUrl ?? null,
+      contactEmail: org?.contactEmail ?? "hola@avala.pe",
+      contactPhone: org?.contactPhone ?? null,
+      yapeNumber: org?.yapeNumber ?? "999 888 777",
+      yapeHolder: org?.yapeHolder ?? orgName,
+      plinNumber: org?.plinNumber ?? org?.yapeNumber ?? "999 888 777",
+      bankName: org?.bankName ?? "BCP",
+      bankAccount: org?.bankAccount ?? "193-98402194-0-12",
+      bankCci: org?.bankCci ?? "002-193-0098402194012-14",
+    },
+    student: {
+      firstName: enrollment.user.name.trim().split(/\s+/)[0] || "Hola",
+      fullName: enrollment.user.name,
+      email: enrollment.user.email,
+      emailMasked: maskEmail(enrollment.user.email),
+      documentMasked: docMasked,
+    },
+    payment: {
+      method: methodNormalized,
+      operationCode: enrollment.paymentOperationCode,
+      receiptUrl: enrollment.paymentReceiptUrl,
+      submittedAtIso: enrollment.paymentSubmittedAt
+        ? enrollment.paymentSubmittedAt.toISOString()
+        : null,
+      amountReceivedPen:
+        enrollment.paymentAmountReceived !== null &&
+        enrollment.paymentAmountReceived !== undefined
+          ? Number(enrollment.paymentAmountReceived)
+          : null,
+      observedReason: enrollment.observedReason,
+      reservedUntilIso: enrollment.reservedUntil
+        ? enrollment.reservedUntil.toISOString()
+        : null,
+      activatedAtIso: enrollment.activatedAt
+        ? enrollment.activatedAt.toISOString()
+        : null,
+      receiptNumber: enrollment.receiptNumber,
+      paymentReference,
+    },
+    whatsappUrl: buildWhatsAppUrl({
+      phone: org?.contactPhone,
+      studentName: enrollment.user.name,
+      courseTitle: enrollment.course.title,
+      orgName,
+      reference: paymentReference,
+    }),
+  };
+}
+
+/**
+ * Registra o corrige el comprobante de pago del estudiante (R3 -> R4 o R5 -> R4).
+ * Si la matrícula estaba OBSERVED, vuelve a PENDING limpiando observedReason.
+ */
+export async function submitEnrollmentPaymentReceipt(params: {
+  accessToken: string;
+  method: PaymentMethodType;
+  operationCode?: string;
+  receiptUrl?: string;
+  now?: Date;
+}) {
+  const cleanToken = params.accessToken.trim();
+  if (!cleanToken) {
+    throw new Error("Token de matrícula inválido.");
+  }
+
+  if (
+    params.method !== "YAPE" &&
+    params.method !== "PLIN" &&
+    params.method !== "TRANSFER"
+  ) {
+    throw new Error("Selecciona un método de pago válido (Yape, Plin o Transferencia).");
+  }
+
+  const enrollment = await db.enrollment.findUnique({
+    where: { accessToken: cleanToken },
+  });
+
+  if (!enrollment) {
+    throw new Error("No encontramos la matrícula solicitada.");
+  }
+
+  if (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") {
+    throw new Error("Esta matrícula ya fue confirmada.");
+  }
+
+  const cleanOpCode = params.operationCode?.trim() || "";
+  const cleanReceiptUrl = params.receiptUrl?.trim() || "";
+
+  if (!cleanOpCode && !cleanReceiptUrl) {
+    throw new Error(
+      "Sube la captura del pago o ingresa el número de operación."
+    );
+  }
+
+  const updated = await db.enrollment.update({
+    where: { id: enrollment.id },
+    data: {
+      status: "PENDING",
+      paymentMethod: params.method,
+      paymentOperationCode: cleanOpCode || enrollment.paymentOperationCode || null,
+      paymentReceiptUrl: cleanReceiptUrl || enrollment.paymentReceiptUrl || null,
+      paymentSubmittedAt: params.now ?? new Date(),
+      observedReason: null,
+      paymentAmountReceived: null,
+    },
+  });
+
+  return {
+    enrollmentId: updated.id,
+    status: updated.status,
+  };
+}
+
+/**
+ * Marca una matrícula en estado OBSERVED con un motivo claro (Figma R5 / Plan Lanzamiento §4).
+ * Solo el docente dueño del curso puede observar pagos.
+ */
+export async function observeEnrollmentPayment(
+  session: SessionContext,
+  params: {
+    enrollmentId: string;
+    reason: string;
+    amountReceivedPen?: number;
+  }
+) {
+  const enrollment = await db.enrollment.findUnique({
+    where: { id: params.enrollmentId },
+    include: {
+      course: true,
+      user: true,
+    },
+  });
+
+  if (!enrollment) {
+    throw new Error("Matrícula no encontrada");
+  }
+
+  assertCanManageCourse(session, enrollment.course.instructorId);
+
+  if (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") {
+    throw new Error("No puedes observar una matrícula ya confirmada.");
+  }
+
+  const cleanReason = params.reason.trim();
+  if (cleanReason.length < 10) {
+    throw new Error(
+      "Describe el motivo de la observación con al menos 10 caracteres."
+    );
+  }
+
+  if (
+    params.amountReceivedPen !== undefined &&
+    (!Number.isFinite(params.amountReceivedPen) || params.amountReceivedPen < 0)
+  ) {
+    throw new Error("El monto recibido indicado no es válido.");
+  }
+
+  const updated = await db.enrollment.update({
+    where: { id: enrollment.id },
+    data: {
+      status: "OBSERVED",
+      observedReason: cleanReason,
+      ...(params.amountReceivedPen !== undefined
+        ? { paymentAmountReceived: params.amountReceivedPen }
+        : {}),
+    },
+  });
+
+  await db.auditLog.create({
+    data: {
+      actorId: session.user.id,
+      action: "OBSERVE_PAYMENT",
+      targetType: "Enrollment",
+      targetId: enrollment.id,
+      metadata: {
+        studentEmail: enrollment.user.email,
+        studentName: enrollment.user.name,
+        courseTitle: enrollment.course.title,
+        reason: cleanReason,
+        amountReceivedPen: params.amountReceivedPen ?? null,
+      },
+    },
+  });
+
+  return {
+    id: updated.id,
+    status: updated.status,
+    observedReason: cleanReason,
+  };
 }

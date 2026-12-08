@@ -13,8 +13,16 @@ enum Role {
   INSTRUCTOR
 }
 
+enum OrgRole {
+  OWNER
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+}
+
 enum EnrollmentStatus {
   PENDING
+  OBSERVED
   ACTIVE
   COMPLETED
 }
@@ -38,33 +46,107 @@ enum TicketStatus {
 }
 
 // -----------------------------------------------------------------------------
+// Organizaciones (Fase B + Público v2)
+// -----------------------------------------------------------------------------
+model Organization {
+  id           String               @id @default(cuid())
+  slug         String               @unique
+  name         String
+  legalName    String?
+  ruc          String?              @db.Char(11)
+  tagline      String?              @db.VarChar(90)
+  accentColor  String               @default("#2A2A28")
+  logoUrl      String?
+  initials     String?              @db.VarChar(4)
+  city         String?              @db.VarChar(60)
+  contactEmail String?
+  contactPhone String?
+  foundedYear  Int?
+  yapeNumber   String?
+  yapeHolder   String?
+  plinNumber   String?
+  bankName     String?
+  bankAccount  String?
+  bankCci      String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  memberships  OrganizationMember[]
+  courses      Course[]
+  signers      OrgSigner[]
+  invitations  Invitation[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgRole      @default(STUDENT)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model OrgSigner {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  role           String
+  signatureKey   String?
+  order          Int          @default(0)
+
+  @@map("org_signers")
+}
+
+// -----------------------------------------------------------------------------
 // Better Auth + User Domain
 // -----------------------------------------------------------------------------
 model User {
-  id             String       @id @default(cuid())
-  name           String
-  email          String       @unique
-  emailVerified  Boolean      @default(false)
-  image          String?
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id                  String               @id @default(cuid())
+  name                String
+  email               String               @unique
+  emailVerified       Boolean              @default(false)
+  image               String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
-  // Campos específicos de dominio Certifox
-  role           Role         @default(STUDENT)
-  documentType   String?      // DNI, CE, Pasaporte
-  documentNumber String?      // Encriptado o enmascarado en vistas públicas
-  institution    String?
-  avatarUrl      String?
+  // Campos específicos de dominio Avala / Certifox
+  role                Role                 @default(STUDENT)
+  documentType        String?              // DNI, CE, Pasaporte
+  documentNumber      String?              // Enmascarado en vistas públicas (Ley 29733)
+  institution         String?
+  avatarUrl           String?
+
+  // Perfil público de certificaciones (opt-in, Público v2)
+  publicSlug            String?              @unique
+  publicSlugUpdatedAt   DateTime?
+  publicHeadline        String?              @db.VarChar(80)
+  publicCity            String?              @db.VarChar(40)
+  publicEnabled         Boolean              @default(false)
+  publicConsentAt       DateTime?
+  publicShowGrades      Boolean              @default(true)
+  publicShowCity        Boolean              @default(true)
+  publicIndexable       Boolean              @default(false)
+  dniVerifiedAt         DateTime?
+  defaultOrganizationId String?
 
   // Relaciones Better Auth
-  sessions       Session[]
-  accounts       Account[]
+  sessions              Session[]
+  accounts              Account[]
 
   // Relaciones de dominio
-  coursesInstructed Course[]     @relation("InstructorCourses")
-  enrollments       Enrollment[]
-  tickets           Ticket[]
-  auditLogs         AuditLog[]   @relation("ActorAuditLogs")
+  coursesInstructed     Course[]             @relation("InstructorCourses")
+  enrollments           Enrollment[]
+  tickets               Ticket[]
+  auditLogs             AuditLog[]           @relation("ActorAuditLogs")
+  memberships           OrganizationMember[]
+  passwordResetTokens   PasswordResetToken[]
 
   @@map("users")
 }
@@ -117,25 +199,32 @@ model Verification {
 // Cursos, Módulos y Lecciones
 // -----------------------------------------------------------------------------
 model Course {
-  id              String        @id @default(cuid())
-  slug            String        @unique
-  title           String
-  summary         String
-  category        String
-  level           String        // Básico, Intermedio, Avanzado
-  hours           Int           @default(0)
-  coverUrl        String?
-  liveSessionUrl  String?
-  published       Boolean       @default(false)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  summary        String
+  category       String
+  level          String        // Básico, Intermedio, Avanzado
+  hours          Int           @default(0)
+  pricePen       Decimal?      @db.Decimal(8, 2)
+  modality       String        @default("Asíncrono")
+  badge          String?       // "Nuevo", "Últimos cupos", etc.
+  coverUrl       String?
+  liveSessionUrl String?
+  published      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
-  instructorId    String
-  instructor      User          @relation("InstructorCourses", fields: [instructorId], references: [id])
+  instructorId   String
+  instructor     User          @relation("InstructorCourses", fields: [instructorId], references: [id])
 
-  modules         Module[]
-  enrollments     Enrollment[]
-  assessments     Assessment[]
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  modules        Module[]
+  enrollments    Enrollment[]
+  assessments    Assessment[]
+  invitations    Invitation[]
 
   @@map("courses")
 }
@@ -155,12 +244,24 @@ model Module {
   @@map("modules")
 }
 
+// Una semana (Module) agrupa recursos. Avala no aloja video: cada recurso
+// es un enlace externo (YouTube, Drive, PDF, Zoom/Meet), como en un aula tipo UTP+class.
+enum LessonKind {
+  VIDEO    // Enlace a YouTube / Vimeo / Drive (se incrusta si es posible)
+  DOCUMENT // Material de estudio: PDF, Drive, Docs, diapositivas
+  LINK     // Cualquier otro enlace de lectura o práctica
+  LIVE     // Clase en vivo por Zoom / Meet / Teams, con fecha y hora
+}
+
 model Lesson {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   title       String
-  order       Int      @default(0)
-  videoUrl    String?
-  durationMin Int      @default(0)
+  order       Int        @default(0)
+  kind        LessonKind @default(VIDEO)
+  description String?
+  url         String?    @map("videoUrl")
+  startsAt    DateTime?  // Solo para LIVE
+  durationMin Int        @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -176,22 +277,31 @@ model Lesson {
 // Matrícula y Progreso
 // -----------------------------------------------------------------------------
 model Enrollment {
-  id          String           @id @default(cuid())
-  status      EnrollmentStatus @default(PENDING)
-  activatedAt DateTime?
-  completedAt DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id                    String           @id @default(cuid())
+  status                EnrollmentStatus @default(PENDING)
+  activatedAt           DateTime?
+  completedAt           DateTime?
+  paymentMethod         String?          // "YAPE", "PLIN", "TRANSFER"
+  paymentOperationCode  String?
+  paymentReceiptUrl     String?
+  paymentSubmittedAt    DateTime?
+  paymentAmountReceived Decimal?         @db.Decimal(8, 2)
+  observedReason        String?
+  reservedUntil         DateTime?
+  receiptNumber         String?
+  accessToken           String?          @unique
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
-  userId      String
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                String
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  courseId    String
-  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseId              String
+  course                Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  progress    LessonProgress[]
-  submissions Submission[]
-  certificate Certificate?
+  progress              LessonProgress[]
+  submissions           Submission[]
+  certificate           Certificate?
 
   @@unique([userId, courseId])
   @@map("enrollments")
@@ -231,19 +341,19 @@ model Assessment {
 }
 
 model Submission {
-  id                String           @id @default(cuid())
-  contentUrlOrText  String           // URL o texto de entrega
-  score             Int?
-  feedback          String?
-  status            SubmissionStatus @default(PENDING)
-  submittedAt       DateTime         @default(now())
-  gradedAt          DateTime?
+  id               String           @id @default(cuid())
+  contentUrlOrText String           // URL o texto de entrega
+  score            Int?
+  feedback         String?
+  status           SubmissionStatus @default(PENDING)
+  submittedAt      DateTime         @default(now())
+  gradedAt         DateTime?
 
-  assessmentId      String
-  assessment        Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  assessmentId     String
+  assessment       Assessment       @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
 
-  enrollmentId      String
-  enrollment        Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  enrollmentId     String
+  enrollment       Enrollment       @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
 
   @@map("submissions")
 }
@@ -252,19 +362,39 @@ model Submission {
 // Certificados y Verificación
 // -----------------------------------------------------------------------------
 model Certificate {
-  id               String            @id @default(cuid())
-  code             String            @unique // ≥ 96 bits de entropía (cuid/nanoid/hex aleatorio)
-  sha256           String            // Hash criptográfico de validación
-  status           CertificateStatus @default(VALID)
-  issuedAt         DateTime          @default(now())
+  id               String                    @id @default(cuid())
+  code             String                    @unique // "AVL-7Q4K-2M9X" (Crockford base32)
+  sha256           String                    // Hash criptográfico de validación
+  status           CertificateStatus         @default(VALID)
+  issuedAt         DateTime                  @default(now())
   expiresAt        DateTime?
   revokedAt        DateTime?
   revocationReason String?
+  showRevokeReason Boolean                   @default(false)
+  shownOnProfile   Boolean                   @default(true)
+  pdfKey           String?                   // Objeto en R2: certificates/{code}.pdf
+  hours            Int                       @default(0)
+  grade            Decimal?                  @db.Decimal(4, 2)
+  place            String?
 
-  enrollmentId     String            @unique
-  enrollment       Enrollment        @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  enrollmentId     String                    @unique
+  enrollment       Enrollment                @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  verifications    CertificateVerification[]
 
   @@map("certificates")
+}
+
+model CertificateVerification {
+  id            String      @id @default(cuid())
+  certificateId String
+  certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  verifiedAt    DateTime    @default(now())
+  country       String?     @db.VarChar(8)
+  referer       String?     @db.VarChar(255)
+
+  @@index([certificateId, verifiedAt])
+  @@map("certificate_verifications")
 }
 
 // -----------------------------------------------------------------------------
@@ -297,4 +427,39 @@ model AuditLog {
   actor      User     @relation("ActorAuditLogs", fields: [actorId], references: [id])
 
   @@map("audit_logs")
+}
+
+// -----------------------------------------------------------------------------
+// Acceso: Invitaciones y Recuperación de Contraseña (06 · Acceso)
+// -----------------------------------------------------------------------------
+model Invitation {
+  id             String       @id @default(cuid())
+  token          String       @unique
+  email          String
+  name           String
+  documentNumber String?
+  role           OrgRole      @default(STUDENT)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  courseId       String?
+  course         Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([email])
+  @@map("invitations")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

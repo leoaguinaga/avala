@@ -13,7 +13,6 @@ import {
   X,
   Loader2,
   Trash2,
-  Video,
 } from "lucide-react";
 import {
   createCourseAction,
@@ -23,6 +22,14 @@ import {
   deleteLessonAction,
 } from "@/features/courses-management/actions";
 import { toast } from "sonner";
+import {
+  RESOURCE_KINDS,
+  RESOURCE_KIND_LABEL,
+  ResourceKind,
+  formatLiveDate,
+  providerLabel,
+  suggestKind,
+} from "@/lib/resource-links";
 import { cn } from "@/lib/utils";
 
 export interface InstructorCourseItem {
@@ -44,7 +51,9 @@ export interface InstructorCourseItem {
       title: string;
       order: number;
       durationMin: number;
-      videoUrl: string | null;
+      kind: ResourceKind;
+      url: string | null;
+      startsAt: string | null;
     }[];
   }[];
   activeStudentsCount: number;
@@ -74,8 +83,22 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
   const [newModuleTitle, setNewModuleTitle] = useState("");
   const [selectedModuleForLesson, setSelectedModuleForLesson] = useState<string | null>(null);
   const [newLessonTitle, setNewLessonTitle] = useState("");
-  const [newLessonDuration, setNewLessonDuration] = useState(30);
-  const [newLessonVideo, setNewLessonVideo] = useState("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const [newLessonUrl, setNewLessonUrl] = useState("");
+  const [newLessonKind, setNewLessonKind] = useState<ResourceKind>("VIDEO");
+  const [kindTouched, setKindTouched] = useState(false);
+  const [newLessonStartsAt, setNewLessonStartsAt] = useState("");
+  const [newLessonDuration, setNewLessonDuration] = useState(0);
+  const [newLessonDescription, setNewLessonDescription] = useState("");
+
+  const resetLessonForm = () => {
+    setNewLessonTitle("");
+    setNewLessonUrl("");
+    setNewLessonKind("VIDEO");
+    setKindTouched(false);
+    setNewLessonStartsAt("");
+    setNewLessonDuration(0);
+    setNewLessonDescription("");
+  };
 
   // Handle Toggle Publish (AC-18)
   const handleTogglePublish = (courseId: string) => {
@@ -157,7 +180,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
       if (!res.success) {
         toast.error(res.error || "Error al agregar módulo");
       } else {
-        toast.success("Módulo agregado");
+        toast.success("Semana agregada");
         const mod = res.data;
         if (mod) {
           const updatedCourse = {
@@ -185,14 +208,21 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
     startTransition(async () => {
       const res = await addLessonAction(selectedModuleForLesson, {
         title: newLessonTitle.trim(),
-        durationMin: Number(newLessonDuration),
-        videoUrl: newLessonVideo.trim() || undefined,
+        kind: newLessonKind,
+        url: newLessonUrl.trim() || undefined,
+        description: newLessonDescription.trim() || undefined,
+        // datetime-local se interpreta en la hora local del docente
+        startsAt:
+          newLessonKind === "LIVE" && newLessonStartsAt
+            ? new Date(newLessonStartsAt).toISOString()
+            : undefined,
+        durationMin: Number(newLessonDuration) || 0,
       });
 
       if (!res.success) {
-        toast.error(res.error || "Error al agregar lección");
+        toast.error(res.error || "No se pudo agregar el recurso");
       } else {
-        toast.success("Lección agregada");
+        toast.success("Recurso agregado");
         const lesson = res.data;
         if (lesson) {
           const updatedCourse = {
@@ -208,7 +238,9 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                         title: lesson.title,
                         order: lesson.order,
                         durationMin: lesson.durationMin,
-                        videoUrl: lesson.videoUrl,
+                        kind: lesson.kind,
+                        url: lesson.url,
+                        startsAt: lesson.startsAt ? new Date(lesson.startsAt).toISOString() : null,
                       },
                     ],
                   }
@@ -220,7 +252,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
             prev.map((c) => (c.id === updatedCourse.id ? updatedCourse : c))
           );
         }
-        setNewLessonTitle("");
+        resetLessonForm();
         setSelectedModuleForLesson(null);
       }
     });
@@ -233,9 +265,9 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
     startTransition(async () => {
       const res = await deleteLessonAction(lessonId);
       if (!res.success) {
-        toast.error(res.error || "Error al eliminar lección");
+        toast.error(res.error || "No se pudo eliminar el recurso");
       } else {
-        toast.success("Lección eliminada");
+        toast.success("Recurso eliminado");
         const updatedCourse = {
           ...selectedCourseForSyllabus,
           modules: selectedCourseForSyllabus.modules.map((m) => ({
@@ -260,7 +292,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
             Cursos Asignados al Docente
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1">
-            Crea nuevos programas, administra módulos con video-lecciones y controla su visibilidad en el catálogo.
+            Crea nuevos programas, organiza el contenido por semanas con enlaces a YouTube, Drive o Zoom, y controla su visibilidad en el catálogo.
           </p>
         </div>
 
@@ -326,7 +358,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                   <span>•</span>
                   <span className="flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-stone-400" />
-                    <strong>{totalLessons}</strong> lecciones ({course.hours}h)
+                    <strong>{totalLessons}</strong> recursos ({course.hours}h)
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
@@ -528,7 +560,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
             <div className="flex items-center justify-between pb-3 border-b border-stone-100 dark:border-stone-800 shrink-0">
               <div>
                 <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                  Editor de Temario
+                  Contenido por semanas
                 </h3>
                 <p className="text-xs text-stone-500">{selectedCourseForSyllabus.title}</p>
               </div>
@@ -550,7 +582,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-stone-800 dark:text-stone-200">
-                      Módulo {idx + 1}: {mod.title}
+                      Semana {idx + 1} · {mod.title}
                     </h4>
                     <button
                       type="button"
@@ -558,7 +590,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                       className="px-2.5 py-1 rounded-md bg-[#FD761A] text-white font-bold text-[11px] inline-flex items-center gap-1 hover:bg-[#e05d04] cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>Agregar lección</span>
+                      <span>Agregar recurso</span>
                     </button>
                   </div>
 
@@ -570,12 +602,16 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                         className="p-2.5 rounded-lg bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 flex items-center justify-between text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Video className="w-4 h-4 text-[#FD761A] shrink-0" />
+                          <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-[10px] font-semibold text-stone-600 dark:text-stone-300 shrink-0">
+                            {RESOURCE_KIND_LABEL[les.kind]}
+                          </span>
                           <span className="font-medium text-stone-900 dark:text-white truncate">
                             {les.title}
                           </span>
                           <span className="text-[10px] text-stone-400 shrink-0">
-                            ({les.durationMin} min)
+                            {les.kind === "LIVE" && les.startsAt
+                              ? formatLiveDate(les.startsAt)
+                              : providerLabel(les.url) ?? "Sin enlace"}
                           </span>
                         </div>
 
@@ -583,7 +619,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                           type="button"
                           onClick={() => handleDeleteLesson(les.id)}
                           className="p-1 text-stone-400 hover:text-red-600 transition-colors cursor-pointer"
-                          title="Eliminar lección"
+                          title="Eliminar recurso" aria-label="Eliminar recurso"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -598,7 +634,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                 <input
                   type="text"
                   required
-                  placeholder="Título del nuevo módulo (Ej. Módulo 2: Procedimientos de Mantenimiento)"
+                  placeholder="Tema de la nueva semana (ej. Procedimientos de mantenimiento)"
                   value={newModuleTitle}
                   onChange={(e) => setNewModuleTitle(e.target.value)}
                   className="flex-1 p-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 text-xs text-stone-900 dark:text-white outline-none focus:ring-1 focus:ring-[#FD761A]"
@@ -609,7 +645,7 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                   className="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Crear Módulo</span>
+                  <span>Agregar semana</span>
                 </button>
               </form>
             </div>
@@ -619,48 +655,123 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
               <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 shrink-0 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-orange-950 dark:text-orange-200">
-                    Nueva Lección para el módulo seleccionado
+                    Nuevo recurso para la semana
                   </span>
                   <button
                     type="button"
-                    onClick={() => setSelectedModuleForLesson(null)}
+                    onClick={() => {
+                      resetLessonForm();
+                      setSelectedModuleForLesson(null);
+                    }}
                     className="text-stone-400 hover:text-stone-700"
+                    aria-label="Cerrar"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 <form onSubmit={handleAddLesson} className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-semibold text-stone-600">
+                      Enlace (YouTube, Drive, PDF, Zoom o Meet)
+                    </span>
                     <input
-                      type="text"
-                      required
-                      placeholder="Título de la lección"
-                      value={newLessonTitle}
-                      onChange={(e) => setNewLessonTitle(e.target.value)}
-                      className="sm:col-span-2 p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://"
+                      value={newLessonUrl}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setNewLessonUrl(value);
+                        if (!kindTouched && /^https?:\/\/.+\..+/.test(value.trim())) {
+                          setNewLessonKind(suggestKind(value));
+                        }
+                      }}
+                      className="w-full p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
                     />
-                    <input
-                      type="number"
-                      min={1}
-                      required
-                      placeholder="Minutos"
-                      value={newLessonDuration}
-                      onChange={(e) => setNewLessonDuration(Number(e.target.value))}
-                      className="p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
-                    />
+                    <span className="block text-[10px] text-stone-500">
+                      Avala no aloja videos: pega el enlace donde ya lo tienes publicado. Es opcional.
+                    </span>
+                  </label>
+
+                  <div role="radiogroup" aria-label="Tipo de recurso" className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-white border border-stone-200">
+                    {RESOURCE_KINDS.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={newLessonKind === k}
+                        onClick={() => {
+                          setNewLessonKind(k);
+                          setKindTouched(true);
+                        }}
+                        className={cn(
+                          "py-1.5 rounded-md text-[11px] font-semibold transition-colors active:scale-[0.97]",
+                          newLessonKind === k
+                            ? "bg-stone-900 text-white"
+                            : "text-stone-600 hover:bg-stone-100"
+                        )}
+                      >
+                        {RESOURCE_KIND_LABEL[k]}
+                      </button>
+                    ))}
                   </div>
+
                   <input
-                    type="url"
-                    placeholder="URL de Video (YouTube / Embed)"
-                    value={newLessonVideo}
-                    onChange={(e) => setNewLessonVideo(e.target.value)}
+                    type="text"
+                    required
+                    placeholder={
+                      newLessonKind === "LIVE"
+                        ? "Título de la clase (ej. Clase 3: Resolución de casos)"
+                        : "Título del recurso (ej. Material de estudio semana 1)"
+                    }
+                    value={newLessonTitle}
+                    onChange={(e) => setNewLessonTitle(e.target.value)}
                     className="w-full p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
                   />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {newLessonKind === "LIVE" && (
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-stone-600">Fecha y hora</span>
+                        <input
+                          type="datetime-local"
+                          required
+                          value={newLessonStartsAt}
+                          onChange={(e) => setNewLessonStartsAt(e.target.value)}
+                          className="w-full p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
+                        />
+                      </label>
+                    )}
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-semibold text-stone-600">
+                        Duración en minutos (opcional)
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newLessonDuration || ""}
+                        onChange={(e) => setNewLessonDuration(Number(e.target.value))}
+                        className="w-full p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    placeholder="Indicaciones para el alumno (opcional)"
+                    value={newLessonDescription}
+                    onChange={(e) => setNewLessonDescription(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-stone-300 text-xs bg-white text-stone-900 outline-none resize-none"
+                  />
+
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedModuleForLesson(null)}
+                      onClick={() => {
+                        resetLessonForm();
+                        setSelectedModuleForLesson(null);
+                      }}
                       className="px-3 py-1.5 rounded-lg border border-stone-300 text-xs text-stone-600"
                     >
                       Cancelar
@@ -668,9 +779,9 @@ export function InstructorCoursesView({ initialCourses }: InstructorCoursesViewP
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="px-4 py-1.5 rounded-lg bg-[#FD761A] text-white font-bold text-xs"
+                      className="px-4 py-1.5 rounded-lg bg-[#FD761A] text-white font-bold text-xs disabled:opacity-60"
                     >
-                      Guardar lección
+                      Guardar recurso
                     </button>
                   </div>
                 </form>
