@@ -25,6 +25,8 @@ const SKIP_DIRS = new Set([
   ".turbo",
   "coverage",
 ]);
+// @react-pdf usa objetos de estilo propios (no CSS del navegador): fuera de esta regla.
+const SKIP_PATHS = ["apps/back-office/server/pdf/"];
 const MARKUP = new Set([".astro", ".tsx", ".jsx", ".html"]);
 
 const errors = [];
@@ -169,6 +171,7 @@ for (const t of targets) {
 
 for (const file of files) {
   const rel = relative(ROOT, file);
+  if (SKIP_PATHS.some((p) => rel.startsWith(p))) continue;
   const ext = extname(file);
   if (ext === ".css" && !ALLOWED_CSS.has(rel)) {
     errors.push(

@@ -1,0 +1,109 @@
+import "server-only";
+import { db } from "@/server/db";
+import type { PublicCourseCard } from "@/features/catalog/public-types";
+
+const FEW_SEATS = 5;
+const NEW_DAYS = 45;
+
+export function orgInitials(name: string, initials?: string | null): string {
+  if (initials) return initials;
+  return (
+    name
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || "AV"
+  );
+}
+
+/** Cursos publicados con su próximo grupo abierto. Si se pasa organizationId, solo los de esa organización. */
+export async function listPublicCourseCards(organizationId?: string): Promise<PublicCourseCard[]> {
+  const now = new Date();
+  const courses = await db.course.findMany({
+    where: { published: true, organizationId: organizationId ?? { not: null } },
+    orderBy: { createdAt: "desc" },
+    include: {
+      organization: { select: { slug: true, name: true, initials: true, accentColor: true } },
+      groups: {
+        where: { published: true, cancelledAt: null, startsAt: { gte: now } },
+        orderBy: { startsAt: "asc" },
+        take: 1,
+        include: { _count: { select: { enrollments: true } } },
+      },
+    },
+  });
+
+  return courses
+    .filter((c) => c.organization)
+    .map((c) => {
+      const g = c.groups[0];
+      const seatsLeft = g?.seats != null ? Math.max(0, g.seats - g._count.enrollments) : null;
+      const isNew =
+        /nuevo/i.test(c.badge ?? "") ||
+        now.getTime() - c.createdAt.getTime() < NEW_DAYS * 86_400_000;
+      const price = g?.pricePen ?? c.pricePen;
+      return {
+        id: c.id,
+        slug: c.slug,
+        title: c.title,
+        category: c.category,
+        hours: c.hours,
+        modality: g?.modality ?? c.modality,
+        pricePen: price != null ? Number(price) : null,
+        tag:
+          seatsLeft != null && seatsLeft > 0 && seatsLeft <= FEW_SEATS
+            ? "few"
+            : isNew
+              ? "new"
+              : null,
+        seatsLeft,
+        nextStart: g ? g.startsAt.toISOString() : null,
+        org: {
+          slug: c.organization!.slug,
+          name: c.organization!.name,
+          initials: orgInitials(c.organization!.name, c.organization!.initials),
+          color: c.organization!.accentColor || "#2A2A28",
+        },
+      } satisfies PublicCourseCard;
+    });
+}
+
+export async function getPublicOrganization(slug: string) {
+  const org = await db.organization.findUnique({ where: { slug } });
+  if (!org) return null;
+  const [courses, issued, first] = await Promise.all([
+    listPublicCourseCards(org.id),
+    db.certificate.count({
+      where: {
+        revokedAt: null,
+        status: { not: "REVOKED" },
+        enrollment: { course: { organizationId: org.id } },
+      },
+    }),
+    db.certificate.findFirst({
+      where: { enrollment: { course: { organizationId: org.id } } },
+      orderBy: { issuedAt: "asc" },
+      select: { issuedAt: true },
+    }),
+  ]);
+  return {
+    org: {
+      slug: org.slug,
+      name: org.name,
+      ruc: org.ruc,
+      tagline: org.tagline,
+      color: org.accentColor || "#2A2A28",
+      initials: orgInitials(org.name, org.initials),
+      logoUrl: org.logoUrl,
+      city: org.city,
+      phone: org.contactPhone,
+    },
+    courses,
+    stats: {
+      activeCourses: courses.length,
+      certificatesIssued: issued,
+      firstYear: first ? first.issuedAt.getFullYear() : (org.foundedYear ?? null),
+    },
+  };
+}
