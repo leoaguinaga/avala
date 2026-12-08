@@ -32,6 +32,9 @@ vi.mock("@/server/db", () => {
       course: {
         findUnique: vi.fn(),
       },
+      courseGroup: {
+        findMany: vi.fn(),
+      },
       enrollment: {
         findUnique: vi.fn(),
         create: vi.fn(),
@@ -181,6 +184,9 @@ describe("Avala Acceso & Matrícula v2", () => {
   });
 
   describe("requestCourseEnrollmentV2", () => {
+    beforeEach(() => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([]);
+    });
     it("rechaza DNI distinto de 8 dígitos", async () => {
       await expect(
         requestCourseEnrollmentV2({
@@ -238,6 +244,83 @@ describe("Avala Acceso & Matrícula v2", () => {
             reservedUntil: expectedReserve,
           }),
         })
+      );
+    });
+  });
+
+  describe("requestCourseEnrollmentV2 con grupos y carné", () => {
+    const now = new Date("2026-12-01T15:00:00.000Z");
+    const base = {
+      courseId: "c1",
+      fullName: "Rosa Quispe Huamán",
+      documentNumber: "45895821",
+      email: "rosa.quispe@avala.pe",
+      phone: "987654321",
+      acceptedTerms: true,
+      now,
+    };
+    const group = (over: Record<string, unknown> = {}) => ({
+      id: "g-dic",
+      seats: 20,
+      startsAt: new Date("2026-12-15T00:00:00.000Z"),
+      enrollmentClosesAt: null,
+      _count: { enrollments: 3 },
+      ...over,
+    });
+
+    beforeEach(() => {
+      vi.mocked(db.course.findUnique).mockResolvedValue({ id: "c1", published: true, organization: null } as never);
+      vi.mocked(db.user.findUnique).mockResolvedValue(null);
+      vi.mocked(db.user.create).mockResolvedValue({ id: "u-rosa" } as never);
+      vi.mocked(db.enrollment.findUnique).mockResolvedValue(null);
+      vi.mocked(db.enrollment.create).mockResolvedValue({ id: "enr-new", status: "PENDING" } as never);
+    });
+
+    it("exige elegir grupo si el curso tiene grupos publicados", async () => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([group()] as never);
+      await expect(requestCourseEnrollmentV2(base)).rejects.toThrow("Elige un grupo");
+    });
+
+    it("guarda el grupo elegido en la matrícula", async () => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([group()] as never);
+      const res = await requestCourseEnrollmentV2({ ...base, groupId: "g-dic" });
+      expect(res.status).toBe("PENDING");
+      expect(db.enrollment.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ groupId: "g-dic" }) })
+      );
+    });
+
+    it("rechaza un grupo sin cupos o con la matrícula cerrada", async () => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([group({ seats: 3 })] as never);
+      await expect(requestCourseEnrollmentV2({ ...base, groupId: "g-dic" })).rejects.toThrow("no tiene cupos");
+
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([
+        group({ enrollmentClosesAt: new Date("2026-11-30T00:00:00.000Z") }),
+      ] as never);
+      await expect(requestCourseEnrollmentV2({ ...base, groupId: "g-dic" })).rejects.toThrow("ya cerró");
+    });
+
+    it("no le niega el cupo a quien ya ocupa ese grupo", async () => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([group({ seats: 3 })] as never);
+      vi.mocked(db.enrollment.findUnique).mockResolvedValue({
+        id: "enr-old",
+        status: "PENDING",
+        groupId: "g-dic",
+        accessToken: "tok",
+        reservedUntil: new Date("2026-12-02T15:00:00.000Z"),
+      } as never);
+      const res = await requestCourseEnrollmentV2({ ...base, groupId: "g-dic" });
+      expect(res.enrollmentId).toBe("enr-old");
+    });
+
+    it("acepta carné de extranjería de 9 a 12 dígitos", async () => {
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([]);
+      await expect(
+        requestCourseEnrollmentV2({ ...base, documentType: "CE", documentNumber: "12345" })
+      ).rejects.toThrow("carné");
+      await requestCourseEnrollmentV2({ ...base, documentType: "CE", documentNumber: "001234567" });
+      expect(db.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ documentType: "CE", documentNumber: "001234567" }) })
       );
     });
   });

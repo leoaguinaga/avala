@@ -18,3 +18,8 @@ html:has(.avala dialog[open]) {
 .pg-organizacion .logo {
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), 0 14px 30px -14px color-mix(in srgb, var(--org) 60%, transparent);
 }
+
+/* Página de curso: textos que el prototipo no tenía (curso sin grupos, error de servidor). */
+.pg-curso .selfpaced{margin:18px 0 0;font-size:15px;line-height:1.45;color:var(--ink-2)}
+.pg-curso .srv-err{margin:18px 0 0;padding:12px 14px;border-radius:12px;background:var(--risk-bg);color:var(--risk);font-size:14px;line-height:1.4}
+.pg-curso .grp[aria-disabled] .dot{opacity:.5}

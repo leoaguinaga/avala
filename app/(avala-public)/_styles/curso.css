@@ -1,17 +1,17 @@
 /* Generado desde docs/propuestas/curso.html — no editar a mano sin actualizar el prototipo. */
-@keyframes curs-up{from{opacity:0;transform:translateY(14px)}}
-@keyframes curs-fade{from{opacity:0}}
-@keyframes curs-flash{0%{opacity:0;transform:translateY(-3px)}}
-@keyframes curs-sheetIn{from{transform:translateX(100%)}}
-@keyframes curs-sheetOut{to{transform:translateX(100%)}}
-@keyframes curs-fadeOut{to{opacity:0}}
-@keyframes curs-stepInF{from{opacity:0;transform:translateX(28px)}}
-@keyframes curs-stepInB{from{opacity:0;transform:translateX(-28px)}}
-@keyframes curs-rot{to{transform:rotate(360deg)}}
-@keyframes curs-pop{from{opacity:0;transform:scale(.6)}}
-@keyframes curs-draw{from{stroke-dashoffset:40}}
-@keyframes curs-sheetIn{from{transform:translateY(100%)}}
-@keyframes curs-sheetOut{to{transform:translateY(100%)}}
+@keyframes curso-up{from{opacity:0;transform:translateY(14px)}}
+@keyframes curso-fade{from{opacity:0}}
+@keyframes curso-flash{0%{opacity:0;transform:translateY(-3px)}}
+@keyframes curso-sheetIn{from{transform:translateX(100%)}}
+@keyframes curso-sheetOut{to{transform:translateX(100%)}}
+@keyframes curso-fadeOut{to{opacity:0}}
+@keyframes curso-stepInF{from{opacity:0;transform:translateX(28px)}}
+@keyframes curso-stepInB{from{opacity:0;transform:translateX(-28px)}}
+@keyframes curso-rot{to{transform:rotate(360deg)}}
+@keyframes curso-pop{from{opacity:0;transform:scale(.6)}}
+@keyframes curso-draw{from{stroke-dashoffset:40}}
+@keyframes curso-sheetUp{from{transform:translateY(100%)}}
+@keyframes curso-sheetDown{to{transform:translateY(100%)}}
 .pg-curso{
 &{--bg:#fbfbfd;--bg-2:#f5f5f7;--ink:#1d1d1f;--ink-2:#424245;--muted:#6e6e73;--line:#d2d2d7;--line-2:#e8e8ed;
   --link:#0066cc;--ok:#1a7f37;--ok-bg:#e9f6ec;--warn:#9a5b00;--warn-bg:#fdf3e1;--risk:#b42318;--risk-bg:#fdecea;--paper:#fffffe;
@@ -67,7 +67,7 @@ img,svg{display:block}
 @media (max-width:560px){
 .nav-actions a.plain{display:none}
 }
-.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:clamp(36px,5vw,56px);font-size:14px;color:var(--muted);animation:curs-fade 500ms var(--ease-out) both}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:clamp(36px,5vw,56px);font-size:14px;color:var(--muted);animation:curso-fade 500ms var(--ease-out) both}
 .crumbs a{color:var(--muted);text-decoration:none}
 .crumbs a:hover{color:var(--ink)}
 .crumbs svg{width:12px;height:12px}
@@ -75,7 +75,7 @@ img,svg{display:block}
 .head{padding-top:24px}
 .layout>.head,.layout>.rest{grid-column:1}
 .layout>.buy{grid-column:2;grid-row:1/3;align-self:start}
-.head>*{animation:curs-up 700ms var(--ease-out) both}
+.head>*{animation:curso-up 700ms var(--ease-out) both}
 .head>:nth-child(2){animation-delay:60ms}
 .head>:nth-child(3){animation-delay:120ms}
 .head>:nth-child(4){animation-delay:180ms}
@@ -122,7 +122,7 @@ img,svg{display:block}
 .blk li .k.must{background:var(--warn-bg)}
 .blk li .k.must svg{color:var(--warn)}
 .blk li em{font-style:normal;font-size:12px;font-weight:500;color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:2px 8px;margin-left:4px}
-.flash{animation:curs-flash 700ms var(--ease-out)}
+.flash{animation:curso-flash 700ms var(--ease-out)}
 .pass{margin-top:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:stretch}
 .rules{display:grid;gap:12px}
 .rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:20px;background:#fff;border:1px solid var(--line-2);border-radius:20px}
@@ -150,7 +150,7 @@ img,svg{display:block}
 .faq summary svg{width:18px;height:18px;color:var(--muted);flex:none;transition:transform .35s var(--ease-out)}
 .faq details[open] summary svg{transform:rotate(45deg)}
 .faq p{margin:0;padding:0 2px 20px;color:var(--muted);font-size:16px;max-width:60ch;overflow:hidden}
-.buy{position:sticky;top:88px;margin-top:24px;background:#fff;border:1px solid var(--line-2);border-radius:28px;padding:24px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 30px 60px -36px rgba(16,24,40,.35);animation:curs-up 800ms var(--ease-out) 200ms both}
+.buy{position:sticky;top:88px;margin-top:24px;background:#fff;border:1px solid var(--line-2);border-radius:28px;padding:24px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 30px 60px -36px rgba(16,24,40,.35);animation:curso-up 800ms var(--ease-out) 200ms both}
 .price{display:flex;align-items:baseline;gap:10px}
 .price{flex-wrap:wrap}
 .price b{font:500 36px/1 var(--mono);letter-spacing:-.02em;white-space:nowrap}
@@ -201,10 +201,10 @@ img,svg{display:block}
 dialog.sheet{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:min(480px,100vw);max-width:none;padding:0;border:0;background:#fff;color:var(--ink);box-shadow:-30px 0 80px -30px rgba(16,24,40,.35);display:flex;flex-direction:column;overflow:hidden}
 dialog.sheet:not([open]){display:none}
 &:has(dialog.sheet[open]){overflow:hidden}
-dialog.sheet[open]{animation:curs-sheetIn 480ms var(--ease-out)}
-dialog.sheet.closing{animation:curs-sheetOut 280ms var(--ease-in-out) forwards}
-dialog.sheet::backdrop{background:rgba(16,18,24,.32);backdrop-filter:blur(2px);animation:curs-fade 400ms var(--ease-out)}
-dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forwards}
+dialog.sheet[open]{animation:curso-sheetIn 480ms var(--ease-out)}
+dialog.sheet.closing{animation:curso-sheetOut 280ms var(--ease-in-out) forwards}
+dialog.sheet::backdrop{background:rgba(16,18,24,.32);backdrop-filter:blur(2px);animation:curso-fade 400ms var(--ease-out)}
+dialog.sheet.closing::backdrop{animation:curso-fadeOut 280ms var(--ease-out) forwards}
 .sh-top{display:flex;align-items:center;gap:12px;padding:18px 20px 14px}
 .sh-top .ttl{min-width:0;flex:1}
 .sh-top .ttl b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -221,8 +221,8 @@ dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forw
 .sh-body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
 .step{padding:28px 24px 24px}
 .step[hidden]{display:none}
-.step.in-f{animation:curs-stepInF 420ms var(--ease-out) both}
-.step.in-b{animation:curs-stepInB 420ms var(--ease-out) both}
+.step.in-f{animation:curso-stepInF 420ms var(--ease-out) both}
+.step.in-b{animation:curso-stepInB 420ms var(--ease-out) both}
 .step h3{margin:0;font-size:26px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
 .step .hint{margin:8px 0 0;color:var(--muted);font-size:15px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
@@ -239,20 +239,20 @@ dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forw
 .dni-box input{padding-right:44px}
 .dni-st{position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .2s var(--ease-out),transform .25s var(--ease-out);pointer-events:none}
 .dni-st.on{opacity:1;transform:none}
-.dni-st .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:curs-rot .7s linear infinite}
+.dni-st .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:curso-rot .7s linear infinite}
 .dni-st .ck{width:18px;height:18px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
 .dni-st .ck svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .f .help{font-size:13px;color:var(--muted)}
 .f.bad .help{display:none}
 .lnk{border:0;background:none;padding:0;font:inherit;color:var(--link);cursor:pointer}
 .lnk:hover{text-decoration:underline}
-.who{grid-column:1/-1;display:grid;gap:4px;padding:16px 18px;border-radius:16px;background:var(--ok-bg);border:1px solid #cfe8d5;animation:curs-up .4s var(--ease-out) both}
+.who{grid-column:1/-1;display:grid;gap:4px;padding:16px 18px;border-radius:16px;background:var(--ok-bg);border:1px solid #cfe8d5;animation:curso-up .4s var(--ease-out) both}
 .who[hidden]{display:none}
 .who-k{font-size:12px;font-weight:500;color:var(--ok);letter-spacing:.01em}
 .who b{font-size:22px;font-weight:500;letter-spacing:-.025em;line-height:1.2;color:var(--ink)}
 .who-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
 .who-src svg{width:14px;height:14px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.note{grid-column:1/-1;display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.4;animation:curs-up .4s var(--ease-out) both}
+.note{grid-column:1/-1;display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.4;animation:curso-up .4s var(--ease-out) both}
 .note[hidden],.f[hidden]{display:none}
 .note svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
 .demo-hint{grid-column:1/-1;font-size:12px;color:#8e8e93;line-height:1.5}
@@ -273,7 +273,7 @@ dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forw
 .tabs button{position:relative;z-index:1;flex:1;height:36px;border:0;background:none;border-radius:999px;font:500 14px var(--sans);color:var(--ink-2);cursor:pointer;transition:color .25s}
 .tabs button[aria-selected="true"]{color:var(--ink)}
 .tabs .thumb{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 4px 12px -4px rgba(16,24,40,.12);transition:transform 420ms var(--ease-out),width 420ms var(--ease-out)}
-.pay-panel{margin-top:16px;padding:20px;border:1px solid var(--line-2);border-radius:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;animation:curs-fade 300ms var(--ease-out)}
+.pay-panel{margin-top:16px;padding:20px;border:1px solid var(--line-2);border-radius:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;animation:curso-fade 300ms var(--ease-out)}
 .pay-panel[hidden]{display:none}
 .pay-panel .qr{width:108px;height:108px;padding:8px;border-radius:12px;background:#fff;outline:1px solid var(--line-2)}
 .pay-panel .qr svg{width:100%;height:100%}
@@ -289,7 +289,7 @@ dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forw
 .drop svg{width:24px;height:24px;color:var(--ink)}
 .drop b{color:var(--ink);font-weight:500}
 .drop input{position:absolute;opacity:0;width:1px;height:1px}
-.file{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--ok-bg);color:var(--ok);font-size:14px;animation:curs-up 360ms var(--ease-out)}
+.file{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--ok-bg);color:var(--ok);font-size:14px;animation:curso-up 360ms var(--ease-out)}
 .file[hidden]{display:none}
 .file svg{width:18px;height:18px;flex:none}
 .file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
@@ -301,13 +301,13 @@ dialog.sheet.closing::backdrop{animation:curs-fadeOut 280ms var(--ease-out) forw
 .sh-foot[hidden]{display:none}
 .sh-foot .btn[hidden]{display:none}
 .done{text-align:center;padding-top:48px}
-.done .seal{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;animation:curs-pop 560ms var(--ease-out) both}
+.done .seal{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;animation:curso-pop 560ms var(--ease-out) both}
 .done .seal svg{width:34px;height:34px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.done .seal path{stroke-dasharray:40;animation:curs-draw 480ms var(--ease-out) 260ms both}
-.done h3{margin-top:22px;animation:curs-up 500ms var(--ease-out) 150ms both}
-.done .hint{animation:curs-up 500ms var(--ease-out) 210ms both;max-width:34ch;margin-left:auto;margin-right:auto}
+.done .seal path{stroke-dasharray:40;animation:curso-draw 480ms var(--ease-out) 260ms both}
+.done h3{margin-top:22px;animation:curso-up 500ms var(--ease-out) 150ms both}
+.done .hint{animation:curso-up 500ms var(--ease-out) 210ms both;max-width:34ch;margin-left:auto;margin-right:auto}
 .track{list-style:none;margin:32px 0 0;padding:0;text-align:left;display:grid}
-.track li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;position:relative;padding-bottom:20px;animation:curs-up 500ms var(--ease-out) both}
+.track li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;position:relative;padding-bottom:20px;animation:curso-up 500ms var(--ease-out) both}
 .track li:nth-child(1){animation-delay:300ms}
 .track li:nth-child(2){animation-delay:360ms}
 .track li:nth-child(3){animation-delay:420ms}
@@ -365,6 +365,8 @@ footer .wrap{padding-bottom:96px}
 }
 @media (max-width:560px){
 dialog.sheet{inset:auto 0 0 0;width:100vw;height:auto;max-height:92dvh;border-radius:24px 24px 0 0;box-shadow:0 -20px 60px -20px rgba(16,24,40,.35)}
+dialog.sheet[open]{animation-name:curso-sheetUp}
+dialog.sheet.closing{animation-name:curso-sheetDown}
 .fields{grid-template-columns:minmax(0,1fr)}
 .pay-panel{grid-template-columns:minmax(0,1fr);justify-items:start}
 }

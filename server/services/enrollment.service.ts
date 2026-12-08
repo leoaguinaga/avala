@@ -277,6 +277,10 @@ export async function requestCourseEnrollmentV2(params: {
   email: string;
   phone: string;
   acceptedTerms: boolean;
+  /** "DNI" (8 dígitos) o "CE" (carné de extranjería, 9 a 12 dígitos). */
+  documentType?: "DNI" | "CE";
+  /** Grupo elegido. Obligatorio si el curso tiene grupos publicados. */
+  groupId?: string | null;
   currentUserId?: string;
   now?: Date;
 }): Promise<RequestEnrollmentV2Result> {
@@ -289,9 +293,13 @@ export async function requestCourseEnrollmentV2(params: {
     throw new Error("Ingresa tus nombres y apellidos completos.");
   }
 
+  const docType = params.documentType === "CE" ? "CE" : "DNI";
   const cleanDni = params.documentNumber.replace(/\D/g, "");
-  if (!/^\d{8}$/.test(cleanDni)) {
+  if (docType === "DNI" && !/^\d{8}$/.test(cleanDni)) {
     throw new Error("Ingresa un DNI válido de 8 dígitos.");
+  }
+  if (docType === "CE" && !/^\d{9,12}$/.test(cleanDni)) {
+    throw new Error("Revisa el número de tu carné de extranjería.");
   }
 
   const cleanEmail = params.email.toLowerCase().trim();
@@ -313,6 +321,8 @@ export async function requestCourseEnrollmentV2(params: {
     throw new Error("El curso solicitado no está disponible para matrícula.");
   }
 
+  const now = params.now ?? new Date();
+
   let userId = params.currentUserId;
 
   if (userId) {
@@ -322,7 +332,7 @@ export async function requestCourseEnrollmentV2(params: {
     } else if (!loggedUser.documentNumber) {
       await db.user.update({
         where: { id: loggedUser.id },
-        data: { documentType: "DNI", documentNumber: cleanDni },
+        data: { documentType: docType, documentNumber: cleanDni },
       });
     }
   }
@@ -337,7 +347,7 @@ export async function requestCourseEnrollmentV2(params: {
       if (!existingUser.documentNumber) {
         await db.user.update({
           where: { id: existingUser.id },
-          data: { documentType: "DNI", documentNumber: cleanDni },
+          data: { documentType: docType, documentNumber: cleanDni },
         });
       }
     } else {
@@ -346,7 +356,7 @@ export async function requestCourseEnrollmentV2(params: {
           email: cleanEmail,
           name: cleanName,
           role: "STUDENT",
-          documentType: "DNI",
+          documentType: docType,
           documentNumber: cleanDni,
         },
       });
@@ -354,7 +364,6 @@ export async function requestCourseEnrollmentV2(params: {
     }
   }
 
-  const now = params.now ?? new Date();
   const reservedUntil = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
   const existingEnrollment = await db.enrollment.findUnique({
@@ -366,18 +375,29 @@ export async function requestCourseEnrollmentV2(params: {
     },
   });
 
+  const group = await resolveEnrollmentGroup(
+    course.id,
+    params.groupId ?? null,
+    now,
+    existingEnrollment?.groupId ?? null
+  );
+
   if (existingEnrollment) {
     const accessToken =
       existingEnrollment.accessToken || randomBytes(16).toString("hex");
     const needsTokenOrReserve =
       !existingEnrollment.accessToken || !existingEnrollment.reservedUntil;
 
-    if (needsTokenOrReserve) {
+    const pending = existingEnrollment.status === "PENDING" || existingEnrollment.status === "OBSERVED";
+    const changeGroup = pending && group !== null && existingEnrollment.groupId !== group.id;
+
+    if (needsTokenOrReserve || changeGroup) {
       await db.enrollment.update({
         where: { id: existingEnrollment.id },
         data: {
           accessToken,
           reservedUntil: existingEnrollment.reservedUntil ?? reservedUntil,
+          ...(changeGroup ? { groupId: group.id } : {}),
         },
       });
     }
@@ -385,6 +405,8 @@ export async function requestCourseEnrollmentV2(params: {
     return {
       enrollmentId: existingEnrollment.id,
       accessToken,
+      status: existingEnrollment.status,
+      reservedUntilIso: (existingEnrollment.reservedUntil ?? reservedUntil).toISOString(),
     };
   }
 
@@ -396,13 +418,54 @@ export async function requestCourseEnrollmentV2(params: {
       status: "PENDING",
       reservedUntil,
       accessToken,
+      groupId: group?.id ?? null,
     },
   });
 
   return {
     enrollmentId: created.id,
     accessToken,
+    status: created.status,
+    reservedUntilIso: reservedUntil.toISOString(),
   };
+}
+
+/**
+ * Valida el grupo elegido: publicado, no cancelado, con matrícula abierta y cupos libres.
+ * Si el curso no tiene grupos publicados, la matrícula va sin grupo (curso a tu ritmo).
+ */
+async function resolveEnrollmentGroup(
+  courseId: string,
+  groupId: string | null,
+  now: Date,
+  /** Grupo que la persona ya ocupa: no se le niega por falta de cupos. */
+  currentGroupId: string | null
+) {
+  const openGroups = await db.courseGroup.findMany({
+    where: { courseId, published: true, cancelledAt: null },
+    select: {
+      id: true,
+      seats: true,
+      startsAt: true,
+      enrollmentClosesAt: true,
+      _count: {
+        select: { enrollments: { where: { status: { in: ["PENDING", "OBSERVED", "ACTIVE", "COMPLETED"] } } } },
+      },
+    },
+  });
+
+  if (openGroups.length === 0) return null;
+  if (!groupId) throw new Error("Elige un grupo para matricularte.");
+
+  const group = openGroups.find((g) => g.id === groupId);
+  if (!group) throw new Error("El grupo elegido ya no está disponible. Elige otro.");
+  if ((group.enrollmentClosesAt ?? group.startsAt) <= now) {
+    throw new Error("La matrícula de este grupo ya cerró. Elige otro grupo.");
+  }
+  if (group.id !== currentGroupId && group.seats !== null && group._count.enrollments >= group.seats) {
+    throw new Error("Este grupo ya no tiene cupos. Elige otro grupo.");
+  }
+  return group;
 }
 
 /**

@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { getSession } from "@/server/auth";
+import { checkRateLimit } from "@/server/rate-limit";
+import { lookupDni } from "@/server/services/identity.service";
 import {
   observeEnrollmentPayment,
   requestCourseEnrollmentV2,
@@ -16,22 +19,47 @@ export async function requestEnrollmentV2Action(input: {
   email: string;
   phone: string;
   acceptedTerms: boolean;
+  documentType?: "DNI" | "CE";
+  groupId?: string | null;
 }) {
   try {
+    const h = await headers();
+    const ip =
+      h.get("cf-connecting-ip")?.trim() ||
+      h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      h.get("x-real-ip") ||
+      "unknown";
+    if (!checkRateLimit(`enroll:${ip}`, 10, 10 * 60_000).allowed) {
+      return {
+        success: false as const,
+        error: "Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
+      };
+    }
+
+    // Con DNI, el nombre del certificado sale de RENIEC (consultado aquí, no en el navegador).
+    let fullName = input.fullName;
+    if (input.documentType !== "CE") {
+      const id = await lookupDni(input.documentNumber);
+      if (id.ok) fullName = id.identity.fullName;
+    }
+
     const session = await getSession();
     const res = await requestCourseEnrollmentV2({
       ...input,
+      fullName,
       currentUserId: session?.user?.id,
     });
 
     return {
-      success: true,
+      success: true as const,
       accessToken: res.accessToken,
       enrollmentId: res.enrollmentId,
+      status: res.status,
+      reservedUntilIso: res.reservedUntilIso,
     };
   } catch (err: unknown) {
     return {
-      success: false,
+      success: false as const,
       error:
         err instanceof Error
           ? err.message

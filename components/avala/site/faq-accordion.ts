@@ -1,9 +1,9 @@
 /** Acordeones <details> con altura animada (WAAPI), como en los prototipos. */
-export function wireFaqAccordions(selector: string, signal: AbortSignal) {
+export function wireFaqAccordions(selector: string, signal: AbortSignal, bodySelector = "p") {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelectorAll<HTMLDetailsElement>(selector).forEach((d) => {
     const sm = d.querySelector("summary");
-    const body = d.querySelector<HTMLElement>("p");
+    const body = d.querySelector<HTMLElement>(bodySelector);
     if (!sm || !body) return;
     let anim: Animation | null = null;
     sm.addEventListener(

@@ -60,4 +60,6 @@ export interface EnrollmentCheckoutDto {
 export interface RequestEnrollmentV2Result {
   accessToken: string;
   enrollmentId: string;
+  status: "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED";
+  reservedUntilIso: string;
 }
