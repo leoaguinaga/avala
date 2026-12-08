@@ -139,7 +139,9 @@ Contrato de cada endpoint público:
 
 Cada fase termina con: build verde, tests verdes, revisión en navegador a 1440 y 390 px, y commit.
 
-### Fase 0 · Red de seguridad (yo, 1 sesión)
+### Fase 0 · Red de seguridad — HECHA (8 dic 2026)
+> Repo raíz con `main` + tag `pre-migracion`; el historial de `front-office` (23 commits + `8986e1a`) quedó dentro vía subtree merge. Rama respaldada en GitHub (`feat/front-office-prototipos`). Los `.git` viejos están en `.git-backups/` (ignorado). Tests 72/72 y build en verde. El repo raíz aún no tiene remoto.
+
 - `git init` en la raíz, `.gitignore` (incluye `.env`, `.pnpm-store`, `.playwright-mcp`, `tsconfig.tsbuildinfo`), commit inicial «estado antes de la migración».
 - Tag `pre-migracion`.
 - Comprobar que `front-office` arranca y que pasan sus tests: es la referencia contra la que comparamos.
