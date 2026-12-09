@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "@prisma/client";
 import { prisma } from "@/server/db";
+import { recordAuditSafe } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { SessionContext, requireAuth, AuthorizationError } from "@/server/policies";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
@@ -77,7 +78,7 @@ export async function changeUserPassword(
   requestHeaders: Headers,
   input: ChangePasswordInput,
 ): Promise<{ success: boolean; message: string }> {
-  requireAuth(session);
+  const user = requireAuth(session);
 
   if (!input.currentPassword) {
     throw new AuthorizationError("Debe ingresar su contraseña actual.", 400);
@@ -95,6 +96,12 @@ export async function changeUserPassword(
         newPassword: input.newPassword,
         revokeOtherSessions: true,
       },
+    });
+
+    await recordAuditSafe({
+      actorId: user.id,
+      action: "CHANGE_PASSWORD",
+      target: { type: "User", id: user.id },
     });
 
     return {

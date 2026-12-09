@@ -339,7 +339,7 @@ const checkout: EnrollmentCheckoutResponse = {
   payment: {
     method: null,
     operationCode: null,
-    receiptUrl: null,
+    hasReceipt: false,
     submittedAtIso: null,
     amountReceivedPen: null,
     observedReason: null,
@@ -687,6 +687,15 @@ describe("POST /api/v1/public/enrollments/:token/receipt", () => {
     });
     expectBody(r, submitReceiptResponse);
   });
+  it("400 si el comprobante es una URL y no una clave de receipts/", async () => {
+    const r = await call(receiptRoute.POST, {
+      method: "POST",
+      params: { token: "tok_1234567890" },
+      body: { method: "YAPE", receiptKey: "https://otro-sitio.com/captura.png" },
+      service: true,
+    });
+    expectError(r, 400, "bad_request");
+  });
   it("400 con método de pago desconocido", async () => {
     const r = await call(receiptRoute.POST, {
       method: "POST",
@@ -706,7 +715,6 @@ describe("POST /api/v1/public/enrollments/:token/receipt-upload", () => {
       upload: {
         uploadUrl: "https://r2.example.com/put",
         fileKey: "receipts/a.png",
-        publicUrl: "https://media.example.com/receipts/a.png",
         expiresInSeconds: 300,
       },
     });

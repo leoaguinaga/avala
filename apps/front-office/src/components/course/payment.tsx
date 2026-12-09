@@ -224,7 +224,7 @@ export function PayMethodsSkeleton() {
 export function useReceipt(token: string | null, setError: (m: string | null) => void) {
   const [op, setOpRaw] = useState("");
   const [opBad, setOpBad] = useState(false);
-  const [file, setFile] = useState<{ name: string; url: string | null } | null>(null);
+  const [file, setFile] = useState<{ name: string; key: string | null } | null>(null);
   const [over, setOver] = useState(false);
 
   const setOp = (v: string) => {
@@ -240,7 +240,7 @@ export function useReceipt(token: string | null, setError: (m: string | null) =>
       return setError("La imagen pesa más de 2 MB. Toma una captura más liviana.");
     if (!token) return;
     setError(null);
-    setFile({ name: f.name, url: null });
+    setFile({ name: f.name, key: null });
     try {
       const { data, error: err } = await actions.receiptUpload({
         token,
@@ -254,7 +254,7 @@ export function useReceipt(token: string | null, setError: (m: string | null) =>
         body: f,
       });
       if (!put.ok) throw new Error("No pudimos subir la captura. Intenta otra vez.");
-      setFile({ name: f.name, url: data.publicUrl });
+      setFile({ name: f.name, key: data.fileKey });
     } catch (e) {
       setFile(null);
       setError(e instanceof Error ? e.message : "No pudimos subir la captura.");
@@ -264,8 +264,8 @@ export function useReceipt(token: string | null, setError: (m: string | null) =>
   /** Envía el comprobante. Devuelve true si el servidor lo aceptó. */
   const submit = async (method: Method, focus: () => void): Promise<boolean> => {
     if (!token) return false;
-    if (file && !file.url) return false; // aún subiendo
-    if (op.length < 6 && !file?.url) {
+    if (file && !file.key) return false; // aún subiendo
+    if (op.length < 6 && !file?.key) {
       setOpBad(true);
       focus();
       return false;
@@ -275,7 +275,7 @@ export function useReceipt(token: string | null, setError: (m: string | null) =>
       token,
       method,
       operationCode: op || undefined,
-      receiptUrl: file?.url || undefined,
+      receiptKey: file?.key || undefined,
     });
     if (err) {
       setError(err.message || "No pudimos enviar tu comprobante.");
@@ -321,9 +321,9 @@ export function ReceiptFields({ r, opId = "op" }: { r: Receipt; opId?: string })
       </div>
       {r.file ? (
         <div className="animate-up bg-ok-bg text-ok mt-3.5 flex items-center gap-2.5 rounded-[14px] px-3.5 py-3 text-sm">
-          <Ico name={r.file.url ? "check" : "up"} className="size-[18px] flex-none" />
+          <Ico name={r.file.key ? "check" : "up"} className="size-[18px] flex-none" />
           <span className="text-ink min-w-0 flex-1 truncate">
-            {r.file.url ? r.file.name : `Subiendo ${r.file.name}…`}
+            {r.file.key ? r.file.name : `Subiendo ${r.file.name}…`}
           </span>
           <button
             type="button"

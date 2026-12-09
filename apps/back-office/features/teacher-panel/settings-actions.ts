@@ -1,5 +1,6 @@
 "use server";
 
+import { log } from "@/server/log";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/server/auth";
 import { requireActiveOrgRole } from "@/server/org-access";
@@ -39,7 +40,7 @@ async function run(fn: (access: Awaited<ReturnType<typeof orgAccess>>) => Promis
     revalidatePath("/aula", "layout");
     return { success: true } as SettingsResult;
   } catch (err) {
-    if (!(err instanceof AuthorizationError)) console.error("[configuración]", err);
+    if (!(err instanceof AuthorizationError)) log.error("configuración", "fallo inesperado", err);
     return {
       success: false,
       // Solo los mensajes propios llegan al usuario; un error de la BD queda en el log.
@@ -91,7 +92,7 @@ async function runTeam(fn: (access: Awaited<ReturnType<typeof orgAccess>>) => Pr
     revalidatePath("/panel", "layout");
     return { success: true, sent: (out as { sent?: boolean } | undefined)?.sent } as TeamResult;
   } catch (err) {
-    if (!(err instanceof AuthorizationError)) console.error("[equipo]", err);
+    if (!(err instanceof AuthorizationError)) log.error("equipo", "fallo inesperado", err);
     return {
       success: false,
       error:

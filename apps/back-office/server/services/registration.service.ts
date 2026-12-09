@@ -9,6 +9,7 @@ import { sendEmail } from "@/server/email/send";
 import { appUrl } from "@/lib/app-url";
 import { pendingSignupEmail, signupCodeEmail } from "@/server/email/templates";
 import { lookupDni } from "@/server/services/identity.service";
+import { log } from "@/server/log";
 
 /**
  * Crear cuenta (Fase 6 · cuenta primero). Prototipo: docs/propuestas/cuenta.html, vistas «Crear
@@ -254,7 +255,7 @@ export async function notifyPendingSignup(rawEmail: string): Promise<boolean> {
     });
     return (await sendEmail({ to: email, ...mail })).sent;
   } catch (err) {
-    console.error("[registro] No se pudo avisar del registro pendiente:", err);
+    log.error("registro", "No se pudo avisar del registro pendiente", err);
     return false;
   }
 }

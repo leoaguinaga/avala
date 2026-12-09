@@ -1170,8 +1170,9 @@ function SignerDialog({
   const upload = async (file: File) => {
     setUploading(true);
     try {
-      const { fileKey, publicUrl } = await uploadFileToR2({ type: "signature", file });
-      setSig({ key: fileKey, url: publicUrl });
+      // La firma va al bucket privado (sin URL pública): la vista previa sale del archivo local.
+      const { fileKey } = await uploadFileToR2({ type: "signature", file });
+      setSig({ key: fileKey, url: URL.createObjectURL(file) });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo subir la firma");
     } finally {

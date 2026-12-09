@@ -2,6 +2,7 @@ import "server-only";
 import { firstNameOf } from "@/lib/first-name";
 import { hashPassword } from "better-auth/crypto";
 import { db } from "@/server/db";
+import { recordAuditSafe } from "@/server/audit";
 import { SessionContext, requireAuth } from "@/server/policies";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
 import { maskEmail, validatePasswordRules } from "@/lib/password-rules";
@@ -164,7 +165,7 @@ export async function acceptInvitationToken(
   }
 
   // Asegurar membresía en la organización
-  await db.organizationMember.upsert({
+  const membership = await db.organizationMember.upsert({
     where: {
       organizationId_userId: {
         organizationId: invitation.organizationId,
@@ -210,6 +211,18 @@ export async function acceptInvitationToken(
   await db.invitation.update({
     where: { id: invitation.id },
     data: { acceptedAt: now },
+  });
+
+  await recordAuditSafe({
+    actorId: user.id,
+    action: "ACCEPT_INVITATION",
+    target: { type: "OrganizationMember", id: membership?.id ?? user.id },
+    organizationId: invitation.organizationId,
+    metadata: {
+      invitationId: invitation.id,
+      role: invitation.role,
+      courseId: invitation.courseId,
+    },
   });
 
   return { email: cleanEmail, organizationId: invitation.organizationId };
@@ -358,6 +371,12 @@ export async function resetPasswordWithToken(
 
   // «Al guardar, cerramos tu sesión en los demás dispositivos.»
   await db.session.deleteMany({ where: { userId: record.userId } });
+
+  await recordAuditSafe({
+    actorId: record.userId,
+    action: "RESET_PASSWORD",
+    target: { type: "User", id: record.userId },
+  });
 }
 
 export async function getUserOrganizationsForSelector(

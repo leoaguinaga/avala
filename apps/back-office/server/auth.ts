@@ -1,6 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { db } from "./db";
 import { env } from "@/lib/env";
@@ -45,9 +46,14 @@ export const auth = betterAuth({
   },
 });
 
-export async function getSession() {
+/**
+ * Sesión de la petición. Memoizada por render (layouts, páginas y loaders la piden varias veces): una
+ * sola lectura de sesión + usuario por petición. En acciones de servidor `cache` no memoiza, así que
+ * cada acción vuelve a leerla, que es lo correcto.
+ */
+export const getSession = cache(async () => {
   const reqHeaders = await headers();
   return await auth.api.getSession({
     headers: reqHeaders,
   });
-}
+});

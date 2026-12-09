@@ -237,8 +237,18 @@ describe("Plan 005 · aula del curso desde la matrícula", () => {
   });
 
   it("matrícula observada muestra el estado, no el aula", async () => {
+    (db.enrollment.findFirst as any).mockResolvedValue(
+      enrollment({ status: "OBSERVED", observedReason: "Monto incompleto" }),
+    );
+    const res = await getCourseAula(session, "altura");
+    expect(db.course.findUnique).not.toHaveBeenCalled();
+    expect(res?.kind).toBe("pending");
+    expect(res && "observedReason" in res && res.observedReason).toBe("Monto incompleto");
+  });
+
+  it("sin matrícula busca el curso para el aviso «no estás matriculado»", async () => {
+    (db.enrollment.findFirst as any).mockResolvedValue(null);
     (db.course.findUnique as any).mockResolvedValue({
-      id: "c1",
       title: "Trabajo en altura",
       organization: {
         name: "Altura Segura",
@@ -248,12 +258,8 @@ describe("Plan 005 · aula del curso desde la matrícula", () => {
         logoUrl: null,
       },
     });
-    (db.enrollment.findUnique as any).mockResolvedValue(
-      enrollment({ status: "OBSERVED", observedReason: "Monto incompleto" }),
-    );
     const res = await getCourseAula(session, "altura");
-    expect(res?.kind).toBe("pending");
-    expect(res && "observedReason" in res && res.observedReason).toBe("Monto incompleto");
+    expect(res?.kind).toBe("not-enrolled");
   });
 });
 

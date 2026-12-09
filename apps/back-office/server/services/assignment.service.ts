@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import {
   SessionContext,
   requireAuth,
@@ -303,19 +304,17 @@ export async function gradeAssignment(
   });
 
   // Registro de Auditoría
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "GRADE_SUBMISSION",
-      targetType: "Submission",
-      targetId: updated.id,
-      metadata: {
-        score: input.score,
-        status: newStatus,
-        passingScore,
-        enrollmentId: submission.enrollmentId,
-        studentId: submission.enrollment.userId,
-      },
+  await recordAudit({
+    actorId: user.id,
+    action: "GRADE_SUBMISSION",
+    target: { type: "Submission", id: updated.id },
+    organizationId: course.organizationId,
+    metadata: {
+      score: input.score,
+      status: newStatus,
+      passingScore,
+      enrollmentId: submission.enrollmentId,
+      studentId: submission.enrollment.userId,
     },
   });
 

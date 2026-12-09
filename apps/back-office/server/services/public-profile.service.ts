@@ -1,10 +1,12 @@
 import "server-only";
 import { publicBaseUrl } from "@/server/certificate-qr";
 import { db } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import { SessionContext, requireAuth } from "@/server/policies";
 import { deriveCertificateState } from "@/lib/certificate-code";
 import { formatShortDateEs } from "@/server/services/verification.service";
 import type { PublicProfileSettingsDto } from "@/features/public-profile/types";
+import { log } from "@/server/log";
 
 export type { PublicProfileSettingsDto };
 
@@ -92,7 +94,9 @@ export async function purgeCloudflareProfileCache(slug: string): Promise<void> {
       }),
     });
   } catch (err) {
-    console.error("Error purgando caché Cloudflare de perfil:", err);
+    log.warn("perfil", "No se pudo purgar la caché de Cloudflare del perfil", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
@@ -346,6 +350,13 @@ export async function updatePublicProfileVisibility(
     await purgeCloudflareProfileCache(updated.publicSlug);
   }
 
+  await recordAudit({
+    actorId: user.id,
+    action: "UPDATE_PUBLIC_PROFILE_VISIBILITY",
+    target: { type: "User", id: user.id },
+    metadata: { field, value },
+  });
+
   return updated;
 }
 
@@ -458,6 +469,13 @@ export async function updatePublicProfileSlug(
     await purgeCloudflareProfileCache(oldSlug);
   }
 
+  await recordAudit({
+    actorId: user.id,
+    action: "UPDATE_PUBLIC_PROFILE_SLUG",
+    target: { type: "User", id: user.id },
+    metadata: { from: oldSlug ?? null, to: normalized },
+  });
+
   return { slug: normalized };
 }
 
@@ -481,9 +499,18 @@ export async function toggleCertificateOnProfile(
     throw new Error("No tienes permiso para modificar este certificado.");
   }
 
-  return db.certificate.update({
+  const updated = await db.certificate.update({
     where: { id: certificateId },
     data: { shownOnProfile },
     select: { id: true, shownOnProfile: true },
   });
+
+  await recordAudit({
+    actorId: user.id,
+    action: "TOGGLE_CERTIFICATE_VISIBILITY",
+    target: { type: "Certificate", id: cert.code },
+    metadata: { shownOnProfile },
+  });
+
+  return updated;
 }

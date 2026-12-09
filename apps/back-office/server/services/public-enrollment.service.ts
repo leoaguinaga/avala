@@ -6,7 +6,7 @@ import {
 } from "@/server/services/storage.service";
 
 export type ReceiptUploadResult =
-  { ok: true; upload: PresignedUploadResponse } | { ok: false; reason: "not_found" | "closed" };
+  { ok: true; upload: Omit<PresignedUploadResponse, "publicUrl"> } | { ok: false; reason: "not_found" | "closed" };
 
 /** URL firmada para subir el comprobante de una matrícula que aún lo admite (pendiente u observada). */
 export async function createReceiptUploadUrl(
@@ -21,6 +21,9 @@ export async function createReceiptUploadUrl(
   if (enrollment.status !== "PENDING" && enrollment.status !== "OBSERVED") {
     return { ok: false, reason: "closed" };
   }
-  const upload = await generatePresignedUploadUrl({ type: "receipt", ...file });
-  return { ok: true, upload };
+  const { uploadUrl, fileKey, expiresInSeconds } = await generatePresignedUploadUrl({
+    type: "receipt",
+    ...file,
+  });
+  return { ok: true, upload: { uploadUrl, fileKey, expiresInSeconds } };
 }

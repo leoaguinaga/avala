@@ -877,17 +877,17 @@ function ReportForm() {
 
   const submit = () =>
     start(async () => {
-      let screenshotUrl: string | null = null;
+      let screenshotKey: string | null = null;
       if (file) {
         try {
-          screenshotUrl = (await uploadFileToR2({ type: "support", file })).publicUrl;
+          screenshotKey = (await uploadFileToR2({ type: "support", file })).fileKey;
         } catch (err) {
           return void toast.error(
             err instanceof Error ? err.message : "No se pudo subir la captura",
           );
         }
       }
-      const res = await reportProblemAction(message, screenshotUrl);
+      const res = await reportProblemAction(message, screenshotKey);
       if (!res.success) return void toast.error(res.error);
       setMessage("");
       setFile(null);

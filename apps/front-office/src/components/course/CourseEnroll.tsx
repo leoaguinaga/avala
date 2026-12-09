@@ -758,7 +758,7 @@ function EnrollSheet({
             className={button({ className: "flex-1 aria-disabled:opacity-40" })}
             type="button"
             onClick={onNext}
-            aria-disabled={busy || (step === 2 && !!rc.file && !rc.file.url) || undefined}
+            aria-disabled={busy || (step === 2 && !!rc.file && !rc.file.key) || undefined}
           >
             {step === "error"
               ? "Intentar otra vez"

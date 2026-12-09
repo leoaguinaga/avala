@@ -56,7 +56,8 @@ export const enrollmentCheckoutResponse = z.object({
   payment: z.object({
     method: paymentMethod.nullable(),
     operationCode: z.string().nullable(),
-    receiptUrl: z.string().nullable(),
+    /** Si ya mandó la foto del comprobante (el archivo es privado: el alumno no recibe la URL). */
+    hasReceipt: z.boolean(),
     submittedAtIso: z.string().nullable(),
     amountReceivedPen: z.number().nullable(),
     observedReason: z.string().nullable(),
@@ -73,7 +74,11 @@ export type EnrollmentCheckoutResponse = z.infer<typeof enrollmentCheckoutRespon
 export const submitReceiptBody = z.object({
   method: paymentMethod,
   operationCode: z.string().trim().max(40).optional(),
-  receiptUrl: z.url().max(500).optional(),
+  /** Clave que devolvió receipt-upload (`receipts/{uuid}.{ext}`), no una URL. */
+  receiptKey: z
+    .string()
+    .regex(/^receipts\/[0-9a-f-]{36}\.(png|jpg|webp)$/, "Comprobante no válido")
+    .optional(),
 });
 export type SubmitReceiptBody = z.infer<typeof submitReceiptBody>;
 
@@ -94,7 +99,6 @@ export type ReceiptUploadBody = z.infer<typeof receiptUploadBody>;
 export const receiptUploadResponse = z.object({
   uploadUrl: z.url(),
   fileKey: z.string(),
-  publicUrl: z.string(),
   expiresInSeconds: z.number().int(),
 });
 export type ReceiptUploadResponse = z.infer<typeof receiptUploadResponse>;

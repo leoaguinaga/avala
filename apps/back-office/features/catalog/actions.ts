@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/server/auth";
@@ -47,7 +48,7 @@ export async function confirmPaymentAction(input: { enrollmentId: string; note?:
       accessEmail: updated.accessEmail,
     };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "No autorizado o error al confirmar pago";
+    const message = actionErrorMessage("catálogo", err, "No autorizado o error al confirmar pago");
     return {
       success: false,
       error: message,

@@ -10,6 +10,7 @@ import {
   startSignup,
   type RegisterInput,
 } from "@/server/services/registration.service";
+import { log } from "@/server/log";
 
 /** IP del visitante para los límites de consulta de estas acciones. */
 async function ip(): Promise<string> {
@@ -31,7 +32,7 @@ const TOO_MANY = "Hiciste muchos intentos seguidos. Espera unos minutos e intén
 function fail(err: unknown, fallback: string) {
   // Solo los errores de negocio («Error» plano) llevan un mensaje pensado para la persona.
   if (err instanceof Error && err.constructor === Error) return err.message;
-  console.error("[registro]", err);
+  log.error("registro", "fallo inesperado", err);
   return fallback;
 }
 
@@ -108,7 +109,7 @@ export async function resumeSignupAction(
       ? { pending: true, email: r.email, resendInSeconds: r.resendInSeconds }
       : { pending: false };
   } catch (err) {
-    console.error("[registro]", err);
+    log.error("registro", "No se pudo consultar el registro pendiente", err);
     return { pending: false };
   }
 }

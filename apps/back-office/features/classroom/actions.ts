@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { revalidatePath } from "next/cache";
@@ -39,7 +40,7 @@ export async function toggleLessonProgressAction(input: {
       data: result,
     };
   } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : "Error al registrar el avance";
+    const errorMsg = actionErrorMessage("aula", err, "Error al registrar el avance");
     return {
       success: false,
       error: errorMsg,

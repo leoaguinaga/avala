@@ -41,7 +41,7 @@ export interface EnrollmentCheckoutDto {
   payment: {
     method: PaymentMethodType | null;
     operationCode: string | null;
-    receiptUrl: string | null;
+    hasReceipt: boolean;
     submittedAtIso: string | null;
     amountReceivedPen: number | null;
     observedReason: string | null;

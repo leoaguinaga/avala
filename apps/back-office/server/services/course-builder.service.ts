@@ -2,6 +2,7 @@ import "server-only";
 
 import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import { cleanRichDoc, richDocText } from "@/lib/rich-doc";
 import { requireOrgRole } from "@/server/org-access";
 import {
@@ -38,7 +39,7 @@ async function editableCourse(session: SessionContext | null | undefined, course
 async function editableModule(session: SessionContext | null | undefined, moduleId: string) {
   const mod = await db.module.findUnique({
     where: { id: moduleId },
-    select: { id: true, courseId: true, order: true },
+    select: { id: true, courseId: true, order: true, title: true },
   });
   if (!mod) throw new AuthorizationError("Bloque no encontrado", 404);
   const ctx = await editableCourse(session, mod.courseId);
@@ -95,8 +96,15 @@ export async function renameBlock(
 
 /** Borra un bloque con sus recursos. Sus quizzes y tareas pasan a ser del curso (no se pierden notas). */
 export async function deleteBlock(session: SessionContext | null | undefined, moduleId: string) {
-  const { mod, course } = await editableModule(session, moduleId);
+  const { mod, course, user } = await editableModule(session, moduleId);
   await db.module.delete({ where: { id: mod.id } });
+  await recordAudit({
+    actorId: user.id,
+    action: "DELETE_MODULE",
+    target: { type: "Module", id: mod.id },
+    organizationId: course.organizationId,
+    metadata: { courseId: course.id, title: mod.title },
+  });
   return course;
 }
 
@@ -265,7 +273,6 @@ export async function saveResource(
   return course;
 }
 
-
 /** Descripción corta: la única parte de Información que el docente edita (decisión 8 dic). */
 export async function updateCourseSummary(
   session: SessionContext | null | undefined,
@@ -300,7 +307,7 @@ export async function saveExamSettings(
   courseId: string,
   input: ExamSettingsInput,
 ) {
-  const { course } = await editableCourse(session, courseId);
+  const { course, user } = await editableCourse(session, courseId);
   const data = {
     passingScore: score20(input.passingScore),
     maxAttempts: optionalInt(input.maxAttempts, 1, 10, "Los intentos"),
@@ -314,13 +321,18 @@ export async function saveExamSettings(
     ),
   };
   const exam = await db.assessment.findFirst({ where: { courseId: course.id, kind: "EXAM" } });
-  if (exam) {
-    await db.assessment.update({ where: { id: exam.id }, data });
-  } else {
-    await db.assessment.create({
-      data: { ...data, courseId: course.id, kind: "EXAM", title: "Examen final", required: true },
-    });
-  }
+  const saved = exam
+    ? await db.assessment.update({ where: { id: exam.id }, data })
+    : await db.assessment.create({
+        data: { ...data, courseId: course.id, kind: "EXAM", title: "Examen final", required: true },
+      });
+  await recordAudit({
+    actorId: user.id,
+    action: "UPDATE_EXAM_SETTINGS",
+    target: { type: "Assessment", id: saved.id },
+    organizationId: course.organizationId,
+    metadata: { courseId: course.id, created: !exam, ...data },
+  });
   return course;
 }
 
@@ -386,14 +398,27 @@ export async function deleteAssessment(
 ) {
   const assessment = await db.assessment.findUnique({
     where: { id: assessmentId },
-    select: { id: true, courseId: true, _count: { select: { submissions: true } } },
+    select: {
+      id: true,
+      courseId: true,
+      title: true,
+      kind: true,
+      _count: { select: { submissions: true } },
+    },
   });
   if (!assessment) throw new AuthorizationError("Evaluación no encontrada", 404);
-  const { course } = await editableCourse(session, assessment.courseId);
+  const { course, user } = await editableCourse(session, assessment.courseId);
   if (assessment._count.submissions > 0) {
     throw new AuthorizationError("Ya tiene entregas: no se puede borrar", 400);
   }
   await db.assessment.delete({ where: { id: assessment.id } });
+  await recordAudit({
+    actorId: user.id,
+    action: "DELETE_ASSESSMENT",
+    target: { type: "Assessment", id: assessment.id },
+    organizationId: course.organizationId,
+    metadata: { courseId: course.id, title: assessment.title, kind: assessment.kind },
+  });
   return course;
 }
 
@@ -403,11 +428,19 @@ export async function toggleTaskRequired(
 ) {
   const a = await db.assessment.findUnique({
     where: { id: assessmentId },
-    select: { id: true, courseId: true, required: true },
+    select: { id: true, courseId: true, title: true, required: true },
   });
   if (!a) throw new AuthorizationError("Evaluación no encontrada", 404);
-  const { course } = await editableCourse(session, a.courseId);
-  await db.assessment.update({ where: { id: a.id }, data: { required: !a.required } });
+  const { course, user } = await editableCourse(session, a.courseId);
+  const required = !a.required;
+  await db.assessment.update({ where: { id: a.id }, data: { required } });
+  await recordAudit({
+    actorId: user.id,
+    action: "TOGGLE_ASSESSMENT_REQUIRED",
+    target: { type: "Assessment", id: a.id },
+    organizationId: course.organizationId,
+    metadata: { courseId: course.id, title: a.title, required },
+  });
   return course;
 }
 
@@ -423,7 +456,7 @@ export async function setCertificateRule(
     select: { id: true, slug: true, organizationId: true },
   });
   if (!course) throw new AuthorizationError("Curso no encontrado", 404);
-  assertOrgAdmin(
+  const user = assertOrgAdmin(
     await requireOrgRole(session, course.organizationId, ORG_ADMIN_ROLES),
     course.organizationId,
   );
@@ -434,6 +467,18 @@ export async function setCertificateRule(
       certRequireQuizzes: rule.quizzes,
       certRequireTasks: rule.tasks,
       certRequireExam: rule.exam,
+    },
+  });
+  await recordAudit({
+    actorId: user.id,
+    action: "UPDATE_CERTIFICATE_RULE",
+    target: { type: "Course", id: course.id },
+    organizationId: course.organizationId,
+    metadata: {
+      lessons: rule.lessons,
+      quizzes: rule.quizzes,
+      tasks: rule.tasks,
+      exam: rule.exam,
     },
   });
   return course;
@@ -471,14 +516,12 @@ export async function observeSubmission(
     where: { id: submission.id },
     data: { status: "REJECTED", score: null, feedback: text, gradedAt: new Date() },
   });
-  await db.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "OBSERVE_SUBMISSION",
-      targetType: "Submission",
-      targetId: submission.id,
-      metadata: { enrollmentId: submission.enrollmentId },
-    },
+  await recordAudit({
+    actorId: user.id,
+    action: "OBSERVE_SUBMISSION",
+    target: { type: "Submission", id: submission.id },
+    organizationId: course.organizationId,
+    metadata: { enrollmentId: submission.enrollmentId },
   });
   return { success: true };
 }

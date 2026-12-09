@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/server/db";
 import { getActiveOrganizationId } from "@/server/org-context";
 import {
@@ -18,6 +19,42 @@ import {
  * las políticas de `server/policies.ts`.
  */
 
+/**
+ * Rol de un usuario en una organización. Memoizado por petición: layout, página y loaders preguntan
+ * lo mismo varias veces en un render.
+ */
+const memberRole = cache(async (organizationId: string, userId: string) => {
+  const m = await db.organizationMember.findUnique({
+    where: { organizationId_userId: { organizationId, userId } },
+    select: { role: true },
+  });
+  return (m?.role as OrgMemberRole | undefined) ?? null;
+});
+
+/**
+ * Espacios del usuario (sus membresías, de la más antigua a la más nueva) y su organización por
+ * defecto, en una sola consulta. Memoizado por petición.
+ */
+export const userSpaces = cache(async (userId: string) => {
+  const u = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      defaultOrganizationId: true,
+      memberships: {
+        select: { organizationId: true, role: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  return {
+    defaultOrganizationId: u?.defaultOrganizationId ?? null,
+    memberships: (u?.memberships ?? []).map((m) => ({
+      organizationId: m.organizationId,
+      role: m.role as OrgMemberRole,
+    })),
+  };
+});
+
 /** Rol en la organización, o `null` si no es miembro. */
 export async function loadOrgAccess(
   session: SessionContext | null | undefined,
@@ -25,12 +62,9 @@ export async function loadOrgAccess(
 ): Promise<OrgAccess | null> {
   const user = requireAuth(session);
   if (!organizationId) return null;
-  const membership = await db.organizationMember.findUnique({
-    where: { organizationId_userId: { organizationId, userId: user.id } },
-    select: { role: true },
-  });
-  if (!membership) return null;
-  return { user, organizationId, role: membership.role as OrgMemberRole };
+  const role = await memberRole(organizationId, user.id);
+  if (!role) return null;
+  return { user, organizationId, role };
 }
 
 /** Exige uno de los roles en esa organización. Sin rol → 403. */
@@ -58,22 +92,14 @@ export async function getActiveOrgAccess(
     if (access) return access;
   }
 
-  const memberships = await db.organizationMember.findMany({
-    where: { userId: user.id },
-    select: { organizationId: true, role: true },
-    orderBy: { createdAt: "asc" },
-  });
+  const { memberships, defaultOrganizationId } = await userSpaces(user.id);
   if (memberships.length === 0) return null;
 
-  const dbUser = await db.user.findUnique({
-    where: { id: user.id },
-    select: { defaultOrganizationId: true },
-  });
   const chosen =
-    memberships.find((m) => m.organizationId === dbUser?.defaultOrganizationId) ??
+    memberships.find((m) => m.organizationId === defaultOrganizationId) ??
     memberships.find((m) => m.role !== "STUDENT") ??
     memberships[0];
-  return { user, organizationId: chosen.organizationId, role: chosen.role as OrgMemberRole };
+  return { user, organizationId: chosen.organizationId, role: chosen.role };
 }
 
 /** Organización activa con uno de los roles pedidos (por defecto, cualquiera del equipo). */

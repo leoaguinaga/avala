@@ -19,6 +19,7 @@ import {
 } from "@/server/email/templates";
 import { siteHref } from "@/lib/site-url";
 import { soles, whenText } from "@/lib/panel-format";
+import { log } from "@/server/log";
 
 /** Días de vigencia de una invitación (crear contraseña). */
 export const INVITATION_DAYS = 7;
@@ -103,7 +104,7 @@ export async function sendTeamInvitationEmail(invitationId: string): Promise<boo
     });
     return res.sent;
   } catch (err) {
-    console.error("[correo] No se pudo enviar la invitación al equipo:", err);
+    log.error("correo", "No se pudo enviar la invitación al equipo", err);
     return false;
   }
 }
@@ -175,7 +176,7 @@ export async function notifyEnrollmentActivated(
 
     return (await sendInvitationEmail(invitation.id, receipt)) ? "invitation" : "failed";
   } catch (err) {
-    console.error("[correo] No se pudo preparar el acceso del alumno:", err);
+    log.error("correo", "No se pudo preparar el acceso del alumno", err);
     return "failed";
   }
 }
@@ -248,7 +249,7 @@ export async function sendPaymentObservedEmail(enrollmentId: string, message: st
     });
     return res.sent;
   } catch (err) {
-    console.error("[correo] No se pudo avisar la observación del pago:", err);
+    log.error("correo", "No se pudo avisar la observación del pago", err);
     return false;
   }
 }
@@ -274,7 +275,7 @@ export async function sendReservationReminderEmail(enrollmentId: string, now = n
     });
     return res.sent;
   } catch (err) {
-    console.error("[correo] No se pudo enviar el recordatorio de la reserva:", err);
+    log.error("correo", "No se pudo enviar el recordatorio de la reserva", err);
     return false;
   }
 }
@@ -316,7 +317,7 @@ export async function sendCertificateIssuedEmail(code: string): Promise<boolean>
     });
     return res.sent;
   } catch (err) {
-    console.error("[correo] No se pudo enviar el certificado:", err);
+    log.error("correo", "No se pudo enviar el certificado", err);
     return false;
   }
 }
@@ -341,7 +342,7 @@ export async function sendCertificateRevokedEmail(code: string): Promise<boolean
     });
     return res.sent;
   } catch (err) {
-    console.error("[correo] No se pudo avisar la revocación:", err);
+    log.error("correo", "No se pudo avisar la revocación", err);
     return false;
   }
 }

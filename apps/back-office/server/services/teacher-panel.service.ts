@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { db } from "@/server/db";
 import { getTeamCounts } from "@/server/services/team.service";
 import {
@@ -68,7 +70,6 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
   const admin = isOrgAdmin(access);
   const [
     org,
-    user,
     courses,
     toGradeCount,
     paymentsCount,
@@ -83,7 +84,6 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
       where: { id: access.organizationId },
       select: { name: true, initials: true, accentColor: true, logoUrl: true },
     }),
-    db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
     db.course.findMany({
       where: { ...staffCourseScope(access), archivedAt: null },
       select: { slug: true, title: true, instructorId: true },
@@ -135,7 +135,8 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
       accentColor: org.accentColor || "#2a2a28",
       logoUrl: org.logoUrl,
     },
-    userName: user?.name ?? access.user.name ?? "Docente",
+    // El nombre llega con la sesión (Better Auth lo lee del usuario en cada petición).
+    userName: access.user.name || "Docente",
     roleLabel: ROLE_LABEL[access.role],
     isOrgAdmin: admin,
     pendingCount: toGradeCount + paymentsCount + certificatesCount,
@@ -844,33 +845,49 @@ export interface PreviewGroupOption {
   blockCount: number;
 }
 
-export async function listPreviewGroups(access: OrgAccess, now = new Date()) {
-  const groups = await db.courseGroup.findMany({
-    where: {
-      cancelledAt: null,
-      course: staffCourseScope(access),
-      ...(isOrgAdmin(access)
-        ? {}
-        : {
-            OR: [
-              { instructorId: access.user.id },
-              { instructorId: null, course: { instructorId: access.user.id } },
-              { course: { instructorId: access.user.id } },
-            ],
-          }),
-    },
-    orderBy: [{ course: { title: "asc" } }, { startsAt: "asc" }],
-    include: {
-      course: {
-        select: {
-          slug: true,
-          title: true,
-          blockLabel: true,
-          _count: { select: { modules: true } },
+/**
+ * Grupos que puede previsualizar quien entra. Los piden el marco del panel, la ficha del curso y
+ * algunas páginas en el mismo render: memoizado por petición (por valores, no por objeto).
+ */
+const previewGroupRows = cache(
+  async (organizationId: string, userId: string, role: OrgAccess["role"]) => {
+    const access: OrgAccess = { user: { id: userId, email: "" }, organizationId, role };
+    return db.courseGroup.findMany({
+      where: {
+        cancelledAt: null,
+        course: staffCourseScope(access),
+        ...(isOrgAdmin(access)
+          ? {}
+          : {
+              OR: [
+                { instructorId: userId },
+                { instructorId: null, course: { instructorId: userId } },
+                { course: { instructorId: userId } },
+              ],
+            }),
+      },
+      orderBy: [{ course: { title: "asc" } }, { startsAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        scheduleLabel: true,
+        startsAt: true,
+        endsAt: true,
+        course: {
+          select: {
+            slug: true,
+            title: true,
+            blockLabel: true,
+            _count: { select: { modules: true } },
+          },
         },
       },
-    },
-  });
+    });
+  },
+);
+
+export async function listPreviewGroups(access: OrgAccess, now = new Date()) {
+  const groups = await previewGroupRows(access.organizationId, access.user.id, access.role);
 
   const fmt = new Intl.DateTimeFormat("es-PE", {
     timeZone: "America/Lima",

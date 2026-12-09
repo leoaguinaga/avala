@@ -40,7 +40,7 @@ const LINKS = [
   class="group/nav px-gutter pointer-events-none sticky top-3 z-50 mt-3 print:hidden"
 >
   <div
-    class="group-data-scrolled/nav:bg-white/90 group-data-scrolled/nav:shadow-[0_1px_2px_rgba(16,24,40,.05),0_16px_36px_-16px_rgba(16,24,40,.3)] pointer-events-auto mx-auto flex h-[52px] max-w-[1040px] items-center gap-7 rounded-full border border-black/[.07] bg-white/[.82] pl-[18px] pr-2 shadow-[0_1px_2px_rgba(16,24,40,.04),0_10px_28px_-14px_rgba(16,24,40,.22)] backdrop-blur-[20px] backdrop-saturate-[180%] transition-[background-color,box-shadow] duration-300 [@media(prefers-reduced-transparency:reduce)]:bg-white [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
+    class="group-data-scrolled/nav:bg-white/90 group-data-scrolled/nav:shadow-[0_1px_2px_rgba(16,24,40,.05),0_16px_36px_-16px_rgba(16,24,40,.3)] pointer-events-auto relative mx-auto flex h-[52px] max-w-[1040px] items-center gap-7 rounded-full border border-black/[.07] bg-white/[.82] pl-[18px] pr-2 shadow-[0_1px_2px_rgba(16,24,40,.04),0_10px_28px_-14px_rgba(16,24,40,.22)] backdrop-blur-[20px] backdrop-saturate-[180%] transition-[background-color,box-shadow] duration-300 [@media(prefers-reduced-transparency:reduce)]:bg-white [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
   >
     <a href="/" aria-label="Avala, inicio" class="text-ink flex items-center no-underline">
       <AvalaWordmark height={21} />
@@ -60,84 +60,187 @@ const LINKS = [
         ))
       }
     </ul>
-    <div id="nav-out" class="ml-auto flex items-center gap-4" hidden={!!me}>
-      <a
-        id="nav-signin"
-        href={appHref("/ingresar")}
-        class="text-ink-2 hover:text-ink hidden whitespace-nowrap text-sm no-underline min-[561px]:inline"
-      >
-        Ingresar
-      </a>
-      <a class={button({ size: "sm" })} href="/para-organizaciones#demo">Pedir una demo</a>
-    </div>
-    {/* Con sesión de alumno (Fase 6): menú de cuenta. Lo llena el script con /api/me. */}
-    <div id="nav-in" class="relative ml-auto" hidden={!me} data-ssr={me ? "" : undefined}>
+    <div class="ml-auto flex items-center gap-1.5">
+      <div id="nav-out" class="flex items-center gap-4" hidden={!!me}>
+        <a
+          id="nav-signin"
+          href={appHref("/ingresar")}
+          class="text-ink-2 hover:text-ink hidden whitespace-nowrap text-sm no-underline min-[561px]:inline"
+        >
+          Ingresar
+        </a>
+        <a class={button({ size: "sm" })} href="/para-organizaciones#demo">Pedir una demo</a>
+      </div>
+      {/* Con sesión de alumno (Fase 6): menú de cuenta. Lo llena el script con /api/me. */}
+      <div id="nav-in" class="relative" hidden={!me} data-ssr={me ? "" : undefined}>
+        <button
+          id="me-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="me-menu"
+          class="text-ink hover:bg-bg-2 flex h-10 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent py-1 pl-1 pr-2.5 text-sm font-medium"
+        >
+          <span
+            id="me-av"
+            aria-hidden="true"
+            class="bg-ink grid size-[30px] place-items-center rounded-full text-xs font-semibold text-white"
+            >{me?.initials}</span
+          >
+          <span id="me-first" class="max-[420px]:sr-only">{me?.firstName}</span>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="size-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+          >
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+        <div
+          id="me-menu"
+          hidden
+          class="border-line-2 animate-pop [&_a]:text-ink [&_a:hover]:bg-bg-2 [&_svg]:stroke-ink-2 absolute right-0 top-[calc(100%+10px)] w-[270px] origin-top-right rounded-[18px] border bg-white p-2 shadow-[0_24px_50px_-20px_rgba(16,24,40,.35)] [&_a]:flex [&_a]:w-full [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-[10px] [&_a]:px-3 [&_a]:py-2.5 [&_a]:text-sm [&_a]:no-underline [&_svg]:size-4 [&_svg]:fill-none [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"
+        >
+          <div class="border-line-2 mb-1.5 border-b px-3 pb-3 pt-2.5">
+            <b id="me-name" class="block truncate text-[15px] font-medium">{me?.fullName}</b>
+            <small id="me-mail" class="text-muted block truncate text-[13px]">{me?.email}</small>
+          </div>
+          <a href="/mi-perfil">
+            <svg viewBox="0 0 24 24" aria-hidden="true"
+              ><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"
+              ></path></svg
+            >
+            Mi perfil
+          </a>
+          <a href={appHref("/aula")} id="me-aula" hidden={me ? me.courses === 0 : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"
+              ><path d="m12 3 9 5-9 5-9-5 9-5z"></path><path d="m3 13 9 5 9-5"></path></svg
+            >
+            Mi aula
+            <small id="me-aula-n" class="text-muted ml-auto text-xs"
+              >{
+                me && me.courses ? `${me.courses} ${me.courses === 1 ? "curso" : "cursos"}` : ""
+              }</small
+            >
+          </a>
+          <hr class="border-line-2 my-1.5 border-0 border-t" />
+          <form method="post" action="/api/salir" class="m-0">
+            <button
+              type="submit"
+              class="text-ink hover:bg-bg-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 bg-transparent px-3 py-2.5 text-left text-sm"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"></path><path d="m10 17-5-5 5-5"
+                ></path><path d="M5 12h11"></path></svg
+              >
+              Cerrar sesión
+            </button>
+          </form>
+        </div>
+      </div>
+      {/* Mobile (<821px): los enlaces de la barra van en este menú. */}
       <button
-        id="me-btn"
+        id="nav-btn"
         type="button"
         aria-expanded="false"
-        aria-controls="me-menu"
-        class="text-ink hover:bg-bg-2 flex h-10 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent py-1 pl-1 pr-2.5 text-sm font-medium"
+        aria-controls="nav-menu"
+        aria-label="Abrir menú"
+        class="text-ink hover:bg-bg-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent min-[821px]:hidden"
       >
-        <span
-          id="me-av"
-          aria-hidden="true"
-          class="bg-ink grid size-[30px] place-items-center rounded-full text-xs font-semibold text-white"
-          >{me?.initials}</span
-        >
-        <span id="me-first" class="max-[420px]:sr-only">{me?.firstName}</span>
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          class="size-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+          class="size-5 fill-none stroke-current stroke-[1.8] [stroke-linecap:round]"
         >
-          <path d="m6 9 6 6 6-6"></path>
+          <path data-open-hide d="M4 8h16M4 16h16"></path>
+          <path data-open-show class="hidden" d="M6 6l12 12M18 6 6 18"></path>
         </svg>
       </button>
-      <div
-        id="me-menu"
-        hidden
-        class="border-line-2 animate-pop [&_a]:text-ink [&_a:hover]:bg-bg-2 [&_svg]:stroke-ink-2 absolute right-0 top-[calc(100%+10px)] w-[270px] origin-top-right rounded-[18px] border bg-white p-2 shadow-[0_24px_50px_-20px_rgba(16,24,40,.35)] [&_a]:flex [&_a]:w-full [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-[10px] [&_a]:px-3 [&_a]:py-2.5 [&_a]:text-sm [&_a]:no-underline [&_svg]:size-4 [&_svg]:fill-none [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"
-      >
-        <div class="border-line-2 mb-1.5 border-b px-3 pb-3 pt-2.5">
-          <b id="me-name" class="block truncate text-[15px] font-medium">{me?.fullName}</b>
-          <small id="me-mail" class="text-muted block truncate text-[13px]">{me?.email}</small>
-        </div>
-        <a href="/mi-perfil">
-          <svg viewBox="0 0 24 24" aria-hidden="true"
-            ><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"
-            ></path></svg
+    </div>
+    <div
+      id="nav-menu"
+      hidden
+      class="border-line-2 animate-menu-in absolute inset-x-0 top-[calc(100%+10px)] origin-top rounded-[22px] border bg-white p-2 shadow-[0_24px_50px_-20px_rgba(16,24,40,.35)] min-[821px]:hidden"
+    >
+      <ul class="m-0 list-none p-0">
+        {
+          LINKS.map((l) => (
+            <li>
+              <a
+                href={l.href}
+                aria-current={l.current ? "page" : undefined}
+                class="text-ink-2 hover:bg-bg-2 aria-[current=page]:text-ink flex items-center rounded-[14px] px-4 py-3 text-base no-underline aria-[current=page]:font-medium"
+              >
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+        <li id="nav-menu-signin" hidden={!!me} class="min-[561px]:hidden">
+          <hr class="border-line-2 mx-2 my-1.5 border-0 border-t" />
+          <a
+            href={appHref("/ingresar")}
+            class="text-ink-2 hover:bg-bg-2 flex items-center rounded-[14px] px-4 py-3 text-base no-underline"
           >
-          Mi perfil
-        </a>
-        <a href={appHref("/aula")} id="me-aula" hidden={me ? me.courses === 0 : undefined}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"
-            ><path d="m12 3 9 5-9 5-9-5 9-5z"></path><path d="m3 13 9 5 9-5"></path></svg
-          >
-          Mi aula
-          <small id="me-aula-n" class="text-muted ml-auto text-xs"
-            >{
-              me && me.courses ? `${me.courses} ${me.courses === 1 ? "curso" : "cursos"}` : ""
-            }</small
-          >
-        </a>
-        <hr class="border-line-2 my-1.5 border-0 border-t" />
-        <form method="post" action="/api/salir" class="m-0">
-          <button
-            type="submit"
-            class="text-ink hover:bg-bg-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 bg-transparent px-3 py-2.5 text-left text-sm"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"
-              ><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"></path><path d="m10 17-5-5 5-5"
-              ></path><path d="M5 12h11"></path></svg
-            >
-            Cerrar sesión
-          </button>
-        </form>
-      </div>
+            Ingresar
+          </a>
+        </li>
+      </ul>
     </div>
   </div>
 </nav>
+
+{
+  /*
+  Las páginas se cachean para todos, así que el servidor no sabe quién visita. Para que el menú
+  de cuenta salga en el primer pintado (y no «Pedir una demo» y luego el avatar), la última sesión
+  confirmada por /api/me se guarda en localStorage y este script —síncrono, antes de pintar— la
+  aplica. Después /api/me confirma o deshace. Se borra al cerrar sesión.
+*/
+}
+<script is:inline>
+  (() => {
+    const KEY = "avala:me";
+    const $ = (id) => document.getElementById(id);
+    const setText = (id, v) => {
+      const el = $(id);
+      if (el) el.textContent = v;
+    };
+    const fill = (me) => {
+      setText("me-av", me.initials);
+      setText("me-first", me.firstName);
+      setText("me-name", me.fullName);
+      setText("me-mail", me.email);
+      const n = me.enrollmentCount;
+      setText("me-aula-n", n ? `${n} ${n === 1 ? "curso" : "cursos"}` : "");
+      $("me-aula")?.toggleAttribute("hidden", !n);
+      $("nav-out")?.setAttribute("hidden", "");
+      $("nav-in")?.removeAttribute("hidden");
+      $("nav-menu-signin")?.setAttribute("hidden", "");
+      try {
+        const { initials, firstName, fullName, email, enrollmentCount } = me;
+        localStorage.setItem(
+          KEY,
+          JSON.stringify({ initials, firstName, fullName, email, enrollmentCount }),
+        );
+      } catch {}
+    };
+    const clear = () => {
+      try {
+        localStorage.removeItem(KEY);
+      } catch {}
+      if ($("nav-in")?.hasAttribute("data-ssr")) return;
+      $("nav-in")?.setAttribute("hidden", "");
+      $("nav-out")?.removeAttribute("hidden");
+      $("nav-menu-signin")?.removeAttribute("hidden");
+    };
+    window.avalaNav = { fill, clear };
+    if ($("nav-in")?.hasAttribute("data-ssr")) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved) fill(saved);
+    } catch {}
+  })();
+</script>
 
 <script>
   const nav = document.getElementById("site-nav");
@@ -155,19 +258,10 @@ const LINKS = [
     enrollmentCount: number;
   };
   const $ = (id: string) => document.getElementById(id);
+  // La pintura la hace el script en línea de arriba (window.avalaNav); aquí solo se confirma.
+  const nav$ = (window as unknown as { avalaNav: { fill(me: Me): void; clear(): void } }).avalaNav;
   const fill = (me: Me) => {
-    const out = $("nav-out");
-    const inn = $("nav-in");
-    if (!out || !inn) return;
-    $("me-av")!.textContent = me.initials;
-    $("me-first")!.textContent = me.firstName;
-    $("me-name")!.textContent = me.fullName;
-    $("me-mail")!.textContent = me.email;
-    const n = me.enrollmentCount;
-    $("me-aula-n")!.textContent = n ? `${n} ${n === 1 ? "curso" : "cursos"}` : "";
-    if (!n) $("me-aula")?.setAttribute("hidden", "");
-    out.hidden = true;
-    inn.hidden = false;
+    nav$.fill(me);
     document.dispatchEvent(new CustomEvent("avala:me", { detail: me }));
   };
 
@@ -189,9 +283,51 @@ const LINKS = [
     }
   });
 
+  // Menú mobile: mismos enlaces que la barra de escritorio.
+  const navBtn = $("nav-btn");
+  const navMenu = $("nav-menu");
+  const setNavOpen = (open: boolean) => {
+    if (!navBtn || !navMenu) return;
+    navMenu.hidden = !open;
+    navBtn.setAttribute("aria-expanded", String(open));
+    navBtn.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+    navBtn.querySelector("[data-open-hide]")?.classList.toggle("hidden", open);
+    navBtn.querySelector("[data-open-show]")?.classList.toggle("hidden", !open);
+    if (open) setOpen(false);
+  };
+  navBtn?.addEventListener("click", () => setNavOpen(navMenu?.hidden ?? false));
+  btn?.addEventListener("click", () => setNavOpen(false));
+  navMenu?.addEventListener("click", (e) => {
+    if ((e.target as Element).closest("a")) setNavOpen(false);
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target as Node;
+    if (navMenu && !navMenu.hidden && !navMenu.contains(t) && !navBtn?.contains(t))
+      setNavOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && navMenu && !navMenu.hidden) {
+      setNavOpen(false);
+      navBtn?.focus();
+    }
+  });
+  matchMedia("(min-width: 821px)").addEventListener(
+    "change",
+    (e) => e.matches && setNavOpen(false),
+  );
+
   if (!$("nav-in")?.hasAttribute("data-ssr"))
     fetch("/api/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((r: { user: Me | null } | null) => r?.user && fill(r.user))
+      .then((r: { user: Me | null } | null) => {
+        if (!r) return; // error de red o del servidor: se deja lo que hay
+        if (r.user) fill(r.user);
+        else nav$.clear();
+      })
       .catch(() => {});
+
+  // Cerrar sesión: se olvida la sesión guardada antes de salir.
+  document
+    .querySelector('#me-menu form[action="/api/salir"]')
+    ?.addEventListener("submit", () => nav$.clear());
 </script>

@@ -11,7 +11,7 @@ import { KnownCoursesProvider } from "@/components/known-courses";
 import { AccountDialogProvider } from "@/features/aula/components/account-dialog";
 import { getAccount, getAulaShell } from "@/server/services/student-aula.service";
 import { ThemeSync } from "@/components/theme-sync";
-
+import { log } from "@/server/log";
 
 // Regla RNF y Caché: El campus autenticado es dinámico y nunca se pre-renderiza estático ni se cachea
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export default async function CampusLayout({
   try {
     session = await getSession();
   } catch (err) {
-    console.error("Error al obtener sesión en CampusLayout:", err);
+    log.error("aula", "No se pudo leer la sesión en el layout", err);
   }
 
   // AC-09: Sin sesión, /aula* redirige a /ingresar

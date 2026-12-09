@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/server/auth";
 import {
@@ -31,7 +32,7 @@ export async function togglePublicVisibilityAction(
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo guardar el ajuste",
+      error: actionErrorMessage("perfil", err, "No se pudo guardar el ajuste"),
     };
   }
 }
@@ -54,7 +55,7 @@ export async function updatePublicDetailsAction(input: { headline: string; city:
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudieron guardar los datos",
+      error: actionErrorMessage("perfil", err, "No se pudieron guardar los datos"),
     };
   }
 }
@@ -96,7 +97,7 @@ export async function updatePublicSlugAction(slug: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo actualizar el enlace",
+      error: actionErrorMessage("perfil", err, "No se pudo actualizar el enlace"),
     };
   }
 }
@@ -123,8 +124,11 @@ export async function toggleCertificateVisibilityAction(
   } catch (err: unknown) {
     return {
       success: false,
-      error:
-        err instanceof Error ? err.message : "No se pudo actualizar la visibilidad del certificado",
+      error: actionErrorMessage(
+        "perfil",
+        err,
+        "No se pudo actualizar la visibilidad del certificado",
+      ),
     };
   }
 }

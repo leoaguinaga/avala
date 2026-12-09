@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
+import { recordAudit, recordAuditSafe } from "@/server/audit";
 import {
   SessionContext,
   ORG_ADMIN_ROLES,
@@ -120,19 +121,17 @@ export async function issueCertificate(
   });
 
   // Registro de Auditoría
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "ISSUE_CERTIFICATE",
-      targetType: "Certificate",
-      targetId: certificate.code,
-      metadata: {
-        enrollmentId: enrollment.id,
-        courseTitle: enrollment.course.title,
-        studentName: enrollment.user.name,
-        sha256,
-        issuedAt: issuedAt.toISOString(),
-      },
+  await recordAudit({
+    actorId: user.id,
+    action: "ISSUE_CERTIFICATE",
+    target: { type: "Certificate", id: certificate.code },
+    organizationId: enrollment.course.organizationId,
+    metadata: {
+      enrollmentId: enrollment.id,
+      courseTitle: enrollment.course.title,
+      studentName: enrollment.user.name,
+      sha256,
+      issuedAt: issuedAt.toISOString(),
     },
   });
 
@@ -198,17 +197,15 @@ export async function revokeCertificate(
   });
 
   // Registro de Auditoría
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "REVOKE_CERTIFICATE",
-      targetType: "Certificate",
-      targetId: certificate.code,
-      metadata: {
-        reason: input.reason.trim(),
-        revokedAt: revokedAt.toISOString(),
-        studentName: certificate.enrollment.user.name,
-      },
+  await recordAudit({
+    actorId: user.id,
+    action: "REVOKE_CERTIFICATE",
+    target: { type: "Certificate", id: certificate.code },
+    organizationId: certificate.enrollment.course.organizationId,
+    metadata: {
+      reason: input.reason.trim(),
+      revokedAt: revokedAt.toISOString(),
+      studentName: certificate.enrollment.user.name,
     },
   });
 
@@ -241,13 +238,11 @@ export async function resendCertificate(
   if (!(await send(certificate.code))) {
     throw new AuthorizationError("No se pudo enviar el correo. Vuelve a intentarlo.", 502);
   }
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "RESEND_CERTIFICATE",
-      targetType: "Certificate",
-      targetId: certificate.code,
-    },
+  await recordAuditSafe({
+    actorId: user.id,
+    action: "RESEND_CERTIFICATE",
+    target: { type: "Certificate", id: certificate.code },
+    organizationId: orgId,
   });
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { getSession } from "@/server/auth";
 import { setActiveOrganizationCookie } from "@/server/org-context";
 import { safeReturnTo, isExternalReturn } from "@/lib/safe-return";
@@ -24,8 +25,7 @@ export async function acceptInvitationAction(input: { token: string; password: s
   } catch (err: unknown) {
     return {
       success: false,
-      error:
-        err instanceof Error ? err.message : "No se pudo completar la activación de tu cuenta.",
+      error: actionErrorMessage("acceso", err, "No se pudo completar la activación de tu cuenta."),
     };
   }
 }
@@ -37,7 +37,7 @@ export async function resendInvitationAction(token: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo reenviar la invitación.",
+      error: actionErrorMessage("acceso", err, "No se pudo reenviar la invitación."),
     };
   }
 }
@@ -59,7 +59,7 @@ export async function resetPasswordAction(input: { token: string; password: stri
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo actualizar la contraseña.",
+      error: actionErrorMessage("acceso", err, "No se pudo actualizar la contraseña."),
     };
   }
 }
@@ -80,7 +80,7 @@ export async function selectOrganizationAction(organizationId: string, rememberA
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo seleccionar la organización.",
+      error: actionErrorMessage("acceso", err, "No se pudo seleccionar la organización."),
     };
   }
 }

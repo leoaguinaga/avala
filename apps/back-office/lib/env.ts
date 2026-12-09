@@ -8,7 +8,11 @@ const envSchema = z.object({
   R2_ACCOUNT_ID: z.string().optional().default(""),
   R2_ACCESS_KEY_ID: z.string().optional().default(""),
   R2_SECRET_ACCESS_KEY: z.string().optional().default(""),
+  // Bucket público (portadas, avatares, logos), servido por NEXT_PUBLIC_MEDIA_URL.
   R2_BUCKET: z.string().optional().default("certifox-media"),
+  // Bucket privado, sin dominio público (comprobantes, firmas, capturas de soporte, certificados):
+  // se lee solo con URL firmada de corta duración.
+  R2_PRIVATE_BUCKET: z.string().optional().default("certifox-private"),
   NEXT_PUBLIC_MEDIA_URL: z.string().default("https://media.certifox.edu"),
   NEXT_PUBLIC_PAYMENT_WHATSAPP: z.string().default("51999999999"),
   // WhatsApp de Soporte de Avala (Cuenta · Obtener ayuda del panel). Vacío = la tarjeta no enlaza.
@@ -27,6 +31,7 @@ export const env = envSchema.parse({
   R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
   R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
   R2_BUCKET: process.env.R2_BUCKET,
+  R2_PRIVATE_BUCKET: process.env.R2_PRIVATE_BUCKET,
   NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
   NEXT_PUBLIC_PAYMENT_WHATSAPP: process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP,
   NEXT_PUBLIC_SUPPORT_WHATSAPP: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP,

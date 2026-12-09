@@ -1,7 +1,10 @@
 import "server-only";
 
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import { recordAudit } from "@/server/audit";
+import { userSpaces } from "@/server/org-access";
 import { AuthorizationError, requireAuth, type SessionContext } from "@/server/policies";
 import { BLOCK_NOUN, blockWindows, progressLabel, type BlockWindow } from "@/lib/block-schedule";
 import {
@@ -79,13 +82,17 @@ const enrollmentInclude = {
 
 type LoadedEnrollment = Prisma.EnrollmentGetPayload<{ include: typeof enrollmentInclude }>;
 
-function loadEnrollments(userId: string) {
-  return db.enrollment.findMany({
+/**
+ * Matrículas del alumno con todo el árbol del curso. Es la lectura más pesada del aula y la piden el
+ * armazón (layout) y la página en el mismo render: memoizada por petición, sale una sola vez.
+ */
+const loadEnrollments = cache((userId: string) =>
+  db.enrollment.findMany({
     where: { userId },
     include: enrollmentInclude,
     orderBy: [{ lastAccessAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-  });
-}
+  }),
+);
 
 function brand(org: LoadedEnrollment["course"]["organization"]): OrgBrand {
   return {
@@ -362,10 +369,7 @@ function toCard(e: LoadedEnrollment, now: Date): CourseCard {
 export async function getAulaShell(session: SessionContext | null | undefined): Promise<AulaShell> {
   const user = requireAuth(session);
   const now = new Date();
-  const [enrollments, memberships] = await Promise.all([
-    loadEnrollments(user.id),
-    db.organizationMember.count({ where: { userId: user.id } }),
-  ]);
+  const [enrollments, spaces] = await Promise.all([loadEnrollments(user.id), userSpaces(user.id)]);
   const active = enrollments.filter(isActive);
   const tasksDue = active
     .filter((e) => e.status === "ACTIVE")
@@ -391,7 +395,7 @@ export async function getAulaShell(session: SessionContext | null | undefined): 
       org: brand(e.course.organization),
     })),
     tasksDue,
-    canSwitchSpace: memberships > 1,
+    canSwitchSpace: spaces.memberships.length > 1,
   };
 }
 
@@ -463,24 +467,24 @@ export async function getCourseAula(
   now = new Date(),
 ): Promise<AulaAccess | null> {
   const user = requireAuth(session);
-  const course = await db.course.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      title: true,
-      organization: {
-        select: { name: true, slug: true, initials: true, accentColor: true, logoUrl: true },
-      },
-    },
-  });
-  if (!course) return null;
-
-  const e = await db.enrollment.findUnique({
-    where: { userId_courseId: { userId: user.id, courseId: course.id } },
+  // Lo normal es entrar a un curso propio: una sola consulta (la matrícula con todo el árbol). Solo
+  // sin matrícula se busca el curso, para el aviso «no estás matriculado».
+  const e = await db.enrollment.findFirst({
+    where: { userId: user.id, course: { slug } },
     include: enrollmentInclude,
   });
-  const org = brand(course.organization);
   if (!e) {
+    const course = await db.course.findUnique({
+      where: { slug },
+      select: {
+        title: true,
+        organization: {
+          select: { name: true, slug: true, initials: true, accentColor: true, logoUrl: true },
+        },
+      },
+    });
+    if (!course) return null;
+    const org = brand(course.organization);
     return {
       kind: "not-enrolled",
       title: course.title,
@@ -488,6 +492,8 @@ export async function getCourseAula(
       courseHref: siteHref(`/o/${org.slug}/cursos/${slug}`),
     };
   }
+  const course = e.course;
+  const org = brand(course.organization);
   if (!isActive(e)) {
     return {
       kind: "pending",
@@ -667,23 +673,27 @@ export async function getStudentHelp(
   session: SessionContext | null | undefined,
 ): Promise<HelpData> {
   const user = requireAuth(session);
-  const [tickets, enrollments] = await Promise.all([
+  // Las matrículas ya las cargó el armazón del aula en este render (memo por petición).
+  const [tickets, loaded] = await Promise.all([
     db.ticket.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-      include: {
+      select: {
+        id: true,
+        subject: true,
+        message: true,
+        category: true,
+        status: true,
+        createdAt: true,
+        answer: true,
+        answeredAt: true,
         course: { select: { title: true } },
         organization: { select: { name: true } },
       },
     }),
-    db.enrollment.findMany({
-      where: { userId: user.id },
-      select: {
-        course: { select: { slug: true, title: true, organization: { select: { name: true } } } },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
+    loadEnrollments(user.id),
   ]);
+  const enrollments = [...loaded].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   return {
     questions: tickets.map((t): MyQuestion => ({
       id: t.id,
@@ -799,7 +809,20 @@ export async function reportResource(
 
 export async function getAccount(session: SessionContext | null | undefined): Promise<AccountData> {
   const user = requireAuth(session);
-  const u = await db.user.findUnique({ where: { id: user.id } });
+  const u = await db.user.findUnique({
+    where: { id: user.id },
+    select: {
+      name: true,
+      email: true,
+      phone: true,
+      documentType: true,
+      documentNumber: true,
+      dniVerifiedAt: true,
+      notifyEmail: true,
+      notifyWhatsapp: true,
+      createdAt: true,
+    },
+  });
   if (!u) throw new AuthorizationError("Usuario no encontrado.", 404);
   return {
     name: u.name,
@@ -854,6 +877,12 @@ export async function requestAccountDeletion(
       message: `Solicito eliminar mi cuenta de Avala.${reason.trim() ? `\n\nMotivo: ${reason.trim().slice(0, 1000)}` : ""}`,
     },
     select: { id: true },
+  });
+  await recordAudit({
+    actorId: user.id,
+    action: "REQUEST_ACCOUNT_DELETION",
+    target: { type: "User", id: user.id },
+    metadata: { ticketId: t.id },
   });
   return { id: t.id, duplicate: false };
 }

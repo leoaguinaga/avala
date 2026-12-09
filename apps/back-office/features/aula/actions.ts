@@ -1,5 +1,7 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
+import { recordAuditSafe } from "@/server/audit";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth, getSession } from "@/server/auth";
@@ -30,7 +32,7 @@ async function run<T>(
   } catch (err) {
     return {
       success: false as const,
-      error: err instanceof Error ? err.message : "No se pudo guardar. Intenta de nuevo.",
+      error: actionErrorMessage("aula", err, "No se pudo guardar. Intenta de nuevo."),
     };
   }
 }
@@ -104,17 +106,25 @@ export async function listSessionsAction(): Promise<AulaResult<AccountSession[]>
         ),
     };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "No se pudo cargar" };
+    return { success: false, error: actionErrorMessage("aula", err, "No se pudo cargar") };
   }
 }
 
 /** Cierra las demás sesiones (no la actual). */
 export async function revokeOtherSessionsAction(): Promise<AulaResult> {
   try {
-    await auth.api.revokeOtherSessions({ headers: await headers() });
+    const h = await headers();
+    const current = await auth.api.getSession({ headers: h });
+    if (!current) return { success: false, error: "Tu sesión terminó. Vuelve a ingresar." };
+    await auth.api.revokeOtherSessions({ headers: h });
+    await recordAuditSafe({
+      actorId: current.user.id,
+      action: "REVOKE_OTHER_SESSIONS",
+      target: { type: "User", id: current.user.id },
+    });
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "No se pudo cerrar" };
+    return { success: false, error: actionErrorMessage("aula", err, "No se pudo cerrar") };
   }
 }
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
+import { recordAudit, recordAuditSafe } from "@/server/audit";
 import {
   ORG_ADMIN_ROLES,
   assertOrgAdmin,
@@ -9,6 +10,7 @@ import {
 } from "@/server/policies";
 import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import { env } from "@/lib/env";
+import { isUploadKey } from "@/server/services/storage.service";
 import { maskEmail } from "@/lib/password-rules";
 import {
   notifyEnrollmentActivated,
@@ -176,14 +178,14 @@ export async function confirmEnrollmentPayment(
     throw new Error("El monto recibido indicado no es válido.");
   }
 
-  // 4. Actualizar a ACTIVE con el siguiente recibo interno de la organización (R-000143). El
-  //    correlativo se toma dentro de una transacción serializable para que dos confirmaciones a la
-  //    vez no repitan número.
+  // 4. Actualizar a ACTIVE con el siguiente recibo interno de la organización (R-000143) y registrar
+  //    en AuditLog (R6) dentro de la misma transacción serializable para que no se repita número ni
+  //    quede una confirmación sin rastro.
   const organizationId = enrollment.course.organizationId;
   const updatedEnrollment = await db.$transaction(
     async (tx) => {
       const receiptNumber = organizationId ? await nextReceiptNumber(tx, organizationId) : null;
-      return tx.enrollment.update({
+      const updated = await tx.enrollment.update({
         where: { id: enrollmentId },
         data: {
           status: "ACTIVE",
@@ -192,28 +194,28 @@ export async function confirmEnrollmentPayment(
           ...(amountReceivedPen !== undefined ? { paymentAmountReceived: amountReceivedPen } : {}),
         },
       });
+      await recordAudit(
+        {
+          actorId: session.user.id,
+          action: "CONFIRM_PAYMENT",
+          target: { type: "Enrollment", id: enrollment.id },
+          organizationId,
+          metadata: {
+            studentEmail: enrollment.user.email,
+            studentName: enrollment.user.name,
+            courseTitle: enrollment.course.title,
+            confirmedBy: session.user.email,
+            receiptNumber: updated.receiptNumber,
+            amountReceivedPen: amountReceivedPen ?? null,
+            note: note || "Confirmación de abono manual (Yape / Transferencia)",
+          },
+        },
+        tx,
+      );
+      return updated;
     },
     { isolationLevel: "Serializable" },
   );
-
-  // 5. Regla R6: Registrar en AuditLog
-  await db.auditLog.create({
-    data: {
-      actorId: session.user.id,
-      action: "CONFIRM_PAYMENT",
-      targetType: "Enrollment",
-      targetId: enrollment.id,
-      metadata: {
-        studentEmail: enrollment.user.email,
-        studentName: enrollment.user.name,
-        courseTitle: enrollment.course.title,
-        confirmedBy: session.user.email,
-        receiptNumber: updatedEnrollment.receiptNumber,
-        amountReceivedPen: amountReceivedPen ?? null,
-        note: note || "Confirmación de abono manual (Yape / Transferencia)",
-      },
-    },
-  });
 
   // 6. Acceso del alumno por correo: invitación para crear contraseña o aviso de curso habilitado.
   const accessEmail = await notifyEnrollmentActivated(enrollment.id);
@@ -479,7 +481,7 @@ export async function getEnrollmentCheckoutByToken(
   } else if (
     enrollment.paymentSubmittedAt ||
     enrollment.paymentOperationCode ||
-    enrollment.paymentReceiptUrl
+    enrollment.paymentReceiptKey
   ) {
     stage = "UNDER_REVIEW";
   }
@@ -541,7 +543,7 @@ export async function getEnrollmentCheckoutByToken(
     payment: {
       method: methodNormalized,
       operationCode: enrollment.paymentOperationCode,
-      receiptUrl: enrollment.paymentReceiptUrl,
+      hasReceipt: Boolean(enrollment.paymentReceiptKey),
       submittedAtIso: enrollment.paymentSubmittedAt
         ? enrollment.paymentSubmittedAt.toISOString()
         : null,
@@ -573,7 +575,8 @@ export async function submitEnrollmentPaymentReceipt(params: {
   accessToken: string;
   method: PaymentMethodType;
   operationCode?: string;
-  receiptUrl?: string;
+  /** Clave en el bucket privado que devolvió receipt-upload. */
+  receiptKey?: string;
   now?: Date;
 }) {
   const cleanToken = params.accessToken.trim();
@@ -598,9 +601,12 @@ export async function submitEnrollmentPaymentReceipt(params: {
   }
 
   const cleanOpCode = params.operationCode?.trim() || "";
-  const cleanReceiptUrl = params.receiptUrl?.trim() || "";
+  const cleanReceiptKey = params.receiptKey?.trim() || "";
+  if (cleanReceiptKey && !isUploadKey("receipt", cleanReceiptKey)) {
+    throw new Error("El comprobante no es válido. Vuelve a subir la captura.");
+  }
 
-  if (!cleanOpCode && !cleanReceiptUrl) {
+  if (!cleanOpCode && !cleanReceiptKey) {
     throw new Error("Sube la captura del pago o ingresa el número de operación.");
   }
 
@@ -610,7 +616,7 @@ export async function submitEnrollmentPaymentReceipt(params: {
       status: "PENDING",
       paymentMethod: params.method,
       paymentOperationCode: cleanOpCode || enrollment.paymentOperationCode || null,
-      paymentReceiptUrl: cleanReceiptUrl || enrollment.paymentReceiptUrl || null,
+      paymentReceiptKey: cleanReceiptKey || enrollment.paymentReceiptKey || null,
       paymentSubmittedAt: params.now ?? new Date(),
       observedReason: null,
       paymentAmountReceived: null,
@@ -679,19 +685,17 @@ export async function observeEnrollmentPayment(
     },
   });
 
-  await db.auditLog.create({
-    data: {
-      actorId: session.user.id,
-      action: "OBSERVE_PAYMENT",
-      targetType: "Enrollment",
-      targetId: enrollment.id,
-      metadata: {
-        studentEmail: enrollment.user.email,
-        studentName: enrollment.user.name,
-        courseTitle: enrollment.course.title,
-        reason: cleanReason,
-        amountReceivedPen: params.amountReceivedPen ?? null,
-      },
+  await recordAudit({
+    actorId: session.user.id,
+    action: "OBSERVE_PAYMENT",
+    target: { type: "Enrollment", id: enrollment.id },
+    organizationId: enrollment.course.organizationId,
+    metadata: {
+      studentEmail: enrollment.user.email,
+      studentName: enrollment.user.name,
+      courseTitle: enrollment.course.title,
+      reason: cleanReason,
+      amountReceivedPen: params.amountReceivedPen ?? null,
     },
   });
 
@@ -752,18 +756,16 @@ export async function extendEnrollmentReservation(
   const reservedUntil = new Date(base.getTime() + RESERVATION_HOURS * 3_600_000);
 
   await db.enrollment.update({ where: { id: enrollment.id }, data: { reservedUntil } });
-  await db.auditLog.create({
-    data: {
-      actorId: session.user.id,
-      action: "EXTEND_RESERVATION",
-      targetType: "Enrollment",
-      targetId: enrollment.id,
-      metadata: {
-        studentName: enrollment.user.name,
-        courseTitle: enrollment.course.title,
-        from: enrollment.reservedUntil?.toISOString() ?? null,
-        to: reservedUntil.toISOString(),
-      },
+  await recordAudit({
+    actorId: session.user.id,
+    action: "EXTEND_RESERVATION",
+    target: { type: "Enrollment", id: enrollment.id },
+    organizationId: enrollment.course.organizationId,
+    metadata: {
+      studentName: enrollment.user.name,
+      courseTitle: enrollment.course.title,
+      from: enrollment.reservedUntil?.toISOString() ?? null,
+      to: reservedUntil.toISOString(),
     },
   });
   return { id: enrollment.id, reservedUntil };
@@ -778,14 +780,12 @@ export async function remindEnrollmentReservation(
   const enrollment = await reservationForOrg(session, enrollmentId);
   const sent = await sendReservationReminderEmail(enrollment.id, now);
   if (!sent) throw new Error("No pudimos enviar el recordatorio. Inténtalo más tarde.");
-  await db.auditLog.create({
-    data: {
-      actorId: session.user.id,
-      action: "REMIND_RESERVATION",
-      targetType: "Enrollment",
-      targetId: enrollment.id,
-      metadata: { studentName: enrollment.user.name, courseTitle: enrollment.course.title },
-    },
+  await recordAuditSafe({
+    actorId: session.user.id,
+    action: "REMIND_RESERVATION",
+    target: { type: "Enrollment", id: enrollment.id },
+    organizationId: enrollment.course.organizationId,
+    metadata: { studentName: enrollment.user.name, courseTitle: enrollment.course.title },
   });
   return { id: enrollment.id };
 }

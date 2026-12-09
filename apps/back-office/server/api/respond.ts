@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiErrorStatus, type ApiError as ApiErrorBody, type ApiErrorCode } from "@avala/contracts";
+import { log } from "@/server/log";
 
 /** Política de caché por endpoint (plan 003 · contrato, punto 4). */
 export const CACHE = {
@@ -85,7 +86,7 @@ export function route<C>(handler: Handler<C>): Handler<C> {
       return await handler(req, ctx);
     } catch (err) {
       if (err instanceof ApiError) return errorResponse(err.code, err.message, err.headers);
-      console.error("[api/v1]", req.method, new URL(req.url).pathname, err);
+      log.error("api/v1", `${req.method} ${new URL(req.url).pathname}`, err);
       return errorResponse("internal", "Error interno. Inténtalo de nuevo en un momento.");
     }
   };

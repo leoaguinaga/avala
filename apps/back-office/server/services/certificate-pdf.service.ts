@@ -2,27 +2,12 @@ import "server-only";
 import { publicBaseUrl } from "@/server/certificate-qr";
 import React from "react";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { db } from "@/server/db";
-import { env } from "@/lib/env";
+import { getR2Client, privateMediaUrl, putServerObject } from "@/server/services/storage.service";
 import { deriveCertificateState, normalizeCertificateCode } from "@/lib/certificate-code";
 import { formatShortDateEs } from "@/server/services/verification.service";
 import { CertificateC3Document, CertificateC3Props } from "@/server/pdf/certificate-c3-document";
-
-function getR2Client(): S3Client | null {
-  if (!env.R2_ACCOUNT_ID || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
-    return null;
-  }
-  return new S3Client({
-    region: "auto",
-    endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-    },
-  });
-}
+import { log } from "@/server/log";
 
 export async function renderCertificatePdfBuffer(props: CertificateC3Props): Promise<Uint8Array> {
   const buffer = await renderToBuffer(
@@ -91,15 +76,16 @@ export async function loadCertificateC3PropsByCode(
       ? Number(cert.grade)
       : (cert.enrollment.submissions?.[0]?.score ?? null);
 
+  // Las firmas viven en el bucket privado: el render las lee con URL firmada breve.
   const signers =
     org?.signers && org.signers.length > 0
-      ? org.signers.map((s) => ({
-          name: s.name,
-          role: s.role,
-          signatureImageSrc: s.signatureKey
-            ? `${env.NEXT_PUBLIC_MEDIA_URL.replace(/\/$/, "")}/${s.signatureKey}`
-            : null,
-        }))
+      ? await Promise.all(
+          org.signers.map(async (s) => ({
+            name: s.name,
+            role: s.role,
+            signatureImageSrc: s.signatureKey ? await privateMediaUrl(s.signatureKey, 300) : null,
+          })),
+        )
       : [
           {
             name: course.instructor.name,
@@ -159,15 +145,10 @@ export async function getOrGenerateCertificatePdf(
   if (!loaded) return null;
 
   const r2 = getR2Client();
-  const bucket = env.R2_BUCKET || "certifox-media";
   const targetKey = `certificates/${loaded.code}.pdf`;
 
   if (r2 && loaded.pdfKey && !options.forceBuffer) {
-    const signedUrl = await getSignedUrl(
-      r2,
-      new GetObjectCommand({ Bucket: bucket, Key: loaded.pdfKey }),
-      { expiresIn: 300 },
-    );
+    const signedUrl = await privateMediaUrl(loaded.pdfKey, 300);
     return { type: "redirect", code: loaded.code, signedUrl };
   }
 
@@ -175,29 +156,20 @@ export async function getOrGenerateCertificatePdf(
 
   if (r2) {
     try {
-      await r2.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: targetKey,
-          Body: buffer,
-          ContentType: "application/pdf",
-        }),
-      );
+      await putServerObject(r2, targetKey, buffer, "application/pdf");
       await db.certificate.update({
         where: { id: loaded.id },
         data: { pdfKey: targetKey },
       });
 
       if (!options.forceBuffer) {
-        const signedUrl = await getSignedUrl(
-          r2,
-          new GetObjectCommand({ Bucket: bucket, Key: targetKey }),
-          { expiresIn: 300 },
-        );
+        const signedUrl = await privateMediaUrl(targetKey, 300);
         return { type: "redirect", code: loaded.code, signedUrl };
       }
     } catch (err) {
-      console.error("Advertencia R2 al guardar PDF:", err);
+      log.warn("certificado", "No se pudo guardar el PDF en R2; se sirve sin caché", {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 

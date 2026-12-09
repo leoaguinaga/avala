@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { revalidatePath } from "next/cache";
@@ -47,7 +48,7 @@ export async function submitAssignmentAction(input: {
       data: result,
     };
   } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : "Error al enviar la entrega";
+    const errorMsg = actionErrorMessage("tareas", err, "Error al enviar la entrega");
     return {
       success: false,
       error: errorMsg,
@@ -82,7 +83,7 @@ export async function gradeAssignmentAction(input: {
       data: result,
     };
   } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : "Error al calificar la entrega";
+    const errorMsg = actionErrorMessage("tareas", err, "Error al calificar la entrega");
     return {
       success: false,
       error: errorMsg,

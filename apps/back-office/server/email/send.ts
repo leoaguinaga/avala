@@ -1,6 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { env } from "@/lib/env";
+import { log } from "@/server/log";
 
 export interface EmailMessage {
   to: string;
@@ -35,11 +36,13 @@ export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
 
   if (!env.RESEND_API_KEY) {
     if (process.env.NODE_ENV === "production") {
-      console.error(`[correo] RESEND_API_KEY no está definida; no se envió «${msg.subject}».`);
+      log.error("correo", `RESEND_API_KEY no está definida; no se envió «${msg.subject}».`);
       return { sent: false, reason: "not_configured" };
     }
-    console.info(
-      `\n[correo] De: ${from}\n[correo] Para: ${msg.to}\n[correo] Asunto: ${msg.subject}\n${msg.text}\n`,
+    // Solo en desarrollo: el correo (con sus enlaces) se imprime para poder seguirlo.
+    log.info(
+      "correo",
+      `sin RESEND_API_KEY, se imprime\nDe: ${from}\nPara: ${msg.to}\nAsunto: ${msg.subject}\n${msg.text}\n`,
     );
     return { sent: true, id: null };
   }
@@ -55,12 +58,15 @@ export async function sendEmail(msg: EmailMessage): Promise<EmailResult> {
       ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
     });
     if (error) {
-      console.error(`[correo] Resend rechazó «${msg.subject}»: ${error.message}`);
+      log.error("correo", `Resend rechazó «${msg.subject}»`, undefined, {
+        reason: error.name,
+        detail: error.message,
+      });
       return { sent: false, reason: error.name };
     }
     return { sent: true, id: data?.id ?? null };
   } catch (err) {
-    console.error(`[correo] No se pudo enviar «${msg.subject}»:`, err);
+    log.error("correo", `No se pudo enviar «${msg.subject}»`, err);
     return { sent: false, reason: "network" };
   }
 }

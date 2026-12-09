@@ -1,12 +1,22 @@
-export interface UploadOptions {
-  type: "cover" | "avatar" | "support" | "logo" | "signature";
+/**
+ * `publicUrl` solo existe para lo público (portada, avatar, logo). Firma y captura de soporte
+ * van al bucket privado: se guarda `fileKey` y el servidor firma la lectura.
+ */
+type PublicType = "cover" | "avatar" | "logo";
+type PrivateType = "support" | "signature";
+
+export interface UploadOptions<T extends PublicType | PrivateType> {
+  type: T;
   file: File;
 }
 
-export async function uploadFileToR2({
+export async function uploadFileToR2<T extends PublicType | PrivateType>({
   type,
   file,
-}: UploadOptions): Promise<{ publicUrl: string; fileKey: string }> {
+}: UploadOptions<T>): Promise<{
+  publicUrl: T extends PublicType ? string : null;
+  fileKey: string;
+}> {
   // Validación de tamaño en el cliente
   const MAX_SIZE = 2 * 1024 * 1024;
   if (file.size > MAX_SIZE) {

@@ -14,6 +14,7 @@ import {
 import { orgInitials } from "@/lib/org-initials";
 import { maskedDni } from "@/lib/panel-format";
 import { requestAccountDeletion } from "@/server/services/student-aula.service";
+import { isUploadKey } from "@/server/services/storage.service";
 
 /**
  * Cuenta en el panel (Figma 07: PC0 menú del perfil, PC1–PC3 ventana General / Seguridad /
@@ -102,7 +103,19 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export async function getPanelAccount(access: OrgAccess): Promise<PanelAccountData> {
   const userId = access.user.id;
   const [u, memberships] = await Promise.all([
-    db.user.findUnique({ where: { id: userId } }),
+    db.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        emailVerified: true,
+        phone: true,
+        documentType: true,
+        documentNumber: true,
+        dniVerifiedAt: true,
+        panelNotify: true,
+      },
+    }),
     db.organizationMember.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -219,14 +232,18 @@ export async function requestPanelAccountDeletion(
 /** «Reportar un problema de la plataforma»: va a Soporte de Avala (ticket sin organización). */
 export async function reportPlatformProblem(
   session: SessionContext | null | undefined,
-  input: { message: string; screenshotUrl?: string | null },
+  input: { message: string; screenshotKey?: string | null },
 ) {
   const user = requireAuth(session);
   const message = input.message.trim();
   if (message.length < 10) {
     throw new AuthorizationError("Cuéntanos un poco más: qué pasó y qué esperabas.", 400);
   }
-  const screenshot = input.screenshotUrl?.trim();
+  // La captura está en el bucket privado: el ticket guarda su clave (support/{uuid}.{ext}).
+  const screenshot = input.screenshotKey?.trim() || null;
+  if (screenshot && !isUploadKey("support", screenshot)) {
+    throw new AuthorizationError("La captura no es válida. Vuelve a adjuntarla.", 400);
+  }
   const t = await db.ticket.create({
     data: {
       userId: user.id,

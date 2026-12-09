@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@/server/db";
 import { assertOrgAdmin, type OrgAccess } from "@/server/policies";
+import { privateMediaUrl } from "@/server/services/storage.service";
 import { maskedDni, startOfLimaMonth } from "@/lib/panel-format";
 
 /**
@@ -97,7 +98,7 @@ const paymentSelect = {
   id: true,
   paymentMethod: true,
   paymentOperationCode: true,
-  paymentReceiptUrl: true,
+  paymentReceiptKey: true,
   paymentSubmittedAt: true,
   paymentAmountReceived: true,
   reservedUntil: true,
@@ -138,12 +139,25 @@ export interface PaymentRow {
   updatedAt: Date;
 }
 
-function toRow(p: PaymentRecord, org: OrgPaymentData | null): PaymentRow {
+/** El comprobante está en el bucket privado: se firma aquí, ya comprobado que es admin de la org. */
+async function toRows(records: PaymentRecord[], org: OrgPaymentData | null): Promise<PaymentRow[]> {
+  return Promise.all(
+    records.map(async (p) =>
+      toRow(p, org, p.paymentReceiptKey ? await privateMediaUrl(p.paymentReceiptKey) : null),
+    ),
+  );
+}
+
+function toRow(
+  p: PaymentRecord,
+  org: OrgPaymentData | null,
+  receiptUrl: string | null,
+): PaymentRow {
   const price = p.group?.pricePen ?? p.course.pricePen;
   const name = methodName(p.paymentMethod, org);
   const method = p.paymentOperationCode
     ? `${name} · op. ${p.paymentOperationCode}`
-    : p.paymentReceiptUrl
+    : p.paymentReceiptKey
       ? `${name} · captura`
       : name;
   return {
@@ -157,7 +171,7 @@ function toRow(p: PaymentRecord, org: OrgPaymentData | null): PaymentRow {
     method,
     destination: methodDestination(p.paymentMethod, org),
     operation: p.paymentOperationCode,
-    receiptUrl: p.paymentReceiptUrl,
+    receiptUrl,
     submittedAt: p.paymentSubmittedAt,
     reservedUntil: p.reservedUntil,
     observedReason: p.observedReason,
@@ -215,7 +229,7 @@ export async function getPaymentsToConfirm(access: OrgAccess): Promise<ToConfirm
     if (p.paymentMethod && !methods.includes(label)) methods.push(label);
   }
   return {
-    rows: rows.map((r) => toRow(r, org)),
+    rows: await toRows(rows, org),
     count: all.length,
     total: all.reduce((sum, p) => sum + Number(p.group?.pricePen ?? p.course.pricePen ?? 0), 0),
     methods,
@@ -326,7 +340,7 @@ export async function listObservedPayments(access: OrgAccess): Promise<PaymentRo
       select: paymentSelect,
     }),
   ]);
-  return rows.map((r) => toRow(r, org));
+  return toRows(rows, org);
 }
 
 export interface ConfirmedTabData {
@@ -360,7 +374,7 @@ export async function listConfirmedPayments(
     }),
   ]);
   return {
-    rows: rows.map((r) => toRow(r, org)),
+    rows: await toRows(rows, org),
     count: all.length,
     total: all.reduce(
       (sum, p) =>

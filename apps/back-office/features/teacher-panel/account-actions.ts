@@ -1,5 +1,7 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
+import { recordAuditSafe } from "@/server/audit";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth, getSession } from "@/server/auth";
@@ -27,7 +29,7 @@ async function run(
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "No se pudo guardar. Intenta de nuevo.",
+      error: actionErrorMessage("cuenta", err, "No se pudo guardar. Intenta de nuevo."),
     };
   }
 }
@@ -44,8 +46,8 @@ export async function requestPanelDeletionAction(reason: string) {
   return run((s) => requestPanelAccountDeletion(s, reason));
 }
 
-export async function reportProblemAction(message: string, screenshotUrl: string | null) {
-  return run((s) => reportPlatformProblem(s, { message, screenshotUrl }));
+export async function reportProblemAction(message: string, screenshotKey: string | null) {
+  return run((s) => reportPlatformProblem(s, { message, screenshotKey }));
 }
 
 /** Cierra una sesión abierta en otro dispositivo (Seguridad · Dónde has iniciado sesión). */
@@ -61,8 +63,13 @@ export async function revokeSessionAction(sessionId: string): Promise<AccountRes
       return { success: false, error: "Para salir de este dispositivo usa «Cerrar sesión»." };
     }
     await auth.api.revokeSession({ headers: h, body: { token: target.token } });
+    await recordAuditSafe({
+      actorId: current.user.id,
+      action: "REVOKE_SESSION",
+      target: { type: "Session", id: target.id },
+    });
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "No se pudo cerrar" };
+    return { success: false, error: actionErrorMessage("cuenta", err, "No se pudo cerrar") };
   }
 }

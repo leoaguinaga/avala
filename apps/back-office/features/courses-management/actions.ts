@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { getActiveOrganizationId } from "@/server/org-context";
@@ -45,7 +46,7 @@ export async function createCourseAction(input: z.infer<typeof CreateCourseSchem
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al crear curso",
+      error: actionErrorMessage("cursos", err, "Error al crear curso"),
     };
   }
 }
@@ -72,7 +73,7 @@ export async function togglePublishCourseAction(courseId: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al cambiar estado de publicación",
+      error: actionErrorMessage("cursos", err, "Error al cambiar estado de publicación"),
     };
   }
 }
@@ -91,7 +92,7 @@ export async function addModuleAction(courseId: string, title: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al agregar módulo",
+      error: actionErrorMessage("cursos", err, "Error al agregar módulo"),
     };
   }
 }
@@ -110,7 +111,7 @@ export async function addLessonAction(moduleId: string, input: LessonInput) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al agregar lección",
+      error: actionErrorMessage("cursos", err, "Error al agregar lección"),
     };
   }
 }
@@ -129,7 +130,7 @@ export async function deleteLessonAction(lessonId: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al eliminar lección",
+      error: actionErrorMessage("cursos", err, "Error al eliminar lección"),
     };
   }
 }

@@ -5,7 +5,10 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Las relaciones anidadas (include/select) salen en una sola consulta con JOIN LATERAL en vez de
+  // una por nivel. Con la BD remota (Neon) cada ida y vuelta cuesta: el aula bajaba de ~10 a 1.
+  previewFeatures = ["relationJoins"]
 }
 
 /// Cómo se llaman los bloques del curso (P3 «Organizar por»).
@@ -101,6 +104,7 @@ model Organization {
   signers     OrgSigner[]
   invitations Invitation[]
   tickets     Ticket[]
+  auditLogs   AuditLog[]
 
   @@map("organizations")
 }
@@ -407,7 +411,7 @@ model Enrollment {
   completedAt           DateTime?
   paymentMethod         String? // "YAPE", "PLIN", "TRANSFER"
   paymentOperationCode  String?
-  paymentReceiptUrl     String?
+  paymentReceiptKey     String? // Clave en el bucket privado: receipts/{uuid}.{ext}
   paymentSubmittedAt    DateTime?
   paymentAmountReceived Decimal?         @db.Decimal(8, 2)
   observedReason        String?
@@ -575,6 +579,7 @@ model Ticket {
   @@map("tickets")
 }
 
+/// Registro de auditoría (regla R6). Se escribe solo con `recordAudit` de server/audit.ts.
 model AuditLog {
   id         String   @id @default(cuid())
   action     String // "CONFIRM_PAYMENT", "GRADE_SUBMISSION", "ISSUE_CERTIFICATE", "REVOKE_CERTIFICATE"
@@ -586,6 +591,13 @@ model AuditLog {
   actorId String
   actor   User   @relation("ActorAuditLogs", fields: [actorId], references: [id])
 
+  /// Organización donde ocurrió. Nulo = acción de la cuenta (contraseña, sesiones) o registro previo.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
   @@map("audit_logs")
 }
 

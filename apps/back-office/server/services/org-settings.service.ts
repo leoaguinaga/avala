@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { db } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import {
   assertOrgAdmin,
   assertOrgOwner,
@@ -9,7 +10,7 @@ import {
   type OrgAccess,
 } from "@/server/policies";
 import { peekNextReceiptNumber } from "@/server/services/payments.service";
-import { mediaUrlForKey } from "@/server/services/storage.service";
+import { isUploadKey, privateMediaUrl } from "@/server/services/storage.service";
 
 /**
  * Configuración de la organización (plan 004 §4, Figma 07 · P9g General, P9 Marca, P9p Pagos,
@@ -115,14 +116,17 @@ export async function getOrgSettings(access: OrgAccess): Promise<OrgSettings> {
       paymentsWhatsapp: str(org.paymentsWhatsapp),
       nextReceipt,
     },
-    signers: org.signers.map((s) => ({
-      id: s.id,
-      name: s.name,
-      role: s.role,
-      signatureKey: s.signatureKey,
-      signatureUrl: s.signatureKey ? mediaUrlForKey(s.signatureKey) : null,
-      order: s.order,
-    })),
+    // La firma vale como firma: bucket privado, URL firmada solo para el admin de la org.
+    signers: await Promise.all(
+      org.signers.map(async (s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        signatureKey: s.signatureKey,
+        signatureUrl: s.signatureKey ? await privateMediaUrl(s.signatureKey) : null,
+        order: s.order,
+      })),
+    ),
     transferTo: members.map((m) => ({
       memberId: m.id,
       name: m.user.name,
@@ -202,10 +206,7 @@ export const signerSchema = z.object({
   signatureKey: z
     .string()
     .trim()
-    .refine(
-      (v) => v === "" || /^signatures\/[0-9a-f-]{36}\.(png|jpg|webp)$/.test(v),
-      "Archivo de firma no válido",
-    )
+    .refine((v) => v === "" || isUploadKey("signature", v), "Archivo de firma no válido")
     .transform((v) => (v === "" ? null : v)),
 });
 
@@ -216,15 +217,13 @@ function parse<T extends z.ZodTypeAny>(schema: T, input: unknown): z.output<T> {
   return r.data;
 }
 
-async function audit(access: OrgAccess, action: string, metadata: object) {
-  await db.auditLog.create({
-    data: {
-      actorId: access.user.id,
-      action,
-      targetType: "Organization",
-      targetId: access.organizationId,
-      metadata: JSON.parse(JSON.stringify(metadata)),
-    },
+async function audit(access: OrgAccess, action: string, metadata: Record<string, unknown>) {
+  await recordAudit({
+    actorId: access.user.id,
+    action,
+    target: { type: "Organization", id: access.organizationId },
+    organizationId: access.organizationId,
+    metadata,
   });
 }
 

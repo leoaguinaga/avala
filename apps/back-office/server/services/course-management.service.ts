@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import {
   SessionContext,
   ORG_ADMIN_ROLES,
@@ -111,17 +112,15 @@ export async function createCourse(
   });
 
   // Registro de Auditoría
-  await prisma.auditLog.create({
-    data: {
-      actorId: user.id,
-      action: "CREATE_COURSE",
-      targetType: "Course",
-      targetId: course.id,
-      metadata: {
-        title: course.title,
-        slug: course.slug,
-        published: course.published,
-      },
+  await recordAudit({
+    actorId: user.id,
+    action: "CREATE_COURSE",
+    target: { type: "Course", id: course.id },
+    organizationId,
+    metadata: {
+      title: course.title,
+      slug: course.slug,
+      published: course.published,
     },
   });
 
@@ -163,16 +162,14 @@ export async function toggleCoursePublish(
     },
   });
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: access.user.id,
-      action: updated.published ? "PUBLISH_COURSE" : "UNPUBLISH_COURSE",
-      targetType: "Course",
-      targetId: updated.id,
-      metadata: {
-        published: updated.published,
-        slug: updated.slug,
-      },
+  await recordAudit({
+    actorId: access.user.id,
+    action: updated.published ? "PUBLISH_COURSE" : "UNPUBLISH_COURSE",
+    target: { type: "Course", id: updated.id },
+    organizationId: course.organizationId,
+    metadata: {
+      published: updated.published,
+      slug: updated.slug,
     },
   });
 
@@ -305,12 +302,27 @@ export async function deleteLessonFromModule(
     throw new AuthorizationError("Lección no encontrada", 404);
   }
 
-  assertCanEditCourse(
+  const user = assertCanEditCourse(
     await requireOrgRole(session, lesson.module.course.organizationId),
     lesson.module.course,
   );
 
-  return await prisma.lesson.delete({
+  const deleted = await prisma.lesson.delete({
     where: { id: lessonId },
   });
+
+  await recordAudit({
+    actorId: user.id,
+    action: "DELETE_LESSON",
+    target: { type: "Lesson", id: lesson.id },
+    organizationId: lesson.module.course.organizationId,
+    metadata: {
+      courseId: lesson.module.courseId,
+      moduleId: lesson.moduleId,
+      title: lesson.title,
+      kind: lesson.kind,
+    },
+  });
+
+  return deleted;
 }

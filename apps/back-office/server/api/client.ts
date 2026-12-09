@@ -4,6 +4,7 @@ import { CLIENT_IP_HEADER, SERVICE_KEY_HEADER } from "@avala/contracts";
 import { auth } from "@/server/auth";
 import { checkRateLimit } from "@/server/rate-limit";
 import { ApiError } from "./respond";
+import { log } from "@/server/log";
 
 function sameSecret(a: string, b: string): boolean {
   const ba = Buffer.from(a);
@@ -24,7 +25,7 @@ export function isTrustedService(req: Request): boolean {
  */
 export function requireService(req: Request): void {
   if (!process.env.AVALA_SERVICE_KEY) {
-    console.error("[api/v1] Falta AVALA_SERVICE_KEY: los endpoints de servicio están cerrados.");
+    log.error("api/v1", "Falta AVALA_SERVICE_KEY: los endpoints de servicio están cerrados.");
     throw new ApiError("internal", "Servicio no configurado.");
   }
   if (!isTrustedService(req)) throw new ApiError("unauthorized", "Clave de servicio inválida.");

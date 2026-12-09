@@ -849,6 +849,7 @@ async function main() {
       action: "ISSUE_CERTIFICATE",
       targetType: "Certificate",
       targetId: "AVL-7Q4K-2M9X",
+      organizationId: alturaSegura.id,
       metadata: { code: "AVL-7Q4K-2M9X" },
       createdAt: daysAgo(3),
     },

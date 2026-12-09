@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import {
   SessionContext,
   requireAuth,
@@ -331,17 +332,15 @@ export async function checkAndCompleteCourse(enrollmentId: string): Promise<bool
     },
   });
 
-  await prisma.auditLog.create({
-    data: {
-      actorId: enrollment.userId,
-      action: "COMPLETE_COURSE",
-      targetType: "Enrollment",
-      targetId: enrollment.id,
-      metadata: {
-        courseId: enrollment.courseId,
-        courseTitle: enrollment.course.title,
-        completedAt: new Date().toISOString(),
-      },
+  await recordAudit({
+    actorId: enrollment.userId,
+    action: "COMPLETE_COURSE",
+    target: { type: "Enrollment", id: enrollment.id },
+    organizationId: enrollment.course.organizationId,
+    metadata: {
+      courseId: enrollment.courseId,
+      courseTitle: enrollment.course.title,
+      completedAt: new Date().toISOString(),
     },
   });
 

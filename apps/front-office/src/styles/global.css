@@ -28,6 +28,7 @@
   --animate-ping-ok: ping-ok 2s var(--ease-out) infinite;
   --animate-pop-in: pop-in 0.45s var(--ease-out) both;
   --animate-pop-out: pop-out 0.2s var(--ease-out) forwards;
+  --animate-menu-in: menu-in 0.2s var(--ease-out) both;
 
   /* Landing (/). Las demoras van en --ad (no se hereda; ver @property abajo). */
   --animate-cert-rise: cert-rise 0.9s var(--ease-out) 0.2s both;
@@ -109,6 +110,12 @@
     from {
       opacity: 0;
       transform: translateY(16px) scale(0.97);
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.98);
     }
   }
   @keyframes pop-out {

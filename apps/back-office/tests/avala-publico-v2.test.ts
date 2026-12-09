@@ -29,6 +29,9 @@ vi.mock("@/server/db", () => {
     certificateVerification: {
       create: vi.fn(),
     },
+    auditLog: {
+      create: vi.fn(),
+    },
   };
 
   return {

@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { z } from "zod";
 import { getSession } from "@/server/auth";
 import { revalidatePath } from "next/cache";
@@ -30,7 +31,7 @@ export async function issueCertificateAction(enrollmentId: string) {
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al emitir certificado",
+      error: actionErrorMessage("certificados", err, "Error al emitir certificado"),
     };
   }
 }
@@ -52,7 +53,7 @@ export async function revokeCertificateAction(input: z.infer<typeof RevokeSchema
   } catch (err: unknown) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Error al revocar certificado",
+      error: actionErrorMessage("certificados", err, "Error al revocar certificado"),
     };
   }
 }

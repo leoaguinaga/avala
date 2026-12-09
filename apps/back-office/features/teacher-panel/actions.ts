@@ -1,5 +1,6 @@
 "use server";
 
+import { actionErrorMessage } from "@/server/log";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/server/auth";
 import {
@@ -63,7 +64,7 @@ async function run(fn: () => Promise<unknown>, paths: string[] = []): Promise<Ac
     for (const p of paths) revalidatePath(p);
     return { success: true };
   } catch (err) {
-    return { success: false, error: err instanceof Error ? err.message : "No se pudo guardar" };
+    return { success: false, error: actionErrorMessage("panel", err, "No se pudo guardar") };
   }
 }
 
@@ -181,7 +182,7 @@ async function batch(ids: string[], fn: (id: string) => Promise<unknown>): Promi
       await fn(id);
       result.done++;
     } catch (err) {
-      result.failed.push({ id, error: err instanceof Error ? err.message : "No se pudo guardar" });
+      result.failed.push({ id, error: actionErrorMessage("panel", err, "No se pudo guardar") });
     }
   }
   if (result.done > 0) {
@@ -265,6 +266,6 @@ export async function certificateDetailAction(
     const detail = await getCertificateDetail(access, code);
     return detail ? { ok: true, detail } : { ok: false, error: "Certificado no encontrado" };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "No se pudo cargar" };
+    return { ok: false, error: actionErrorMessage("panel", err, "No se pudo cargar") };
   }
 }

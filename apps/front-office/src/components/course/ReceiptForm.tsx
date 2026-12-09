@@ -29,7 +29,7 @@ export default function ReceiptForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const rc = useReceipt(token, setError);
-  const uploading = !!rc.file && !rc.file.url;
+  const uploading = !!rc.file && !rc.file.key;
 
   return (
     <form

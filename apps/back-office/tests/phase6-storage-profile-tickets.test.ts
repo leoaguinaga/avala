@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   validateUploadParams,
   generatePresignedUploadUrl,
+  isUploadKey,
+  mediaUrlForKey,
+  privateMediaUrl,
   MAX_FILE_SIZE_BYTES,
 } from "../server/services/storage.service";
 import { getUserProfile, updateUserProfile } from "../server/services/profile.service";
@@ -120,6 +123,49 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
       });
 
       expect(avatarRes.fileKey).toMatch(/^avatars\/[a-f0-9-]+\.webp$/);
+    });
+  });
+
+  describe("1b. Bucket público y bucket privado", () => {
+    it("lo privado (comprobante, firma, soporte) no tiene URL pública", async () => {
+      for (const type of ["receipt", "signature", "support"] as const) {
+        const res = await generatePresignedUploadUrl({
+          type,
+          mimeType: "image/png",
+          sizeBytes: 1000,
+        });
+        expect(res.publicUrl).toBeNull();
+        expect(isUploadKey(type, res.fileKey)).toBe(true);
+      }
+    });
+
+    it("lo público (portada, avatar, logo) sí la tiene", async () => {
+      const res = await generatePresignedUploadUrl({
+        type: "logo",
+        mimeType: "image/png",
+        sizeBytes: 1000,
+      });
+      expect(res.publicUrl).toEqual(expect.any(String));
+    });
+
+    it("rechaza un tipo de subida desconocido", () => {
+      expect(() =>
+        validateUploadParams({ type: "otro" as never, mimeType: "image/png", sizeBytes: 1 }),
+      ).toThrow(/Tipo de subida no válido/);
+    });
+
+    it("isUploadKey solo acepta claves que generó el servidor para ese tipo", () => {
+      const uuid = "0f8e4b9c-1d2e-4f3a-9b8c-7d6e5f4a3b2c";
+      expect(isUploadKey("receipt", `receipts/${uuid}.jpg`)).toBe(true);
+      expect(isUploadKey("receipt", `signatures/${uuid}.jpg`)).toBe(false);
+      expect(isUploadKey("receipt", `receipts/../${uuid}.jpg`)).toBe(false);
+      expect(isUploadKey("receipt", `https://x.com/receipts/${uuid}.jpg`)).toBe(false);
+    });
+
+    it("no entrega URL pública de un archivo privado ni firma uno público", async () => {
+      expect(() => mediaUrlForKey("receipts/a.png")).toThrow(/privado/);
+      await expect(privateMediaUrl("avatars/a.png")).rejects.toThrow(/No es un archivo privado/);
+      expect(await privateMediaUrl("certificates/ABC.pdf")).toContain("/api/upload/local");
     });
   });
 

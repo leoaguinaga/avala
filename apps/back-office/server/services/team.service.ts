@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { db } from "@/server/db";
+import { recordAudit } from "@/server/audit";
 import {
   assertOrgAdmin,
   assertOrgOwner,
@@ -178,15 +179,18 @@ export const inviteSchema = z.object({
     .transform((v) => (v === "" ? null : v)),
 });
 
-async function audit(access: OrgAccess, action: string, targetId: string, metadata: object) {
-  await db.auditLog.create({
-    data: {
-      actorId: access.user.id,
-      action,
-      targetType: "OrganizationMember",
-      targetId,
-      metadata: JSON.parse(JSON.stringify(metadata)),
-    },
+async function audit(
+  access: OrgAccess,
+  action: string,
+  targetId: string,
+  metadata: Record<string, unknown>,
+) {
+  await recordAudit({
+    actorId: access.user.id,
+    action,
+    target: { type: "OrganizationMember", id: targetId },
+    organizationId: access.organizationId,
+    metadata,
   });
 }
 
