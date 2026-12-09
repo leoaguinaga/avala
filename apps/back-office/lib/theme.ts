@@ -6,7 +6,14 @@
 export type Theme = "light" | "dark" | "system";
 export const THEME_KEY = "avala-theme";
 
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}`;
+/** Rutas que respetan el tema elegido: el aula del alumno, su cuenta y el panel (no la vista de alumno). */
+const THEMED_PATHS = String.raw`^/(aula|cuenta)(/|$)|^/panel(/(?!vista-alumno)|$)`;
+
+/**
+ * Va en el <head> del layout raíz, que solo se dibuja en el servidor: un <script> que React crea en el
+ * cliente (al navegar hacia el aula) no se ejecuta. Al navegar, lo aplica <ThemeSync />.
+ */
+export const THEME_SCRIPT = `try{if(new RegExp(${JSON.stringify(THEMED_PATHS)}).test(location.pathname)){var t=localStorage.getItem("${THEME_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}}catch(e){}`;
 
 export function readTheme(): Theme {
   try {

@@ -10,7 +10,7 @@ import { AulaFrame } from "@/features/aula/components/aula-frame";
 import { KnownCoursesProvider } from "@/components/known-courses";
 import { AccountDialogProvider } from "@/features/aula/components/account-dialog";
 import { getAccount, getAulaShell } from "@/server/services/student-aula.service";
-import { THEME_SCRIPT } from "@/lib/theme";
+import { ThemeSync } from "@/components/theme-sync";
 
 
 // Regla RNF y Caché: El campus autenticado es dinámico y nunca se pre-renderiza estático ni se cachea
@@ -39,7 +39,7 @@ export default async function CampusLayout({
     const [shell, account] = await Promise.all([getAulaShell(session), getAccount(session)]);
     return (
       <AccountDialogProvider account={account}>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <ThemeSync />
         <KnownCoursesProvider courses={shell.courses}>
           <AulaFrame sidebar={<AulaSidebar shell={shell} />}>{children}</AulaFrame>
         </KnownCoursesProvider>

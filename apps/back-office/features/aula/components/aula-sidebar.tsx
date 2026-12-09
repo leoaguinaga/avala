@@ -16,7 +16,6 @@ import {
   Menu as MenuIcon,
   Repeat,
   User,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { OrgMark } from "@/components/avala/org-mark";
@@ -78,14 +77,6 @@ export function AulaSidebar({ shell }: { shell: AulaShell | null }) {
           )}
           inert={!open}
         >
-          <button
-            type="button"
-            aria-label="Cerrar menú"
-            onClick={() => setOpen(false)}
-            className="text-muted-foreground absolute right-2 top-2 flex size-9 items-center justify-center"
-          >
-            <X aria-hidden className="size-5" />
-          </button>
           <SidebarBody shell={shell} onNavigate={() => setOpen(false)} />
         </div>
       </div>
