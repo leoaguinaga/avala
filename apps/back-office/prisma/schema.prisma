@@ -162,6 +162,9 @@ model User {
   // Avisos del aula (modal Cuenta · General): plazos, clases en vivo y respuestas.
   notifyEmail    Boolean @default(true)
   notifyWhatsapp Boolean @default(true)
+  /// Avisos del panel (Cuenta · General, PC1): { grading|questions|live|digest: { email, whatsapp } }.
+  /// Nulo = valores por defecto de server/services/panel-account.service.ts.
+  panelNotify    Json?
 
   // Relaciones Better Auth
   sessions Session[]

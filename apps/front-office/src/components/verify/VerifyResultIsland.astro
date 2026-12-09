@@ -1,0 +1,30 @@
+---
+/**
+ * Server island de /v/[codigo]: consulta el registro (cada consulta cuenta para el límite por
+ * visitante) y dibuja el resultado. La isla no puede cambiar el estado HTTP de la página: «no
+ * encontrado» y «demasiadas consultas» salen con 200.
+ */
+import { verificationResponse } from "@avala/contracts";
+import VerifyResult, { type VerifyView } from "./VerifyResult.astro";
+import IslandMeta from "../site/IslandMeta.astro";
+import { callApi, clientIp } from "../../lib/api";
+
+interface Props {
+  raw: string;
+}
+const { raw } = Astro.props;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const r = await callApi(`/certificates/${encodeURIComponent(raw)}`, verificationResponse, {
+  clientIp: clientIp(Astro),
+});
+
+let view: VerifyView;
+if (r.ok) view = r.data.state === "VALID" ? "ok" : r.data.state === "REVOKED" ? "risk" : "warn";
+else if (r.status === 429) view = "limited";
+else if (r.status === 404 || r.status === 400) view = "nf";
+else throw new Error(`Verificación no disponible (${r.status}): ${r.message}`);
+const cert = r.ok ? r.data : null;
+---
+
+<IslandMeta title={cert ? `Verificación ${cert.code}` : "Verificación de certificado"} noindex />
+<VerifyResult result={{ view, cert }} raw={raw} />

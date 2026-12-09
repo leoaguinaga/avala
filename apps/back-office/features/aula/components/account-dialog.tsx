@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { validatePasswordRules } from "@/lib/password-rules";
+import { readTheme, saveTheme, type Theme } from "@/lib/theme";
 import {
   changePasswordAction,
   listSessionsAction,
@@ -331,37 +332,12 @@ function GeneralTab({ account }: { account: AccountData }) {
   );
 }
 
-type Theme = "light" | "dark" | "system";
-const THEME_KEY = "avala-theme";
-
-function readTheme(): Theme {
-  try {
-    const v = localStorage.getItem(THEME_KEY);
-    return v === "light" || v === "dark" ? v : "system";
-  } catch {
-    return "system";
-  }
-}
-
-export function applyTheme(theme: Theme) {
-  const dark =
-    theme === "dark" ||
-    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
-}
-
 function ThemePicker() {
   // Solo se monta en el cliente (dentro del modal abierto), así que puede leer el almacenamiento.
   const [theme, setTheme] = useState<Theme>(readTheme);
   const choose = (t: Theme) => {
     setTheme(t);
-    try {
-      if (t === "system") localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, t);
-    } catch {
-      /* sin almacenamiento: solo esta pestaña */
-    }
-    applyTheme(t);
+    saveTheme(t);
   };
   const options: { key: Theme; label: string; icon: LucideIcon }[] = [
     { key: "light", label: "Claro", icon: Sun },
@@ -516,7 +492,7 @@ function SecurityTab({ email }: { email: string }) {
   );
 }
 
-function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) {
+export function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [pending, start] = useTransition();
@@ -588,7 +564,14 @@ function PasswordForm({ email, onDone }: { email: string; onDone: () => void }) 
   );
 }
 
-function DeleteForm({ onDone }: { onDone: () => void }) {
+export function DeleteForm({
+  onDone,
+  action = requestDeletionAction,
+}: {
+  onDone: () => void;
+  /** El panel pasa la suya: la propietaria no puede eliminar su cuenta sin transferir la organización. */
+  action?: (reason: string) => Promise<{ success: true } | { success: false; error: string }>;
+}) {
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState("");
   const [pending, start] = useTransition();
@@ -597,7 +580,7 @@ function DeleteForm({ onDone }: { onDone: () => void }) {
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const res = await requestDeletionAction(reason);
+          const res = await action(reason);
           if (!res.success) return void toast.error(res.error);
           toast.success("Recibimos tu solicitud. Te escribiremos por correo para confirmarla.");
           onDone();

@@ -1,0 +1,41 @@
+---
+/**
+ * Server island de /mi-perfil: reenvía la cookie de sesión a /api/v1/me/profile y dibuja el perfil.
+ * Si la sesión venció (401), lleva a Ingresar desde el navegador: la isla no puede redirigir.
+ */
+import { ME_API, myProfileResponse } from "@avala/contracts";
+import MyProfile from "./MyProfile.astro";
+import { callApi, clientIp } from "../../lib/api";
+import { appHref } from "../../lib/links";
+import { sessionCookie } from "../../lib/session";
+
+interface Props {
+  welcome: boolean;
+}
+const { welcome } = Astro.props;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const login = appHref(
+  `/ingresar?from=${encodeURIComponent(new URL("/mi-perfil", Astro.url).toString())}`,
+);
+const cookie = sessionCookie(Astro.request);
+const r = cookie
+  ? await callApi("/profile", myProfileResponse, {
+      base: ME_API,
+      cookie,
+      clientIp: clientIp(Astro),
+    })
+  : null;
+if (r && !r.ok && r.status !== 401) throw new Error(r.message);
+const data = r?.ok ? r.data : null;
+---
+
+{
+  data ? (
+    <MyProfile data={data} welcome={welcome} />
+  ) : (
+    <script is:inline define:vars={{ login }}>
+      location.replace(login);
+    </script>
+  )
+}

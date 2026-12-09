@@ -2,26 +2,20 @@
 /**
  * Landing. Prototipo: docs/propuestas/landing.html.
  * SSR con caché compartida de 5 minutos: el certificado de ejemplo se dibuja en el servidor y los
- * cursos destacados vienen de la API. Testimonios, panel y certificado son de ejemplo y lo dicen.
+ * cursos destacados llegan en una server island (LandingCatalogIsland). Testimonios, panel y certificado son de ejemplo y lo dicen.
  */
-import { listCoursesResponse } from "@avala/contracts";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import Certificate from "../components/certificate/Certificate.astro";
 import LandingCatalog from "../components/landing/LandingCatalog.tsx";
-import { getOrNull, clientIp } from "../lib/api";
-import { byStart } from "../lib/catalog";
+import LandingCatalogIsland from "../components/landing/LandingCatalogIsland.astro";
 import { exampleCertificate } from "../lib/example-certificate";
 import { button, wrap } from "../lib/ui";
 
 export const prerender = false;
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 
-const [cert, data] = await Promise.all([
-  exampleCertificate(Astro.url),
-  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
-]);
-const courses = data?.courses ?? [];
-const featured = [...courses].sort(byStart).slice(0, 8);
+// Sin BD: los cursos llegan en una server island (skeleton 1:1 mientras tanto, CLAUDE.md).
+const cert = await exampleCertificate(Astro.url);
 
 const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
 const sec = "scroll-mt-[88px] py-[clamp(88px,12vw,160px)]";
@@ -451,7 +445,9 @@ const ti = "grid size-7 flex-none place-items-center rounded-full";
           </svg>
         </a>
       </div>
-      <LandingCatalog client:visible courses={featured} total={courses.length} qr={cert.qrSvg} />
+      <LandingCatalogIsland server:defer>
+        <LandingCatalog slot="fallback" courses={null} total={0} qr={cert.qrSvg} />
+      </LandingCatalogIsland>
     </div>
   </section>
 

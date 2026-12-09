@@ -1,6 +1,7 @@
 /**
  * Catálogo de una organización (/o/[slug]): lista de filas con buscador, temas y orden.
  * Prototipo: docs/propuestas/organizacion.html (.tools, .list, .row).
+ * Con `courses={null}` dibuja su skeleton 1:1 (fallback de la server island).
  */
 import { useEffect, useMemo, useState } from "react";
 import type { PublicCourseCard } from "@avala/contracts";
@@ -17,6 +18,10 @@ import {
   SearchBox,
   SortSelect,
 } from "./parts";
+import { Bone, InlineBone, LoadingStatus } from "../skeleton/bones";
+
+/** Filas que dibuja el skeleton (cantidad típica de cursos de una organización). */
+const LOADING_ROWS = 4;
 
 type Sort = "start" | "price" | "hours";
 const SORTS: [Sort, string][] = [
@@ -29,8 +34,24 @@ export default function OrgCatalog({
   courses,
   miniQr,
 }: {
+  courses: PublicCourseCard[] | null;
+  miniQr: string;
+}) {
+  return courses === null ? (
+    <OrgCatalogView courses={[]} miniQr={miniQr} loading />
+  ) : (
+    <OrgCatalogView courses={courses} miniQr={miniQr} />
+  );
+}
+
+function OrgCatalogView({
+  courses,
+  miniQr,
+  loading = false,
+}: {
   courses: PublicCourseCard[];
   miniQr: string;
+  loading?: boolean;
 }) {
   const cats = useMemo(
     () => ["Todos", ...Array.from(new Set(courses.map((c) => c.category))).sort()],
@@ -91,6 +112,7 @@ export default function OrgCatalog({
           value={cat}
           onChange={setCat}
           label="Filtrar por tema"
+          pending={loading ? ["6em", "7.5em", "5em"] : undefined}
           className="max-[620px]:basis-full"
         />
         <SortSelect
@@ -106,7 +128,9 @@ export default function OrgCatalog({
         className="border-line-2 mt-4 overflow-hidden rounded-3xl border bg-white"
         aria-live="polite"
       >
-        {items.length === 0 ? (
+        {loading ? (
+          Array.from({ length: LOADING_ROWS }, (_, i) => <RowBone key={i} i={i} miniQr={miniQr} />)
+        ) : items.length === 0 ? (
           <Empty
             className="py-16"
             title={
@@ -185,9 +209,54 @@ export default function OrgCatalog({
       <div className="text-muted mt-4 flex flex-wrap justify-between gap-3 text-[13px]">
         <span>Precios en soles.</span>
         <span className="tabular-nums">
-          {items.length} de {courses.length} cursos
+          {loading ? <InlineBone w="7em" /> : `${items.length} de ${courses.length} cursos`}
         </span>
+        {loading && <LoadingStatus />}
       </div>
     </>
+  );
+}
+
+/** Fila en hueso: mismo grid y medidas que la fila real (con etiqueta, como casi todos los cursos). */
+function RowBone({ i, miniQr }: { i: number; miniQr: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="border-line-2 grid grid-cols-[132px_minmax(0,1fr)_auto_auto_20px] items-center gap-6 border-t py-4 pl-4 pr-6 first:border-t-0 max-[980px]:grid-cols-[110px_minmax(0,1fr)_auto_20px] max-[620px]:grid-cols-[76px_minmax(0,1fr)_16px] max-[620px]:gap-3.5 max-[620px]:py-3.5 max-[620px]:pl-3 max-[620px]:pr-3.5"
+    >
+      <div className="bg-paper outline-black/7 relative flex aspect-[297/210] flex-col overflow-hidden rounded-lg px-2.5 py-[9px] shadow-[0_8px_18px_-12px_rgba(16,24,40,.35)] outline-1 max-[620px]:p-1.5">
+        <Bone className="size-3 rounded-[3px] max-[620px]:size-[9px]" />
+        <b className="mt-auto line-clamp-2 max-w-[70%] text-[10.5px] font-normal leading-[1.1] max-[620px]:hidden">
+          <InlineBone w="100%" />
+          <br />
+          <InlineBone w="60%" />
+        </b>
+        <span
+          className="absolute bottom-2 right-2 size-[18px] max-[620px]:bottom-[5px] max-[620px]:right-[5px] max-[620px]:size-[13px] [&_svg]:size-full"
+          dangerouslySetInnerHTML={{ __html: miniQr }}
+        />
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h3 className="m-0 text-lg font-medium leading-tight tracking-[-.015em] max-[620px]:text-base">
+            <InlineBone w={["14em", "11em", "16em", "12em"][i % 4]} />
+          </h3>
+        </div>
+        <div className="mt-1 text-sm leading-normal max-[620px]:text-[13px]">
+          <InlineBone w="18em" className="max-w-full" />
+        </div>
+      </div>
+      <span className="text-ok flex items-center gap-1.5 whitespace-nowrap text-[13px] max-[980px]:hidden">
+        <IconShield className="size-3.5 stroke-[2.2]" />
+        Certificado verificable
+      </span>
+      <div className="whitespace-nowrap text-right font-mono text-[17px] font-medium leading-[normal] max-[620px]:col-start-2 max-[620px]:-mt-1.5 max-[620px]:text-left max-[620px]:text-[15px]">
+        <InlineBone w="3.6em" />
+        <small className="text-muted mt-0.5 block font-sans text-xs font-normal leading-[normal] max-[620px]:ml-1.5 max-[620px]:inline">
+          pago único
+        </small>
+      </div>
+      <IconChevron className="size-5 stroke-2 text-[#b0b0b6] max-[620px]:col-start-3 max-[620px]:row-start-1" />
+    </div>
   );
 }

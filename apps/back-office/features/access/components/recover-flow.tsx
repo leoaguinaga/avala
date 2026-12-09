@@ -5,6 +5,7 @@ import Link from "next/link";
 import { maskEmail, validatePasswordRules } from "@/lib/password-rules";
 import { requestPasswordResetAction, resetPasswordAction } from "@/features/access/actions";
 import { cn } from "@/lib/utils";
+import { InlineBone, LoadingStatus } from "@/components/ui/skeleton";
 import {
   AuthAlert,
   AuthAlt,
@@ -227,6 +228,16 @@ export function ResetFlow({
   );
 }
 
+/** Skeleton 1:1 de /recuperar/[token]: el mismo formulario, inerte, con el correo en hueso. */
+export function ResetFlowSkeleton() {
+  return (
+    <div inert aria-busy>
+      <LoadingStatus />
+      <NewPasswordForm token="" skeleton onDone={() => {}} onExpired={() => {}} />
+    </div>
+  );
+}
+
 const STRENGTH = ["", "Débil", "Aceptable", "Buena", "Muy buena"];
 const METER_COLOR = ["", "bg-danger", "bg-warning", "bg-success", "bg-success"];
 
@@ -234,12 +245,15 @@ function NewPasswordForm({
   token,
   email,
   dni,
+  skeleton = false,
   onDone,
   onExpired,
 }: {
   token: string;
   email?: string;
   dni?: string | null;
+  /** Skeleton 1:1: el correo del encabezado va en hueso. */
+  skeleton?: boolean;
   onDone: () => void;
   onExpired: () => void;
 }) {
@@ -287,7 +301,11 @@ function NewPasswordForm({
     <AuthView
       title="Crea una nueva contraseña"
       lead={
-        email ? (
+        skeleton ? (
+          <>
+            Para <InlineBone w="12em" />.
+          </>
+        ) : email ? (
           <>
             Para <b>{email}</b>.
           </>

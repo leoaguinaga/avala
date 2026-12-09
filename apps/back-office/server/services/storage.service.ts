@@ -12,7 +12,7 @@ export type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];
 export const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB (AC-20)
 
 export interface PresignedUploadRequest {
-  type: "cover" | "avatar" | "receipt";
+  type: "cover" | "avatar" | "receipt" | "support";
   mimeType: string;
   sizeBytes: number;
 }
@@ -87,7 +87,13 @@ export async function generatePresignedUploadUrl(
 
   const ext = getExtensionFromMime(request.mimeType);
   const folder =
-    request.type === "cover" ? "covers" : request.type === "avatar" ? "avatars" : "receipts";
+    request.type === "cover"
+      ? "covers"
+      : request.type === "avatar"
+        ? "avatars"
+        : request.type === "support"
+          ? "support"
+          : "receipts";
   const fileKey = `${folder}/${randomUUID()}.${ext}`;
   const expiresInSeconds = 300; // 5 minutos
 
@@ -125,7 +131,7 @@ export async function generatePresignedUploadUrl(
   // en el Front-Office (otro origen). /api/upload/local guarda el archivo en .uploads/.
   const localUploadUrl = `${appOrigin()}/api/upload/local?key=${encodeURIComponent(fileKey)}`;
   const publicUrl =
-    folder === "receipts"
+    folder === "receipts" || folder === "support"
       ? localUploadUrl
       : `/images/${folder === "covers" ? "courses/course-default.svg" : "avatars/default.svg"}`;
 

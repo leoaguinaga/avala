@@ -1,18 +1,17 @@
 import "server-only";
 import { db } from "@/server/db";
 import { orgInitials } from "@/lib/org-initials";
-import { safeReturnTo } from "@/lib/safe-return";
+import { parseReturn } from "./return-match";
+export { isCourseReturn } from "./return-match";
 
 /**
  * Aviso del curso sobre Ingresar / Regístrate cuando se llega desde «Matricularme»
  * (`?from=https://avala.pe/o/{org}/cursos/{curso}?matricula={grupo}`).
  */
 export async function getReturnCourse(from: string | null | undefined) {
-  const to = safeReturnTo(from);
-  if (!to || !/^https?:/.test(to)) return null;
-  const url = new URL(to);
-  const m = /^\/o\/([a-z0-9-]{1,120})\/cursos\/([a-z0-9-]{1,120})\/?$/.exec(url.pathname);
-  if (!m) return null;
+  const parsed = parseReturn(from);
+  if (!parsed) return null;
+  const { url, m } = parsed;
   const course = await db.course
     .findFirst({
       where: { slug: m[2], published: true, organization: { slug: m[1] } },
@@ -60,4 +59,19 @@ export function ReturnBanner({
       </span>
     </div>
   );
+}
+
+/**
+ * Aviso del curso, para ir dentro de <Suspense fallback={<ReturnBannerSkeleton />}>: la página y su
+ * formulario salen al instante y solo el aviso espera a la BD.
+ */
+export async function ReturnBannerSlot({
+  from,
+  note,
+}: {
+  from: string | null;
+  note: (groupName: string | null) => string;
+}) {
+  const course = await getReturnCourse(from);
+  return course ? <ReturnBanner course={course} note={note(course.groupName)} /> : null;
 }

@@ -1,0 +1,18 @@
+---
+/**
+ * Texto de ejemplo invisible sobre fondo de hueso: envuelve en líneas igual que un texto real del
+ * mismo largo, en cualquier ancho. Para párrafos cuyo número de líneas cambia con el viewport.
+ */
+import { bone } from "./bones";
+interface Props {
+  /** Texto típico del dato (no se ve; da el largo). */
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<span
+  aria-hidden="true"
+  class:list={[bone, "select-none rounded-[4px] text-transparent [box-decoration-break:clone]"]}
+  >{text}</span
+>

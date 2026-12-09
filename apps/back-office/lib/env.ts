@@ -11,6 +11,8 @@ const envSchema = z.object({
   R2_BUCKET: z.string().optional().default("certifox-media"),
   NEXT_PUBLIC_MEDIA_URL: z.string().default("https://media.certifox.edu"),
   NEXT_PUBLIC_PAYMENT_WHATSAPP: z.string().default("51999999999"),
+  // WhatsApp de Soporte de Avala (Cuenta · Obtener ayuda del panel). Vacío = la tarjeta no enlaza.
+  NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().optional().default(""),
   // Correo transaccional (Resend). Sin clave, en desarrollo el correo se imprime en consola.
   RESEND_API_KEY: z.string().optional().default(""),
   EMAIL_FROM: z.string().optional().default("Avala <no-reply@avala.pe>"),
@@ -27,6 +29,7 @@ export const env = envSchema.parse({
   R2_BUCKET: process.env.R2_BUCKET,
   NEXT_PUBLIC_MEDIA_URL: process.env.NEXT_PUBLIC_MEDIA_URL,
   NEXT_PUBLIC_PAYMENT_WHATSAPP: process.env.NEXT_PUBLIC_PAYMENT_WHATSAPP,
+  NEXT_PUBLIC_SUPPORT_WHATSAPP: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM || undefined,
 });

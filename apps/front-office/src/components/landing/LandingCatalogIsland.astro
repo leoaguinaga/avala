@@ -1,0 +1,21 @@
+---
+/**
+ * Server island de la landing: consulta los cursos y entrega el catálogo interactivo.
+ * Mientras tanto la página muestra `<LandingCatalog courses={null} />` (skeleton 1:1).
+ */
+import { listCoursesResponse } from "@avala/contracts";
+import LandingCatalog, { FEATURED } from "./LandingCatalog.tsx";
+import { getOrNull, clientIp } from "../../lib/api";
+import { byStart } from "../../lib/catalog";
+import { qrSvg } from "../../lib/example-certificate";
+
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+const [data, qr] = await Promise.all([
+  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
+  qrSvg(`${Astro.url.origin}/v/AVL-7Q4K-2M9X`),
+]);
+const courses = data?.courses ?? [];
+const featured = [...courses].sort(byStart).slice(0, FEATURED);
+---
+
+<LandingCatalog client:visible courses={featured} total={courses.length} qr={qr} />

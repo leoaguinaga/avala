@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 
 import { cx } from "class-variance-authority";
 import type { PublicCourseCard } from "@avala/contracts";
 import { splitMatch } from "../../lib/catalog";
+import { InlineBone } from "../skeleton/bones";
 
 const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
 
@@ -108,12 +109,15 @@ export function Chips({
   onChange,
   label,
   className,
+  pending,
 }: {
   options: string[];
   value: string;
   onChange: (v: string) => void;
   label: string;
   className?: string;
+  /** Skeleton: chips en hueso tras las opciones conocidas; el elegido se pinta sin JS. */
+  pending?: string[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLSpanElement>(null);
@@ -168,10 +172,22 @@ export function Chips({
               behavior: reduce ? "auto" : "smooth",
             });
           }}
-          className="text-ink-2 hover:text-ink relative z-[1] h-[34px] cursor-pointer whitespace-nowrap rounded-full bg-transparent px-3.5 text-sm font-medium transition-colors duration-[250ms] ease-out aria-pressed:text-white"
+          className={cx(
+            "text-ink-2 hover:text-ink relative z-[1] h-[34px] cursor-pointer whitespace-nowrap rounded-full bg-transparent px-3.5 text-sm font-medium transition-colors duration-[250ms] ease-out aria-pressed:text-white",
+            pending && "aria-pressed:bg-ink",
+          )}
         >
           {c}
         </button>
+      ))}
+      {pending?.map((w) => (
+        <span
+          key={w}
+          aria-hidden="true"
+          className="relative z-[1] inline-flex h-[34px] flex-none items-center rounded-full px-3.5 text-sm"
+        >
+          <InlineBone w={w} />
+        </span>
       ))}
     </div>
   );

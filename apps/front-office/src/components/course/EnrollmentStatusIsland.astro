@@ -1,0 +1,24 @@
+---
+/**
+ * Server island de /m/[token]: consulta la matrícula y dibuja su estado. Si no existe, muestra
+ * «No encontramos esta matrícula» (la isla no puede cambiar el estado HTTP de la página).
+ */
+import { enrollmentCheckoutResponse } from "@avala/contracts";
+import EnrollmentStatus from "./EnrollmentStatus.astro";
+import IslandMeta from "../site/IslandMeta.astro";
+import { getOrNull, clientIp } from "../../lib/api";
+
+interface Props {
+  token: string;
+}
+const { token } = Astro.props;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const data = /^[A-Za-z0-9_-]{8,128}$/.test(token)
+  ? await getOrNull(`/enrollments/${token}`, enrollmentCheckoutResponse, {
+      clientIp: clientIp(Astro),
+    })
+  : null;
+---
+
+<IslandMeta title={data ? `Matrícula · ${data.course.title}` : "Matrícula no encontrada"} noindex />
+<EnrollmentStatus data={data} />

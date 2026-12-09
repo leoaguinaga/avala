@@ -1,0 +1,25 @@
+---
+/**
+ * Párrafo o título de `n` líneas en hueso dentro del elemento real (hereda su tipografía).
+ * Con `widths` cada línea lleva su ancho: úsalo en contenedores que se ajustan al contenido
+ * (grid con justify-items-start, inline), donde un ancho en % no tiene de qué tomar medida.
+ */
+import Bone from "./Bone.astro";
+interface Props {
+  n?: number;
+  /** Ancho de la última línea (las demás, 100%). */
+  last?: string;
+  widths?: string[];
+}
+const { n = 1, last = "60%", widths } = Astro.props;
+const ws = widths ?? Array.from({ length: n }, (_, i) => (i === n - 1 ? last : "100%"));
+---
+
+{
+  ws.map((w, i) => (
+    <>
+      {i > 0 && <br />}
+      <Bone inline w={w} />
+    </>
+  ))
+}

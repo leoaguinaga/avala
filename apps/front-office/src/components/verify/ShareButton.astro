@@ -22,7 +22,10 @@ const { url, title, label } = Astro.props;
 </button>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>("button[data-share]").forEach((btn) => {
+  import { eachElement } from "../../lib/island";
+
+  // También dentro de server islands: se enlaza cuando el botón aparece.
+  eachElement<HTMLButtonElement>("button[data-share]", (btn) => {
     const text = btn.querySelector("span")!;
     const original = text.textContent;
     btn.addEventListener("click", async () => {

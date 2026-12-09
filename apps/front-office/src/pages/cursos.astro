@@ -1,22 +1,18 @@
 ---
 /**
  * Catálogo de todos los cursos públicos. Prototipo: docs/propuestas/cursos.html.
- * SSR con caché compartida de 5 minutos; los filtros viven en la isla GlobalCatalog.
+ * La página sale sin esperar a la BD: el catálogo llega en una server island (GlobalCatalogIsland)
+ * y mientras tanto se ve su skeleton 1:1. Los filtros viven en la isla GlobalCatalog.
  */
-import { listCoursesResponse } from "@avala/contracts";
 import PublicLayout from "../layouts/PublicLayout.astro";
 import GlobalCatalog from "../components/catalog/GlobalCatalog.tsx";
-import { getOrNull, clientIp } from "../lib/api";
+import GlobalCatalogIsland from "../components/catalog/GlobalCatalogIsland.astro";
 import { qrSvg } from "../lib/example-certificate";
 import { wrap } from "../lib/ui";
 
 export const prerender = false;
 
-const [data, qr] = await Promise.all([
-  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
-  qrSvg(`${Astro.url.origin}/v`),
-]);
-const courses = data?.courses ?? [];
+const qr = await qrSvg(`${Astro.url.origin}/v`);
 Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
 ---
 
@@ -42,6 +38,8 @@ Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-r
         >, desde cualquier celular.
       </p>
     </header>
-    <GlobalCatalog client:load courses={courses} qr={qr} />
+    <GlobalCatalogIsland server:defer>
+      <GlobalCatalog slot="fallback" courses={null} qr={qr} />
+    </GlobalCatalogIsland>
   </div>
 </PublicLayout>

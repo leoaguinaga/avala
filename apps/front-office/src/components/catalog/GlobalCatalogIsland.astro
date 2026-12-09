@@ -1,0 +1,18 @@
+---
+/**
+ * Server island de /cursos: consulta el catálogo y entrega la isla interactiva.
+ * Mientras tanto la página muestra `<GlobalCatalog courses={null} />` (skeleton 1:1).
+ */
+import { listCoursesResponse } from "@avala/contracts";
+import GlobalCatalog from "./GlobalCatalog.tsx";
+import { getOrNull, clientIp } from "../../lib/api";
+import { qrSvg } from "../../lib/example-certificate";
+
+Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+const [data, qr] = await Promise.all([
+  getOrNull("/courses", listCoursesResponse, { clientIp: clientIp(Astro) }),
+  qrSvg(`${Astro.url.origin}/v`),
+]);
+---
+
+<GlobalCatalog client:load courses={data?.courses ?? []} qr={qr} />

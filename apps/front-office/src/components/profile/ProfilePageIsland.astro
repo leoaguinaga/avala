@@ -1,0 +1,25 @@
+---
+/**
+ * Server island de /p/[usuario]: consulta el perfil y lo dibuja. Si no existe o es privado,
+ * muestra «Este perfil no es público» (la isla no puede cambiar el estado HTTP de la página).
+ */
+import { profilePageResponse } from "@avala/contracts";
+import ProfilePage from "./ProfilePage.astro";
+import IslandMeta from "../site/IslandMeta.astro";
+import { getOrNull, clientIp } from "../../lib/api";
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const data = /^[a-z0-9._-]{1,60}$/.test(slug)
+  ? await getOrNull(`/profiles/${slug}`, profilePageResponse, { clientIp: clientIp(Astro) })
+  : null;
+---
+
+<IslandMeta
+  title={data ? `${data.name} · Certificados verificados` : "Perfil no disponible"}
+  noindex={!data || !data.indexable}
+/>
+<ProfilePage data={data} />

@@ -6,11 +6,12 @@ import { CampusSidebar } from "@/features/campus/components/campus-sidebar";
 import { CampusMobileDrawer } from "@/features/campus/components/campus-mobile-drawer";
 import { CampusHeader } from "@/features/campus/components/campus-header";
 import { AulaSidebar } from "@/features/aula/components/aula-sidebar";
+import { AulaFrame } from "@/features/aula/components/aula-frame";
+import { KnownCoursesProvider } from "@/components/known-courses";
 import { AccountDialogProvider } from "@/features/aula/components/account-dialog";
 import { getAccount, getAulaShell } from "@/server/services/student-aula.service";
+import { THEME_SCRIPT } from "@/lib/theme";
 
-/** Aplica el tema elegido en Cuenta · Apariencia antes de pintar (sin parpadeo). */
-const THEME_SCRIPT = `try{var t=localStorage.getItem("avala-theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}`;
 
 // Regla RNF y Caché: El campus autenticado es dinámico y nunca se pre-renderiza estático ni se cachea
 export const dynamic = "force-dynamic";
@@ -39,12 +40,9 @@ export default async function CampusLayout({
     return (
       <AccountDialogProvider account={account}>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <div className="bg-background text-foreground min-h-dvh font-sans antialiased lg:flex lg:gap-4 lg:p-4">
-          <AulaSidebar shell={shell} />
-          <main className="bg-card border-border mx-2 mb-2 flex min-w-0 flex-1 flex-col gap-5 rounded-[var(--radius-lg)] border px-4 py-6 sm:px-8 lg:m-0 lg:px-10 lg:py-8">
-            {children}
-          </main>
-        </div>
+        <KnownCoursesProvider courses={shell.courses}>
+          <AulaFrame sidebar={<AulaSidebar shell={shell} />}>{children}</AulaFrame>
+        </KnownCoursesProvider>
       </AccountDialogProvider>
     );
   }

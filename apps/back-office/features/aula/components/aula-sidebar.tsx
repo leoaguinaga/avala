@@ -23,6 +23,7 @@ import { OrgMark } from "@/components/avala/org-mark";
 import { AvalaA } from "@/components/avala/brand/avala-marks";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { Bone, TextBone } from "@/components/ui/skeleton";
 import { useAccountDialog } from "./account-dialog";
 import type { AulaShell } from "../types";
 
@@ -31,7 +32,11 @@ import type { AulaShell } from "../types";
  * Certificados), la lista de sus cursos con la marca de cada organización y, abajo, Ayuda. Sin
  * «Recursos». En móvil, barra superior y cajón.
  */
-export function AulaSidebar({ shell }: { shell: AulaShell }) {
+/** Cursos que se dibujan en «Mis cursos» mientras carga (no se sabe cuántos hay). */
+const LOADING_COURSES = 3;
+
+/** `shell` en null: la misma barra con huesos en los datos (skeleton del layout). */
+export function AulaSidebar({ shell }: { shell: AulaShell | null }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -88,7 +93,7 @@ export function AulaSidebar({ shell }: { shell: AulaShell }) {
   );
 }
 
-function SidebarBody({ shell, onNavigate }: { shell: AulaShell; onNavigate?: () => void }) {
+function SidebarBody({ shell, onNavigate }: { shell: AulaShell | null; onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const { openAccount } = useAccountDialog();
@@ -99,16 +104,24 @@ function SidebarBody({ shell, onNavigate }: { shell: AulaShell; onNavigate?: () 
     <div className="flex h-full w-full flex-col gap-3">
       <Menu.Root>
         <Menu.Trigger className="bg-popover border-border hover:bg-accent/40 data-[popup-open]:bg-accent/40 flex w-full items-center gap-3 rounded-[var(--radius-md)] border px-3 py-[9px] text-left transition-colors">
-          <span
-            aria-hidden
-            className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-medium"
-          >
-            {shell.user.initials}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
-              {shell.user.name}
+          {shell ? (
+            <span
+              aria-hidden
+              className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-medium"
+            >
+              {shell.user.initials}
             </span>
+          ) : (
+            <Bone className="size-8 rounded-full" />
+          )}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            {shell ? (
+              <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
+                {shell.user.name}
+              </span>
+            ) : (
+              <TextBone className="text-[14px] font-medium leading-[1.3]" w="70%" />
+            )}
             <span className="text-muted-foreground truncate text-[12px] leading-[1.4] tracking-[0.01em]">
               Alumno
             </span>
@@ -127,7 +140,7 @@ function SidebarBody({ shell, onNavigate }: { shell: AulaShell; onNavigate?: () 
               >
                 <User aria-hidden className="size-4" /> Mi cuenta
               </Menu.Item>
-              {shell.canSwitchSpace && (
+              {shell?.canSwitchSpace && (
                 <Menu.LinkItem
                   render={<Link href="/elegir-espacio" />}
                   className="data-[highlighted]:bg-muted flex h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3 text-[14px] outline-none"
@@ -177,7 +190,7 @@ function SidebarBody({ shell, onNavigate }: { shell: AulaShell; onNavigate?: () 
             icon={ClipboardList}
             label="Tareas"
             active={is("/aula/tareas")}
-            count={shell.tasksDue}
+            count={shell?.tasksDue}
             onNavigate={onNavigate}
           />
           <NavItem
@@ -189,7 +202,24 @@ function SidebarBody({ shell, onNavigate }: { shell: AulaShell; onNavigate?: () 
           />
         </Section>
 
-        {shell.courses.length > 0 && (
+        {!shell && (
+          <>
+            <div className="bg-border h-px w-full shrink-0" />
+            <Section title="Mis cursos">
+              {Array.from({ length: LOADING_COURSES }, (_, i) => (
+                <div
+                  key={i}
+                  className="flex h-8 items-center gap-3 rounded-[var(--radius-sm)] border border-transparent px-2 text-[14px] leading-[1.45]"
+                >
+                  <Bone className="size-4 rounded-[6px]" />
+                  <TextBone className="flex-1" w={["72%", "58%", "66%"][i]} />
+                </div>
+              ))}
+            </Section>
+          </>
+        )}
+
+        {shell && shell.courses.length > 0 && (
           <>
             <div className="bg-border h-px w-full shrink-0" />
             <Section title="Mis cursos">

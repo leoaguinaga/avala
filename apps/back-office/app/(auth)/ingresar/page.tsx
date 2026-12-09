@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { env } from "@/lib/env";
 import { AuthShell } from "@/features/access/components/auth-shell";
 import { LoginFlow } from "@/features/access/components/login-flow";
-import { getReturnCourse, ReturnBanner } from "@/features/access/return-context";
+import { Suspense } from "react";
+import { isCourseReturn, ReturnBannerSlot } from "@/features/access/return-context";
+import { ReturnBannerSkeleton } from "@/features/access/skeletons";
 
 export const metadata: Metadata = {
   title: "Ingresar",
@@ -19,17 +21,20 @@ export default async function IngresarPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const sp = await searchParams;
-  const course = await getReturnCourse(first(sp.from));
+  const from = first(sp.from) || null;
   return (
     <AuthShell>
-      {course && (
-        <ReturnBanner
-          course={course}
-          note={`Ingresa y sigues directo al pago${course.groupName ? ` del ${course.groupName}` : ""}.`}
-        />
+      {/* Skeleton 1:1: el formulario sale al instante; solo el aviso del curso espera a la BD. */}
+      {isCourseReturn(from) && (
+        <Suspense fallback={<ReturnBannerSkeleton />}>
+          <ReturnBannerSlot
+            from={from}
+            note={(group) => `Ingresa y sigues directo al pago${group ? ` del ${group}` : ""}.`}
+          />
+        </Suspense>
       )}
       <LoginFlow
-        from={first(sp.from) || null}
+        from={from}
         initialEmail={first(sp.correo)}
         devHint={process.env.NODE_ENV !== "production" && !env.RESEND_API_KEY}
       />

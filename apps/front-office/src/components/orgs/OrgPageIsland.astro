@@ -1,0 +1,35 @@
+---
+/**
+ * Server island de /o/[slug]: consulta la organización y dibuja su página. Si no existe, muestra
+ * «Página no encontrada» (la isla no puede cambiar el estado HTTP de la página).
+ */
+import { organizationPageResponse } from "@avala/contracts";
+import OrgPage from "./OrgPage.astro";
+import NotFound from "../site/NotFound.astro";
+import IslandMeta from "../site/IslandMeta.astro";
+import { getOrNull, clientIp } from "../../lib/api";
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const data = /^[a-z0-9-]{1,120}$/.test(slug)
+  ? await getOrNull(`/orgs/${slug}`, organizationPageResponse, { clientIp: clientIp(Astro) })
+  : null;
+if (data)
+  Astro.response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+---
+
+{
+  data ? (
+    <>
+      <IslandMeta title={`${data.org.name} · Cursos y certificados`} />
+      <OrgPage data={data} />
+    </>
+  ) : (
+    <>
+      <IslandMeta title="Página no encontrada" noindex />
+      <NotFound />
+    </>
+  )
+}

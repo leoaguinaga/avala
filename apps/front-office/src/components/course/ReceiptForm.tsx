@@ -8,6 +8,7 @@ import { button } from "../../lib/ui";
 import {
   methodsOf,
   PayMethods,
+  PayMethodsSkeleton,
   ReceiptFields,
   useReceipt,
   type Method,
@@ -59,5 +60,19 @@ export default function ReceiptForm({
         {busy ? "Enviando…" : "Enviar comprobante"}
       </button>
     </form>
+  );
+}
+
+/** Skeleton 1:1 del formulario (fallback de la server island de /m/[token]). */
+export function ReceiptFormSkeleton() {
+  const rc = useReceipt(null, () => {});
+  return (
+    <div inert>
+      <PayMethodsSkeleton />
+      <ReceiptFields r={rc} opId="m-op-skeleton" />
+      <button type="button" className={cx(button({ size: "lg" }), "mt-6 w-full")}>
+        Enviar comprobante
+      </button>
+    </div>
   );
 }

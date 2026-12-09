@@ -87,6 +87,8 @@ const HINT = dark ? "" : "El código tiene 8 letras y números. No importan los 
 </div>
 
 <script>
+  import { eachElement } from "../../lib/island";
+
   /** AVL + hasta 8 caracteres, con guiones puestos por nosotros. */
   function normalize(v: string): string {
     let s = v.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -95,7 +97,8 @@ const HINT = dark ? "" : "El código tiene 8 letras y números. No importan los 
     return s.length ? "AVL-" + s.slice(0, 4) + (s.length > 4 ? "-" + s.slice(4) : "") : "";
   }
 
-  document.querySelectorAll<HTMLElement>("[data-code-field]").forEach((root) => {
+  // También dentro de server islands: se enlaza cuando el campo aparece.
+  eachElement("[data-code-field]", (root) => {
     const form = root.querySelector("form")!;
     const input = root.querySelector("input")!;
     const msg = root.querySelector("p")!;

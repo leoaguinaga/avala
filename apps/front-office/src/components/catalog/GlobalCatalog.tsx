@@ -1,6 +1,7 @@
 /**
  * Catálogo general (/cursos): organizaciones, buscador, temas, filtros en hoja lateral y
  * rejilla de tarjetas con «Mostrar más». Prototipo: docs/propuestas/cursos.html.
+ * Con `courses={null}` dibuja su skeleton 1:1 (fallback de la server island).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicCourseCard } from "@avala/contracts";
@@ -18,6 +19,7 @@ import {
   SearchBox,
   SortSelect,
 } from "./parts";
+import { bone, Bone, InlineBone, LoadingStatus, TitleLines } from "../skeleton/bones";
 import { Sheet, type SheetHandle } from "./Sheet";
 
 const MESES = [
@@ -111,14 +113,33 @@ const emptyF = (): Record<FilterKey, Set<string>> => ({
 const PAGE = 12;
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
 const linkBtn = "cursor-pointer border-0 bg-transparent px-1 text-[13px] font-medium text-link";
 
 export default function GlobalCatalog({
   courses,
   qr,
 }: {
+  courses: PublicCourseCard[] | null;
+  qr: string;
+}) {
+  const loading = courses === null;
+  return loading ? (
+    <GlobalCatalogView courses={[]} qr={qr} loading />
+  ) : (
+    <GlobalCatalogView courses={courses} qr={qr} />
+  );
+}
+
+function GlobalCatalogView({
+  courses,
+  qr,
+  loading = false,
+}: {
   courses: PublicCourseCard[];
   qr: string;
+  loading?: boolean;
 }) {
   const FILTERS = useMemo(buildFilters, []);
   const orgs = useMemo(() => {
@@ -219,6 +240,24 @@ export default function GlobalCatalog({
         aria-label="Filtrar por organización"
         className="animate-rise max-[1060px]:-mx-gutter max-[1060px]:scroll-px-gutter max-[1060px]:px-gutter grid grid-cols-5 gap-2.5 [animation-delay:220ms] max-[1060px]:flex max-[1060px]:overflow-x-auto max-[1060px]:pb-1 max-[1060px]:pt-0.5 max-[1060px]:[scrollbar-width:none] max-[1060px]:[&::-webkit-scrollbar]:hidden"
       >
+        {loading &&
+          range(5).map((i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="border-line-2 grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 rounded-[18px] border bg-white py-3 pl-3 pr-3.5 max-[1060px]:flex-[0_0_230px]"
+            >
+              <Bone className="size-10 rounded-[11px]" />
+              <span>
+                <b className="line-clamp-2 text-sm font-medium leading-[1.25]">
+                  <InlineBone w={i % 2 ? "70%" : "85%"} />
+                </b>
+                <small className="text-[13px]">
+                  <InlineBone w="4.5em" />
+                </small>
+              </span>
+            </div>
+          ))}
         {orgs.map((o) => (
           <button
             key={o.slug}
@@ -268,6 +307,7 @@ export default function GlobalCatalog({
           value={cat}
           onChange={setCat}
           label="Filtrar por tema"
+          pending={loading ? ["6em", "7.5em", "5em", "8em"] : undefined}
           className="max-[980px]:order-3 max-[980px]:basis-full"
         />
         <button
@@ -353,7 +393,9 @@ export default function GlobalCatalog({
         className="mt-5 grid grid-cols-3 gap-5 max-[1060px]:grid-cols-2 max-[620px]:grid-cols-1"
         aria-live="polite"
       >
-        {n === 0 ? (
+        {loading ? (
+          range(PAGE).map((i) => <CardBone key={i} i={i} qr={qr} />)
+        ) : n === 0 ? (
           <Empty
             className="border-line-2 col-span-full rounded-3xl border bg-white py-[72px]"
             title={
@@ -444,8 +486,9 @@ export default function GlobalCatalog({
       <div className="text-muted mt-7 flex flex-wrap justify-between gap-3 pb-[clamp(64px,8vw,104px)] text-[13px]">
         <span>Precios en soles.</span>
         <span className="tabular-nums">
-          {n} de {courses.length} cursos
+          {loading ? <InlineBone w="7em" /> : `${n} de ${courses.length} cursos`}
         </span>
+        {loading && <LoadingStatus />}
       </div>
 
       <Sheet ref={sheet} labelledBy="sh-title">
@@ -521,5 +564,54 @@ export default function GlobalCatalog({
         </div>
       </Sheet>
     </>
+  );
+}
+
+/** Tarjeta en hueso: mismo árbol y medidas que la tarjeta real (título en 2 líneas, sin etiqueta). */
+function CardBone({ i, qr }: { i: number; qr: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="outline-line-2 flex flex-col overflow-hidden rounded-[22px] bg-white outline-1"
+    >
+      <div className="border-line-2 bg-paper relative flex min-h-[178px] flex-col gap-4 overflow-hidden border-b px-5 pb-6 pt-5">
+        <span className="flex items-center gap-2 text-xs font-medium">
+          <Bone className="size-[18px] flex-none rounded-[5px]" />
+          <InlineBone w={i % 2 ? "9em" : "12em"} />
+        </span>
+        <h3 className="mb-0 mt-auto max-w-[16ch] pr-12 text-2xl font-normal leading-[1.08] tracking-[-.03em]">
+          <TitleLines n={i % 3 ? 2 : 3} last={i % 3 ? "55%" : "70%"} />
+        </h3>
+        <span
+          className="absolute bottom-6 right-5 size-9 opacity-85 [&_svg]:size-full"
+          dangerouslySetInnerHTML={{ __html: qr }}
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 px-5 pb-[18px] pt-4">
+        {/* Casi todos los cursos llevan etiqueta («Nuevo» o «Últimos cupos»). */}
+        <div className="flex flex-wrap gap-1.5">
+          <span
+            className={`${bone} inline-flex h-[22px] items-center rounded-full px-[9px] text-[11.5px] font-medium text-transparent`}
+          >
+            Nuevo
+          </span>
+        </div>
+        <span className="text-[13.5px]">
+          <InlineBone w="7em" />
+        </span>
+        <span className="text-[13.5px]">
+          <InlineBone w="9em" />
+        </span>
+        <div className="mt-auto flex items-center justify-between pt-3">
+          <span className="font-mono text-base font-medium leading-[normal]">
+            <InlineBone w="4em" />
+          </span>
+          <span className="text-ok flex items-center gap-[5px] text-xs">
+            <IconShield className="size-[13px] stroke-[2.2]" />
+            Certificado verificable
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

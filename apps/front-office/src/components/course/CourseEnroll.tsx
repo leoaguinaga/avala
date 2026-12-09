@@ -13,6 +13,7 @@ import { formatPrice } from "../../lib/catalog";
 import { holdLabel } from "../../lib/dates";
 import { button } from "../../lib/ui";
 import { Sheet, type SheetHandle } from "../catalog/Sheet";
+import { InlineBone } from "../skeleton/bones";
 import {
   hint,
   Ico,
@@ -313,6 +314,82 @@ function BuyBox(p: {
           ¿Dudas? Escribe a {p.orgShortName}
         </a>
       )}
+    </aside>
+  );
+}
+
+/**
+ * Caja de compra en hueso (fallback de la server island del curso): mismo árbol que BuyBox con
+ * un grupo abierto, tres «incluye» y tres medios de pago, que es lo típico.
+ */
+export function BuyBoxSkeleton() {
+  const sub = "mt-[22px] mb-2.5 text-sm font-medium text-muted";
+  return (
+    <aside
+      aria-hidden="true"
+      className="border-line-2 sticky top-[88px] col-start-2 row-span-2 row-start-1 mt-6 self-start rounded-[28px] border bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,.04),0_30px_60px_-36px_rgba(16,24,40,.35)] max-[980px]:static max-[980px]:col-start-1 max-[980px]:row-auto max-[980px]:mt-9 max-[980px]:max-w-[560px]"
+    >
+      <div className="flex flex-wrap items-baseline gap-2.5">
+        <b className="whitespace-nowrap font-mono text-4xl font-medium leading-none tracking-[-.02em]">
+          <InlineBone w="3.4em" />
+        </b>
+        <span className="text-muted text-sm leading-normal">pago único</span>
+      </div>
+      <h2 className={sub}>Elige tu grupo</h2>
+      <div className="grid gap-2">
+        {[0].map((i) => (
+          <div
+            key={i}
+            className={cx(
+              "border-line relative grid grid-cols-[20px_minmax(0,1fr)] gap-3 rounded-2xl border p-3.5",
+              i === 0 && "border-ink shadow-[0_0_0_1px_var(--color-ink)]",
+            )}
+          >
+            <span className="border-line mt-px grid size-5 rounded-full border-[1.5px]" />
+            <span>
+              <b className="block text-[15px] font-medium">
+                <InlineBone w="7em" />
+              </b>
+              <span className="text-sm">
+                <InlineBone w="8em" />
+              </span>
+              <span className="block text-[13px]">
+                <InlineBone w="11em" />
+              </span>
+            </span>
+            <span className="absolute right-3.5 top-3.5 text-xs font-medium">
+              <InlineBone w="4.5em" />
+            </span>
+          </div>
+        ))}
+      </div>
+      <ul className="border-line-2 mb-0 mt-5 grid list-none gap-2.5 border-t px-0 pb-0 pt-4 text-sm leading-normal">
+        {["9em", "16em", "15em"].map((w) => (
+          <li key={w} className="flex items-start gap-2.5">
+            <Ico name="check" className="text-ok mt-0.5 size-4 flex-none" />
+            <span>
+              <InlineBone w={w} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button className={button({ size: "xl", className: "mt-5 w-full" })} type="button" disabled>
+        Matricularme
+      </button>
+      <div className="text-muted mt-3 flex flex-wrap items-center justify-center gap-1.5 text-center text-[13px]">
+        Pagas con{" "}
+        {["2.6em", "2.4em", "6.6em"].map((w) => (
+          <span
+            key={w}
+            className="bg-bg-2 inline-flex h-[22px] items-center rounded-full px-2 text-xs font-medium"
+          >
+            <InlineBone w={w} />
+          </span>
+        ))}
+      </div>
+      <span className="mt-3.5 block text-center text-sm leading-normal">
+        <InlineBone w="14em" />
+      </span>
     </aside>
   );
 }

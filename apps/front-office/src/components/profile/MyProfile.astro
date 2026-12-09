@@ -1,0 +1,623 @@
+---
+/**
+ * Cuerpo de «Mi perfil» del alumno con sesión (Fase 6). Prototipo: docs/propuestas/cuenta.html,
+ * vista Mi perfil. Con `data={null}` es su propio skeleton 1:1 (fallback de MyProfileIsland):
+ * cabecera, pestañas y «Mis cursos» con dos cursos en curso y tres sugerencias.
+ */
+import type { MyCourse, MyProfileResponse } from "@avala/contracts";
+import Bone from "../skeleton/Bone.astro";
+import BadgeBone from "../skeleton/BadgeBone.astro";
+import { bone } from "../skeleton/bones";
+import { formatPrice } from "../../lib/catalog";
+import { dayMonth, holdLabel, shortRange } from "../../lib/dates";
+import { appHref } from "../../lib/links";
+import { badge, button, wrap } from "../../lib/ui";
+
+interface Props {
+  data: MyProfileResponse | null;
+  /** Recién creada la cuenta (?bienvenida): lo sabe la página sin consultar. */
+  welcome: boolean;
+}
+const { data, welcome } = Astro.props;
+const LOADING_COURSES = [0, 1];
+const LOADING_SUGGESTIONS = [0, 1, 2];
+const user = data?.user ?? null;
+const courses = data?.courses ?? [];
+const certificates = data?.certificates ?? [];
+const suggestions = data?.suggestions ?? [];
+const current = courses.filter((c) => c.status !== "COMPLETED");
+const finished = courses.filter((c) => c.status === "COMPLETED");
+const hasActive = courses.some((c) => c.status === "ACTIVE" || c.status === "COMPLETED");
+const shownCerts = certificates.filter((c) => c.state !== "REVOKED");
+
+function state(c: MyCourse): {
+  tone: "ok" | "warn" | "risk" | "neutral";
+  label: string;
+  note: string | null;
+  cta: { href: string; label: string; primary: boolean } | null;
+} {
+  const pay = c.accessToken ? `/m/${c.accessToken}` : null;
+  switch (c.status) {
+    case "ACTIVE":
+      return {
+        tone: "ok",
+        label: "Activo",
+        note: null,
+        cta: { href: appHref("/aula"), label: "Entrar al aula", primary: true },
+      };
+    case "COMPLETED":
+      return {
+        tone: "neutral",
+        label: "Terminado",
+        note: null,
+        cta: c.certificateCode
+          ? { href: `/v/${c.certificateCode}`, label: "Ver certificado", primary: false }
+          : null,
+      };
+    case "OBSERVED":
+      return {
+        tone: "risk",
+        label: "Pago observado",
+        note: c.observedReason
+          ? `${c.org.name} pide revisar tu pago: ${c.observedReason}`
+          : `${c.org.name} necesita otro comprobante. Tu cupo sigue reservado.`,
+        cta: pay ? { href: pay, label: "Enviar otro comprobante", primary: true } : null,
+      };
+    default:
+      return c.receiptSent
+        ? {
+            tone: "warn",
+            label: "Pago en revisión",
+            note: `Enviaste tu comprobante. ${c.org.name} lo confirma y te avisamos por correo.`,
+            cta: pay ? { href: pay, label: "Ver pago", primary: false } : null,
+          }
+        : {
+            tone: "warn",
+            label: "Falta tu pago",
+            note: c.reservedUntilIso
+              ? `Tu cupo está reservado hasta el ${holdLabel(c.reservedUntilIso)}.`
+              : "Paga y envía tu comprobante para confirmar tu cupo.",
+            cta: pay ? { href: pay, label: "Pagar", primary: true } : null,
+          };
+  }
+}
+
+const when = (c: MyCourse) => {
+  if (!c.group) return null;
+  const s = new Date(c.group.startsAt);
+  const e = c.group.endsAt ? new Date(c.group.endsAt) : null;
+  return `${c.group.name} · ${e ? shortRange(s, e) : `empieza el ${dayMonth(s)}`}`;
+};
+const issued = (iso: string) => {
+  const d = new Date(iso);
+  return new Intl.DateTimeFormat("es-PE", {
+    month: "short",
+    year: "numeric",
+    timeZone: "America/Lima",
+  }).format(d);
+};
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const h2 = "m-0 text-[22px] font-medium tracking-[-.02em]";
+const sub = "mb-0 mt-1.5 text-[15px] text-muted";
+const tab =
+  "relative mr-[22px] h-[46px] cursor-pointer whitespace-nowrap border-0 bg-transparent px-1 text-[15px] font-medium text-muted aria-selected:text-ink aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:rounded-sm aria-selected:after:bg-ink aria-selected:after:content-['']";
+const count =
+  "ml-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-bg-2 px-1.5 text-xs text-ink-2";
+---
+
+<div class={wrap}>
+  {
+    welcome && (
+      <div
+        id="pf-welcome"
+        class="animate-up bg-ok-bg text-ink-2 mt-6 grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-4 py-3.5 text-sm"
+      >
+        <i class="bg-ok grid size-7 place-items-center rounded-full">
+          <svg
+            viewBox="0 0 24 24"
+            class="size-3.5 fill-none stroke-white stroke-[2.6] [stroke-linecap:round] [stroke-linejoin:round]"
+          >
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+        </i>
+        <span>
+          <b class="text-ink font-medium">Tu cuenta está lista.</b> Ya puedes matricularte en
+          cualquier curso: tus datos no se vuelven a pedir.
+        </span>
+        <button
+          type="button"
+          data-close-welcome
+          class="text-ink-2 hover:text-ink cursor-pointer border-0 bg-transparent text-sm"
+        >
+          Cerrar
+        </button>
+      </div>
+    )
+  }
+
+  <header
+    class="[&>*]:animate-up grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-[clamp(20px,3vw,32px)] pt-[clamp(40px,6vw,72px)] max-[760px]:grid-cols-[auto_minmax(0,1fr)]"
+  >
+    <div
+      aria-hidden="true"
+      class:list={[
+        !user && bone,
+        "bg-ink grid size-[clamp(72px,8vw,96px)] place-items-center rounded-full text-[clamp(26px,3vw,34px)] font-medium leading-none tracking-[-.03em] text-white shadow-[0_0_0_6px_var(--color-bg),0_0_0_7px_var(--color-line-2)]",
+      ]}
+    >
+      {user?.initials}
+    </div>
+    <div class="min-w-0">
+      <h1 class="m-0 text-[clamp(34px,4.4vw,56px)] font-medium leading-none tracking-[-.045em]">
+        {user ? user.fullName : <Bone inline w="8em" />}
+      </h1>
+      <p class="text-muted mb-0 mt-2.5 text-[17px]">
+        En Avala desde {user ? issued(user.memberSinceIso) : <Bone inline w="5em" />}
+      </p>
+      {
+        (!user || user.dniVerified) && (
+          <span class="text-ink-2 mt-3 inline-flex items-center gap-2 text-sm">
+            <i class="bg-ok grid size-5 flex-none place-items-center rounded-full">
+              <svg
+                viewBox="0 0 24 24"
+                class="size-[11px] fill-none stroke-white stroke-[3] [stroke-linecap:round] [stroke-linejoin:round]"
+              >
+                <path d="m5 12 5 5 9-10" />
+              </svg>
+            </i>
+            Identidad validada con RENIEC
+          </span>
+        )
+      }
+    </div>
+    <div class="flex flex-wrap gap-2.5 max-[760px]:col-span-full">
+      {
+        user?.publicSlug && user.publicEnabled && (
+          <a class={button({ variant: "ghost" })} href={`/p/${user.publicSlug}`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Ver como público
+          </a>
+        )
+      }
+      {
+        !user || hasActive ? (
+          <a class={button()} href={appHref("/aula")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 9 5-9 5-9-5 9-5z" />
+              <path d="m3 13 9 5 9-5" />
+            </svg>
+            Ir a mi aula
+          </a>
+        ) : (
+          <a class={button()} href="/cursos">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            Explorar cursos
+          </a>
+        )
+      }
+    </div>
+  </header>
+
+  <div
+    role="tablist"
+    aria-label="Secciones de mi perfil"
+    class="border-line-2 mt-[clamp(32px,4vw,44px)] flex gap-1 overflow-x-auto border-b [scrollbar-width:none]"
+  >
+    <button
+      role="tab"
+      id="t-cursos"
+      aria-controls="p-cursos"
+      aria-selected="true"
+      data-tab="cursos"
+      class={tab}
+    >
+      Mis cursos<span class={count}>{user ? courses.length : <Bone inline w="0.7em" />}</span>
+    </button>
+    <button
+      role="tab"
+      id="t-certificados"
+      aria-controls="p-certificados"
+      aria-selected="false"
+      tabindex="-1"
+      data-tab="certificados"
+      class={tab}
+    >
+      Certificados<span class={count}>{user ? shownCerts.length : <Bone inline w="0.7em" />}</span>
+    </button>
+    <button
+      role="tab"
+      id="t-datos"
+      aria-controls="p-datos"
+      aria-selected="false"
+      tabindex="-1"
+      data-tab="datos"
+      class={tab}
+    >
+      Mis datos
+    </button>
+  </div>
+
+  <!-- Mis cursos -->
+  <section
+    id={user ? "p-cursos" : undefined}
+    role="tabpanel"
+    aria-labelledby="t-cursos"
+    class="animate-fade pb-[clamp(72px,9vw,112px)] pt-8"
+  >
+    {
+      user && courses.length === 0 ? (
+        <div class="border-line rounded-3xl border border-dashed p-[clamp(32px,5vw,56px)] text-center">
+          <div class="bg-bg-2 mx-auto grid size-14 place-items-center rounded-2xl">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="size-6 fill-none stroke-current stroke-[1.7] [stroke-linecap:round] [stroke-linejoin:round]"
+            >
+              <path d="m12 3 9 5-9 5-9-5 9-5z" />
+              <path d="m3 13 9 5 9-5" />
+            </svg>
+          </div>
+          <h3 class="mb-0 mt-5 text-[22px] font-medium tracking-[-.02em]">Aún no tienes cursos</h3>
+          <p class="text-muted mx-auto mb-0 mt-2 max-w-[42ch] text-[15px]">
+            Cuando te matricules, aquí verás tu grupo, tus pagos y el acceso a tu aula. Tus datos ya
+            están listos.
+          </p>
+          <a class={button({ className: "mt-[22px]" })} href="/cursos">
+            Explorar cursos
+          </a>
+        </div>
+      ) : (
+        <>
+          {(!user || current.length > 0) && (
+            <>
+              <h2 class={h2}>En curso</h2>
+              <div class="mt-5 grid gap-3.5">
+                {!user &&
+                  LOADING_COURSES.map((i) => (
+                    <article class="border-line-2 grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-[18px] rounded-[20px] border bg-white p-5 max-[640px]:grid-cols-[44px_minmax(0,1fr)]">
+                      <span
+                        aria-hidden="true"
+                        class:list={[bone, "grid size-[52px] rounded-[14px] max-[640px]:size-11"]}
+                      />
+                      <div class="min-w-0">
+                        <h3 class="m-0 text-lg font-medium tracking-[-.02em]">
+                          <Bone inline w={i ? "11em" : "14em"} />
+                          <BadgeBone w="60px" />
+                        </h3>
+                        <div class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-sm">
+                          <span>
+                            <Bone inline w="8em" />
+                          </span>
+                          <span>
+                            <Bone inline w="10em" />
+                          </span>
+                        </div>
+                        <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-[13px]">
+                          <span class="bg-line-2 h-1.5 overflow-hidden rounded-[3px]" />
+                          <span>
+                            <Bone inline w="6em" />
+                          </span>
+                        </div>
+                      </div>
+                      <div class="flex flex-wrap justify-end gap-2 max-[640px]:col-span-full max-[640px]:justify-start">
+                        <span class:list={[button({ size: "sm" }), "pointer-events-none"]}>
+                          Entrar al aula
+                        </span>
+                      </div>
+                    </article>
+                  ))}
+                {current.map((c, i) => {
+                  const s = state(c);
+                  const pct = c.progress.total
+                    ? Math.round((c.progress.done / c.progress.total) * 100)
+                    : 0;
+                  return (
+                    <article
+                      class="animate-up border-line-2 grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-[18px] rounded-[20px] border bg-white p-5 [animation-delay:var(--d)] max-[640px]:grid-cols-[44px_minmax(0,1fr)]"
+                      style={{ "--d": `${i * 60}ms` }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="bg-org grid size-[52px] place-items-center rounded-[14px] text-[15px] font-semibold text-white max-[640px]:size-11"
+                        style={{ "--org": c.org.color }}
+                      >
+                        {c.org.initials}
+                      </span>
+                      <div class="min-w-0">
+                        <h3 class="m-0 text-lg font-medium tracking-[-.02em]">
+                          {c.org.slug ? (
+                            <a
+                              class="text-ink no-underline hover:underline"
+                              href={`/o/${c.org.slug}/cursos/${c.course.slug}`}
+                            >
+                              {c.course.title}
+                            </a>
+                          ) : (
+                            c.course.title
+                          )}
+                          <span class={badge({ tone: s.tone, className: "ml-2 align-[2px]" })}>
+                            {s.label}
+                          </span>
+                        </h3>
+                        <div class="text-muted mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-sm">
+                          <span>{c.org.name}</span>
+                          {when(c) && <span class="tabular-nums">{when(c)}</span>}
+                        </div>
+                        {s.note && <p class="text-muted mb-0 mt-2 text-sm">{s.note}</p>}
+                        {c.status === "ACTIVE" && c.progress.total > 0 && (
+                          <div class="text-muted mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-[13px]">
+                            <span class="bg-line-2 h-1.5 overflow-hidden rounded-[3px]">
+                              <i
+                                class="bg-ink block h-full rounded-[3px]"
+                                style={{ "--w": `${pct}%` }}
+                              />
+                            </span>
+                            <span class="tabular-nums">
+                              {c.progress.done} de {plural(c.progress.total, "clase", "clases")}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      {s.cta && (
+                        <div class="flex flex-wrap justify-end gap-2 max-[640px]:col-span-full max-[640px]:justify-start">
+                          <a
+                            class={button({
+                              size: "sm",
+                              variant: s.cta.primary ? "primary" : "ghost",
+                            })}
+                            href={s.cta.href}
+                          >
+                            {s.cta.label}
+                          </a>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {finished.length > 0 && (
+            <>
+              <h2 class={`${h2} ${current.length ? "mt-11" : ""}`}>Terminados</h2>
+              <div class="mt-5 grid gap-3.5">
+                {finished.map((c) => {
+                  const s = state(c);
+                  return (
+                    <article class="border-line-2 grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-[18px] rounded-[20px] border bg-white p-5 max-[640px]:grid-cols-[44px_minmax(0,1fr)]">
+                      <span
+                        aria-hidden="true"
+                        class="bg-org grid size-[52px] place-items-center rounded-[14px] text-[15px] font-semibold text-white max-[640px]:size-11"
+                        style={{ "--org": c.org.color }}
+                      >
+                        {c.org.initials}
+                      </span>
+                      <div class="min-w-0">
+                        <h3 class="m-0 text-lg font-medium tracking-[-.02em]">
+                          {c.course.title}
+                          <span class={badge({ tone: s.tone, className: "ml-2 align-[2px]" })}>
+                            {s.label}
+                          </span>
+                        </h3>
+                        <div class="text-muted mt-1 text-sm">{c.org.name}</div>
+                      </div>
+                      {s.cta && (
+                        <div class="max-[640px]:col-span-full">
+                          <a class={button({ size: "sm", variant: "ghost" })} href={s.cta.href}>
+                            {s.cta.label}
+                          </a>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </>
+      )
+    }
+
+    {
+      (!user || suggestions.length > 0) && (
+        <>
+          <h2 class={`${h2} mt-11`}>
+            {!user || courses.length ? "Para seguir aprendiendo" : "Cursos que empiezan pronto"}
+          </h2>
+          <div class="mt-5 grid grid-cols-3 gap-3.5 max-[860px]:grid-cols-1">
+            {!user &&
+              LOADING_SUGGESTIONS.map((i) => (
+                <div class="border-line-2 block rounded-[18px] border bg-white p-[18px]">
+                  <span class="flex items-center gap-2 text-[13px]">
+                    <i class:list={[bone, "grid size-5 rounded-md"]} />
+                    <span>
+                      <Bone inline w="8em" />
+                    </span>
+                  </span>
+                  <b class="mt-2.5 block text-base font-medium leading-[1.3] tracking-[-.01em]">
+                    <Bone inline w={["13em", "10em", "12em"][i]} />
+                  </b>
+                  <small class="mt-1.5 block text-sm">
+                    <Bone inline w="9em" />
+                  </small>
+                </div>
+              ))}
+            {suggestions.map((s) => (
+              <a
+                class="border-line-2 text-ink block rounded-[18px] border bg-white p-[18px] no-underline transition-shadow duration-200 hover:shadow-[0_16px_32px_-22px_rgba(16,24,40,.4)]"
+                href={`/o/${s.org.slug}/cursos/${s.slug}`}
+              >
+                <span class="text-muted flex items-center gap-2 text-[13px]">
+                  <i
+                    class="bg-org grid size-5 place-items-center rounded-md text-[8px] font-semibold not-italic leading-none text-white"
+                    style={{ "--org": s.org.color }}
+                  >
+                    {s.org.initials}
+                  </i>
+                  {s.org.name}
+                </span>
+                <b class="mt-2.5 block text-base font-medium leading-[1.3] tracking-[-.01em]">
+                  {s.title}
+                </b>
+                <small class="text-muted mt-1.5 block text-sm tabular-nums">
+                  {[
+                    s.nextStart ? `Desde el ${dayMonth(new Date(s.nextStart))}` : "A tu ritmo",
+                    formatPrice(s.pricePen),
+                  ].join(" · ")}
+                </small>
+              </a>
+            ))}
+          </div>
+        </>
+      )
+    }
+  </section>
+
+  {
+    user && (
+      <section
+        id="p-certificados"
+        role="tabpanel"
+        aria-labelledby="t-certificados"
+        hidden
+        class="animate-fade pb-[clamp(72px,9vw,112px)] pt-8"
+      >
+        <div class="bg-bg-2 text-ink-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[18px] px-[18px] py-4 text-sm">
+          <span>
+            <b class="text-ink font-medium">Tu perfil público</b> ·{" "}
+            {user.publicSlug && user.publicEnabled
+              ? `${Astro.url.host}/p/${user.publicSlug} — muestra solo los certificados que elijas.`
+              : "Está apagado. Actívalo para compartir tus certificados con un enlace."}
+          </span>
+          <a
+            class={button({ size: "sm", variant: "ghost" })}
+            href={appHref("/cuenta/perfil-publico")}
+          >
+            Configurar
+          </a>
+        </div>
+        {shownCerts.length === 0 ? (
+          <div class="border-line mt-5 rounded-3xl border border-dashed p-[clamp(32px,5vw,56px)] text-center">
+            <h3 class="m-0 text-[22px] font-medium tracking-[-.02em]">
+              Tus certificados llegarán aquí
+            </h3>
+            <p class="text-muted mx-auto mb-0 mt-2 max-w-[42ch] text-[15px]">
+              Al aprobar un curso, la organización emite tu certificado y aparece en este lugar,
+              listo para compartir.
+            </p>
+          </div>
+        ) : (
+          <div class="mt-5 grid grid-cols-3 gap-3.5 max-[980px]:grid-cols-2 max-[640px]:grid-cols-1">
+            {shownCerts.map((c) => (
+              <a
+                href={`/v/${c.code}`}
+                class="border-line-2 text-ink grid gap-3 rounded-[18px] border bg-white p-[18px] no-underline transition-shadow duration-200 hover:shadow-[0_16px_32px_-22px_rgba(16,24,40,.4)]"
+              >
+                <span class="text-muted flex items-center gap-2 text-[13px]">
+                  <i
+                    class="bg-org grid size-5 place-items-center rounded-md text-[8px] font-semibold not-italic leading-none text-white"
+                    style={{ "--org": c.orgColor }}
+                  >
+                    {c.orgInitials}
+                  </i>
+                  {c.orgName}
+                </span>
+                <b class="text-base font-medium leading-[1.3] tracking-[-.01em]">{c.courseTitle}</b>
+                <span class="text-muted text-[13px] tabular-nums">
+                  {[
+                    c.hours ? plural(c.hours, "hora", "horas") : null,
+                    c.grade ? `Nota ${c.grade}` : null,
+                    issued(c.issuedIso),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class={badge({ tone: c.state === "VALID" ? "ok" : "warn" })}>
+                    {c.state === "VALID"
+                      ? c.expiresIso
+                        ? `Vigente hasta ${issued(c.expiresIso)}`
+                        : "Vigente"
+                      : c.state === "EXPIRED"
+                        ? "Vencido"
+                        : "En revisión"}
+                  </span>
+                  {!c.shownOnProfile && <span class={badge()}>Oculto en tu perfil</span>}
+                </span>
+                <span class="text-muted font-mono text-xs">{c.code}</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+    )
+  }
+  {
+    user && (
+      <section
+        id="p-datos"
+        role="tabpanel"
+        aria-labelledby="t-datos"
+        hidden
+        class="animate-fade pb-[clamp(72px,9vw,112px)] pt-8"
+      >
+        <h2 class={h2}>Mis datos</h2>
+        <p class={sub}>Se usan en todas tus matrículas. Así no los vuelves a escribir.</p>
+        <dl class="border-line-2 [&>div]:border-line-2 [&_dt]:text-muted [&_.lk]:text-muted mt-6 max-w-[720px] border-t [&>div]:grid [&>div]:grid-cols-[140px_minmax(0,1fr)_auto] [&>div]:items-center [&>div]:gap-4 [&>div]:border-b [&>div]:py-4 max-[560px]:[&>div]:grid-cols-[minmax(0,1fr)_auto] [&_.lk]:text-[13px] [&_dd]:m-0 [&_dd]:min-w-0 [&_dd]:truncate [&_dd]:text-[15px] [&_dt]:text-sm max-[560px]:[&_dt]:col-span-full">
+          <div>
+            <>
+              <dt>Nombre</dt>
+              <dd>{user.fullName}</dd>
+              <span class="text-muted text-[13px]">
+                {user.dniVerified ? "Según RENIEC" : "Como en tu documento"}
+              </span>
+            </>
+          </div>
+          <div>
+            <dt>{user.documentType === "CE" ? "Carné de extranjería" : "DNI"}</dt>
+            <dd class="font-mono">{user.documentMasked?.replace(/^(DNI|Carné) /, "") ?? "—"}</dd>
+            <span class="text-muted text-[13px]">No se muestra en público</span>
+          </div>
+          <div>
+            <>
+              <dt>Correo</dt>
+              <dd>{user.email}</dd>
+              <a class="text-sm" href={appHref("/aula/perfil")}>
+                Cambiar
+              </a>
+            </>
+          </div>
+          <div>
+            <dt>Celular</dt>
+            <dd class="font-mono">
+              {user.phone ? user.phone.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3") : "—"}
+            </dd>
+            <a class="text-sm" href={appHref("/aula/perfil")}>
+              Cambiar
+            </a>
+          </div>
+          <div>
+            <>
+              <dt>Contraseña</dt>
+              <dd>••••••••</dd>
+              <a class="text-sm" href={appHref("/aula/perfil")}>
+                Cambiar
+              </a>
+            </>
+          </div>
+        </dl>
+        <form method="post" action="/api/salir" class="mt-8">
+          <button type="submit" class={button({ variant: "ghost" })}>
+            Cerrar sesión
+          </button>
+        </form>
+      </section>
+    )
+  }
+</div>

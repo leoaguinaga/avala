@@ -27,7 +27,10 @@ const { value, srLabel = "Código copiado" } = Astro.props;
 </button>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>("button[data-copy]").forEach((btn) => {
+  import { eachElement } from "../../lib/island";
+
+  // También dentro de server islands: se enlaza cuando el botón aparece.
+  eachElement<HTMLButtonElement>("button[data-copy]", (btn) => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const sr = btn.querySelector<HTMLElement>("[aria-live]");
     btn.addEventListener("click", () => {

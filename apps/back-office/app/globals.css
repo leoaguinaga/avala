@@ -3,3 +3,11 @@
 @import "shadcn/tailwind.css";
 @import "@avala/tokens/theme.css";
 @import "@avala/tokens/app.css";
+
+/*
+ * Skeleton 1:1 (CLAUDE.md): el espacio de la barra de scroll queda reservado siempre. Si no, una
+ * página que crece al llegar los datos hace aparecer la barra y corre todo el contenido unos píxeles.
+ */
+html {
+  scrollbar-gutter: stable;
+}

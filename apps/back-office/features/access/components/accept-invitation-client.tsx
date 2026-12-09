@@ -13,10 +13,12 @@ import { OrgMark } from "@/components/avala/org-mark";
 import { GroupCard, GroupHeader, GroupList, GroupRow } from "@/components/avala/group-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Bone, InlineBone, LoadingStatus } from "@/components/ui/skeleton";
 import { siteHref } from "@/lib/site-url";
 
 interface AcceptInvitationClientProps {
-  invitation: InvitationLookupState;
+  /** LOADING: el mismo formulario con huesos en los datos, mientras se busca la invitación. */
+  invitation: InvitationLookupState | { status: "LOADING" };
 }
 
 export function AcceptInvitationClient({ invitation }: AcceptInvitationClientProps) {
@@ -134,21 +136,24 @@ export function AcceptInvitationClient({ invitation }: AcceptInvitationClientPro
     );
   }
 
-  // Estado A2: Invitación válida
+  // Estado A2: Invitación válida (o su skeleton mientras carga)
+  const loading = invitation.status === "LOADING";
+  const inv = loading ? null : invitation;
+  const bone = (value: string | undefined, w: string) => (inv ? value : <InlineBone w={w} />);
   const rules = validatePasswordRules(password, {
-    email: invitation.email,
-    dni: invitation.rawDniForValidation,
+    email: inv?.email ?? "",
+    dni: inv?.rawDniForValidation ?? null,
   });
   const canSubmit = rules.allValid && acceptedTerms && !isLoading;
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || !inv) return;
 
     setIsLoading(true);
     try {
       const res = await acceptInvitationAction({
-        token: invitation.token,
+        token: inv.token,
         password,
       });
 
@@ -178,16 +183,25 @@ export function AcceptInvitationClient({ invitation }: AcceptInvitationClientPro
   };
 
   return (
-    <div className="flex w-full max-w-[420px] flex-col gap-5">
+    <div
+      className="flex w-full max-w-[420px] flex-col gap-5"
+      aria-busy={loading || undefined}
+      inert={loading}
+    >
+      {loading && <LoadingStatus />}
       <div className="border-border bg-popover inline-flex h-8 w-fit items-center gap-2 rounded-full border pl-2 pr-3">
-        <OrgMark
-          name={invitation.organization.name}
-          accentColor={invitation.organization.accentColor}
-          initials={invitation.organization.initials}
-          size="xs"
-        />
+        {inv ? (
+          <OrgMark
+            name={inv.organization.name}
+            accentColor={inv.organization.accentColor}
+            initials={inv.organization.initials}
+            size="xs"
+          />
+        ) : (
+          <Bone className="size-4 rounded-[6px]" />
+        )}
         <span className="text-foreground text-[14px] font-medium">
-          {invitation.organization.name}
+          {bone(inv?.organization.name, "8em")}
         </span>
       </div>
 
@@ -202,25 +216,27 @@ export function AcceptInvitationClient({ invitation }: AcceptInvitationClientPro
         <GroupHeader>
           <span className="text-foreground text-[14px] font-medium">Tus datos</span>
           <span className="text-muted-foreground text-[12px]">
-            los registró {invitation.organization.name}
+            los registró {bone(inv?.organization.name, "6em")}
           </span>
         </GroupHeader>
         <GroupList>
           <GroupRow>
             <span className="text-muted-foreground text-[14px]">Nombre</span>
             <span className="text-foreground text-right text-[14px] font-medium">
-              {invitation.name}
+              {bone(inv?.name, "9em")}
             </span>
           </GroupRow>
           <GroupRow>
             <span className="text-muted-foreground text-[14px]">Correo</span>
             <span className="text-foreground text-right text-[14px] font-medium">
-              {invitation.email}
+              {bone(inv?.email, "11em")}
             </span>
           </GroupRow>
           <GroupRow>
             <span className="text-muted-foreground text-[14px]">DNI</span>
-            <span className="text-foreground font-mono text-[12px]">{invitation.dniMasked}</span>
+            <span className="text-foreground font-mono text-[12px]">
+              {bone(inv?.dniMasked, "6em")}
+            </span>
           </GroupRow>
         </GroupList>
       </GroupCard>
@@ -315,7 +331,7 @@ export function AcceptInvitationClient({ invitation }: AcceptInvitationClientPro
         </Button>
 
         <p className="text-muted-foreground text-center text-[12px] tracking-[0.01em]">
-          ¿No eres {invitation.firstName}? Avísale a {invitation.organization.name}.
+          ¿No eres {bone(inv?.firstName, "4em")}? Avísale a {bone(inv?.organization.name, "6em")}.
         </p>
       </form>
     </div>

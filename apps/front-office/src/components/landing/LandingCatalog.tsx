@@ -1,11 +1,16 @@
 /**
  * Catálogo corto de la landing: buscador, chips por categoría y hasta 8 cursos destacados.
  * En celulares los cursos pasan a un carrusel horizontal con snap.
+ * Con `courses={null}` dibuja su skeleton 1:1 (fallback de la server island).
  */
+
+/** Cursos que muestra la landing (y que dibuja el skeleton). */
+export const FEATURED = 8;
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicCourseCard } from "@avala/contracts";
 import { fmtStart, fold, formatPen } from "../../lib/catalog";
 import { IconSearch } from "../catalog/parts";
+import { bone, Bone, InlineBone, LoadingStatus, TitleLines } from "../skeleton/bones";
 
 const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
 
@@ -14,11 +19,15 @@ export default function LandingCatalog({
   total,
   qr,
 }: {
-  courses: PublicCourseCard[];
+  courses: PublicCourseCard[] | null;
   total: number;
   qr: string;
 }) {
-  const cats = useMemo(() => ["Todos", ...new Set(courses.map((c) => c.category))], [courses]);
+  const loading = courses === null;
+  const cats = useMemo(
+    () => ["Todos", ...new Set((courses ?? []).map((c) => c.category))],
+    [courses],
+  );
   const [cat, setCat] = useState("Todos");
   const [q, setQ] = useState("");
   const chips = useRef<HTMLDivElement>(null);
@@ -31,7 +40,7 @@ export default function LandingCatalog({
     return () => window.removeEventListener("resize", fit);
   }, []);
   const qq = fold(q.trim());
-  const list = courses.filter(
+  const list = (courses ?? []).filter(
     (c) =>
       (cat === "Todos" || c.category === cat) &&
       (!qq || fold(`${c.title} ${c.org.name}`).includes(qq)),
@@ -49,6 +58,7 @@ export default function LandingCatalog({
             placeholder="Busca un curso o una institución"
             autoComplete="off"
             value={q}
+            disabled={loading}
             onChange={(e) => setQ(e.target.value)}
             className="border-line text-ink focus:border-link h-11 w-full rounded-full border bg-white pl-11 pr-[18px] text-base outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-[#8e8e93] focus:shadow-[0_0_0_4px_rgba(0,102,204,.14)]"
           />
@@ -70,13 +80,25 @@ export default function LandingCatalog({
               {c}
             </button>
           ))}
+          {loading &&
+            ["7em", "8.5em", "6em", "9em", "7.5em", "8em"].map((w) => (
+              <span
+                key={w}
+                aria-hidden="true"
+                className="border-line inline-flex h-9 flex-none items-center rounded-full border bg-white px-4 text-sm"
+              >
+                <InlineBone w={w} />
+              </span>
+            ))}
         </div>
       </div>
       <div
         aria-live="polite"
         className="max-[560px]:-mx-gutter max-[560px]:px-gutter max-[560px]:scroll-px-gutter mt-8 grid grid-cols-4 gap-5 max-[1060px]:grid-cols-2 max-[560px]:flex max-[560px]:snap-x max-[560px]:snap-mandatory max-[560px]:gap-3.5 max-[560px]:overflow-x-auto max-[560px]:pb-3 max-[560px]:pt-1 max-[560px]:[scrollbar-width:none] max-[560px]:[&::-webkit-scrollbar]:hidden"
       >
-        {list.length ? (
+        {loading ? (
+          Array.from({ length: FEATURED }, (_, i) => <CardBone key={i} qr={qr} i={i} />)
+        ) : list.length ? (
           list.map((c) => (
             <a
               key={c.id}
@@ -139,20 +161,74 @@ export default function LandingCatalog({
         ) : (
           <div className="border-line text-muted col-span-full rounded-[20px] border border-dashed px-6 py-14 text-center max-[560px]:flex-[1_0_100%]">
             <b className="text-ink mb-1.5 block font-medium">
-              {courses.length
+              {courses?.length
                 ? "No encontramos cursos con esa búsqueda."
                 : "Pronto verás aquí los primeros cursos."}
             </b>
-            {courses.length > 0 && "Prueba con otra palabra o elige «Todos»."}
+            {!!courses?.length && "Prueba con otra palabra o elige «Todos»."}
           </div>
         )}
       </div>
       <div className="text-muted mt-7 flex flex-wrap items-center justify-between gap-3 text-[13px]">
         <span>Precios en soles.</span>
         <span className="tabular-nums">
-          {list.length} de {total} cursos
+          {loading ? <InlineBone w="7em" /> : `${list.length} de ${total} cursos`}
         </span>
+        {loading && <LoadingStatus />}
       </div>
     </>
+  );
+}
+
+/** Tarjeta de curso en hueso: mismo árbol que la tarjeta real (título en 2 líneas, sin etiqueta). */
+function CardBone({ qr, i }: { qr: string; i: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="outline-line-2 flex flex-col overflow-hidden rounded-[20px] bg-white outline-1 max-[560px]:flex-[0_0_78%] max-[560px]:snap-start"
+    >
+      <div className="border-line-2 bg-paper relative flex flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]">
+        <span className="relative z-[1] flex items-center gap-2 text-xs font-medium leading-normal">
+          <Bone className="size-[18px] flex-none rounded-[5px]" />
+          <InlineBone w={i % 2 ? "9em" : "11em"} />
+        </span>
+        <h3 className="relative z-[1] m-0 max-w-[13ch] pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
+          <TitleLines n={[3, 4, 2, 3][i % 4]} last={i % 3 ? "60%" : "75%"} />
+        </h3>
+        <span
+          className="absolute bottom-[22px] right-[18px] size-[34px] opacity-85 [&_svg]:block [&_svg]:size-full"
+          dangerouslySetInnerHTML={{ __html: qr }}
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
+        {/* Casi todos los cursos llevan etiqueta («Nuevo» o «Últimos cupos»). */}
+        <span
+          className={`${bone} mb-0.5 self-start rounded-full px-[9px] py-1 text-[11px] font-medium leading-normal text-transparent`}
+        >
+          Nuevo
+        </span>
+        <span className="text-[13px]">
+          <InlineBone w="7em" />
+        </span>
+        <span className="text-[13px]">
+          <InlineBone w="12em" />
+        </span>
+        <div className="mt-auto flex items-center justify-between pt-3">
+          <span className="font-mono text-[15px] font-medium leading-[normal]">
+            <InlineBone w="4em" />
+          </span>
+          <span className="text-ok flex items-center gap-[5px] text-xs">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className={`${svg} size-[13px] stroke-[2.2]`}
+            >
+              <path d="m5 12 5 5 9-10" />
+            </svg>
+            Certificado verificable
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,0 +1,450 @@
+---
+/**
+ * Cuerpo del perfil público con los certificados de una persona. Prototipo:
+ * docs/propuestas/perfil.html. Con `loading` es su propio skeleton 1:1 (fallback de
+ * ProfilePageIsland); con `data={null}` es la vista «Este perfil no es público».
+ */
+import type { ProfilePageResponse } from "@avala/contracts";
+import MiniCert from "./MiniCert.astro";
+import Bone from "../skeleton/Bone.astro";
+import Lines from "../skeleton/Lines.astro";
+import { bone } from "../skeleton/bones";
+import { badge, button, wrap } from "../../lib/ui";
+
+interface Props {
+  data: ProfilePageResponse | null;
+  loading?: boolean;
+}
+const { data, loading = false } = Astro.props;
+
+type Card = ProfilePageResponse["cards"][number];
+/** Skeleton: tres certificados (una fila en escritorio). */
+const LOADING_CARDS: null[] = [null, null, null];
+const origin = Astro.url.origin;
+const url = data ? `${origin}/p/${data.slug}` : "";
+const figs = data && {
+  cert: data.cards.length,
+  hrs: data.cards.reduce((a, c) => a + c.hours, 0),
+  org: new Set(data.cards.map((c) => c.org.key)).size,
+};
+const linkedIn = (c: Card) =>
+  `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(c.courseTitle)}&organizationName=${encodeURIComponent(c.org.name)}&certId=${c.code}&certUrl=${encodeURIComponent(`${origin}/v/${c.code}`)}`;
+
+const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
+const h2 = "m-0 text-[clamp(26px,2.6vw,32px)] font-medium tracking-[-.03em]";
+const sub = "mt-2 mb-0 text-base text-muted";
+const sec = "py-[clamp(48px,6vw,72px)]";
+---
+
+{
+  !loading && (!data || !figs) ? (
+    <section
+      class:list={[wrap, "py-[clamp(88px,12vw,160px)] text-center"]}
+      aria-labelledby="h-priv"
+    >
+      <div
+        class="bg-bg-2 mx-auto grid size-16 place-items-center rounded-[20px]"
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 24 24" class:list={[svg, "text-ink size-7 stroke-[1.7]"]}>
+          <rect x="5" y="11" width="14" height="10" rx="2.5" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+      </div>
+      <h1
+        id="h-priv"
+        class="mx-auto mb-0 mt-7 max-w-[16ch] text-[clamp(34px,4.4vw,52px)] font-medium leading-[1.05] tracking-[-.04em]"
+      >
+        Este perfil no es público.
+      </h1>
+      <p class="text-muted mx-auto mb-0 mt-4 max-w-[40ch] text-lg">
+        Su dueño o dueña decidió no mostrarlo. Si te pasaron un certificado, puedes comprobarlo
+        igual con su código.
+      </p>
+      <a class:list={[button(), "mt-8"]} href="/v">
+        Verificar un certificado
+      </a>
+    </section>
+  ) : (
+    <>
+      <header
+        class:list={[
+          wrap,
+          "[&>*]:animate-up grid grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-[clamp(20px,3vw,36px)] pt-[clamp(48px,7vw,88px)] max-[900px]:grid-cols-[auto_minmax(0,1fr)] max-[900px]:items-center max-[560px]:grid-cols-[minmax(0,1fr)] [&>:nth-child(2)]:[animation-delay:60ms] [&>:nth-child(3)]:[animation-delay:120ms]",
+        ]}
+      >
+        <div
+          aria-hidden="true"
+          class:list={[
+            loading && bone,
+            "grid size-[clamp(88px,10vw,120px)] place-items-center rounded-full bg-[#0f5f5c] text-[clamp(30px,3.4vw,40px)] font-medium leading-none tracking-[-.03em] text-white shadow-[0_0_0_6px_var(--color-bg),0_0_0_7px_var(--color-line-2)]",
+          ]}
+        >
+          {data?.initials}
+        </div>
+        <div>
+          <h1 class="m-0 text-balance text-[clamp(40px,5.6vw,72px)] font-medium leading-none tracking-[-.045em]">
+            {data ? data.name : <Lines n={2} last="55%" />}
+          </h1>
+          {(!data || data.headline || data.city) && (
+            <p class="text-muted mb-0 mt-3.5 text-[clamp(18px,1.7vw,21px)] leading-normal tracking-[-.01em]">
+              {data ? (
+                [data.headline, data.city].filter(Boolean).join(" · ")
+              ) : (
+                <Bone inline w="16em" />
+              )}
+            </p>
+          )}
+          {(!data || data.dniVerified) && (
+            <span class="text-ink-2 mt-4 inline-flex flex-wrap items-center gap-2 text-sm leading-normal">
+              <i
+                class="bg-ok grid size-5 flex-none place-items-center rounded-full"
+                aria-hidden="true"
+              >
+                <svg viewBox="0 0 24 24" class:list={[svg, "stroke-3 size-[11px] text-white"]}>
+                  <path d="m5 12 5 5 9-10" />
+                </svg>
+              </i>
+              Identidad validada con RENIEC
+              <span class="text-muted max-[560px]:-mt-1.5 max-[560px]:basis-full max-[560px]:pl-7">
+                · El DNI no se muestra
+              </span>
+            </span>
+          )}
+        </div>
+        <div class="flex flex-wrap gap-2.5 max-[900px]:col-span-full">
+          <button
+            type="button"
+            class={button({ variant: "ghost" })}
+            data-copy-link={data ? url : undefined}
+          >
+            <svg viewBox="0 0 24 24" class:list={[svg, "size-4 stroke-[1.9]"]} aria-hidden="true">
+              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+              <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+            </svg>
+            Copiar enlace
+          </button>
+          <button
+            type="button"
+            class={button()}
+            data-share-profile={data ? url : undefined}
+            data-title={data ? `${data.name} · Certificados` : undefined}
+          >
+            <svg viewBox="0 0 24 24" class:list={[svg, "size-4 stroke-[1.9]"]} aria-hidden="true">
+              <path d="M12 15V3M7 8l5-5 5 5" />
+              <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+            </svg>
+            Compartir
+          </button>
+        </div>
+      </header>
+
+      <div class={wrap}>
+        <dl class="border-line-2 mb-0 mt-[clamp(36px,5vw,56px)] flex gap-[clamp(28px,5vw,64px)] border-y py-6 max-[560px]:gap-6">
+          {[
+            ["certificados vigentes", figs?.cert],
+            ["horas de formación", figs?.hrs],
+            ["organizaciones", figs?.org],
+          ].map(([k, v]) => (
+            <div class="flex flex-col-reverse">
+              <dt class="text-muted text-sm leading-normal">{k}</dt>
+              <dd class="m-0 text-[clamp(28px,3vw,36px)] tabular-nums leading-[1.1] tracking-[-.03em] max-[560px]:text-[26px]">
+                {v ?? <Bone inline w="1.4em" />}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <section class:list={[wrap, sec]} aria-labelledby="h-c">
+        <h2 id="h-c" class={h2}>
+          Certificados
+        </h2>
+        <p class={sub}>
+          Cada uno lo emitió la organización que dictó el curso y se comprueba con su código.
+        </p>
+        {data && data.cards.length === 0 ? (
+          <p class={sub}>Todavía no hay certificados vigentes en este perfil.</p>
+        ) : (
+          <div class="mt-7 grid grid-cols-2 gap-5 max-[900px]:grid-cols-1 min-[1100px]:grid-cols-3">
+            {(data ? data.cards : LOADING_CARDS).map((c, i) => (
+              <article
+                style={{ "--c": c ? c.org.color : "transparent", "--d": `${80 * i}ms` }}
+                class="group/cc border-line-2 animate-up relative flex flex-col overflow-hidden rounded-3xl border bg-white transition-shadow duration-300 ease-out [animation-delay:var(--d)] hover:shadow-[0_24px_50px_-30px_rgba(16,24,40,.35)]"
+              >
+                <button
+                  type="button"
+                  data-open={c?.id}
+                  aria-label={c ? `Ver certificado de ${c.courseTitle}` : undefined}
+                  tabindex={c ? undefined : -1}
+                  class="grid h-[280px] cursor-zoom-in place-items-center overflow-hidden border-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--c)_9%,#fff),#fff)] p-7 focus-visible:rounded-t-3xl focus-visible:outline-offset-[-4px] max-[560px]:h-[230px] max-[560px]:p-[22px]"
+                >
+                  {c && data ? (
+                    <MiniCert
+                      card={c}
+                      name={data.name}
+                      class="w-[min(80%,330px)] translate-y-1.5 -rotate-[1.5deg] transition-transform duration-500 ease-out group-hover/cc:translate-y-0 group-hover/cc:rotate-0 group-hover/cc:scale-[1.02]"
+                    />
+                  ) : (
+                    <div
+                      class:list={[
+                        bone,
+                        "aspect-[1.414] w-full translate-y-1.5 -rotate-[1.5deg] rounded-lg",
+                      ]}
+                    />
+                  )}
+                </button>
+                <div class="border-line-2 flex flex-1 flex-col gap-3 border-t px-6 pb-5 pt-[22px] leading-normal">
+                  <div class="flex items-start justify-between gap-3">
+                    <h3 class="m-0 text-xl font-medium leading-[1.25] tracking-[-.02em]">
+                      {c ? c.courseTitle : <Lines n={2} last="50%" />}
+                    </h3>
+                    <span class:list={[badge({ tone: "ok" }), "flex-none"]}>Vigente</span>
+                  </div>
+                  <span class="text-ink-2 flex items-center gap-2 text-sm leading-normal">
+                    <i
+                      aria-hidden="true"
+                      class:list={[
+                        !c && bone,
+                        "bg-(--c) grid size-5 flex-none place-items-center rounded-md text-[8px] font-semibold not-italic leading-none text-white",
+                      ]}
+                    >
+                      {c?.org.initials}
+                    </i>
+                    {c ? c.org.name : <Bone inline w="10em" />}
+                  </span>
+                  <div class="text-muted [&_b]:text-ink flex flex-wrap gap-x-3.5 gap-y-1 text-sm tabular-nums leading-normal [&_b]:font-medium">
+                    {c ? (
+                      <>
+                        <span>
+                          <b>{c.hours} h</b>
+                        </span>
+                        {c.grade && (
+                          <span>
+                            Nota <b>{c.grade}</b>
+                          </span>
+                        )}
+                        <span>Emitido el {c.issued}</span>
+                        <span>{c.until ? `Vigente hasta el ${c.until}` : "Sin vencimiento"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          <Bone inline w="2.5em" />
+                        </span>
+                        <span>
+                          <Bone inline w="4.5em" />
+                        </span>
+                        <span>
+                          <Bone inline w="9em" />
+                        </span>
+                        <span>
+                          <Bone inline w="7em" />
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div class="border-line-2 mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-3.5">
+                    <span class="text-ink-2 font-mono text-[13px] font-medium leading-[normal]">
+                      {c ? c.code : <Bone inline w="9em" />}
+                    </span>
+                    <a
+                      href={c ? `/v/${c.code}` : undefined}
+                      class="inline-flex items-center gap-1.5 text-sm font-medium leading-normal no-underline hover:underline"
+                    >
+                      Verificar
+                      <svg
+                        viewBox="0 0 24 24"
+                        class:list={[svg, "size-3.5 stroke-[2.2]"]}
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {data && data.past.length > 0 && (
+          <div>
+            <h2 class="mb-0 mt-12 text-xl font-medium tracking-[-.03em]">Vencidos</h2>
+            <p class:list={[sub, "text-[15px]"]}>
+              Fueron válidos en su momento. Su verificación lo muestra con la fecha.
+            </p>
+            <div class="mt-3">
+              {data.past.map((c) => (
+                <div
+                  style={{ "--c": c.org.color }}
+                  class="border-line-2 grid grid-cols-[20px_minmax(0,1fr)_auto_auto] items-center gap-3.5 border-b py-4 text-[15px] leading-normal max-[560px]:grid-cols-[20px_minmax(0,1fr)_auto]"
+                >
+                  <i
+                    aria-hidden="true"
+                    class="bg-(--c) grid size-5 place-items-center rounded-md text-[8px] font-semibold not-italic leading-none text-white"
+                  >
+                    {c.org.initials}
+                  </i>
+                  <span>
+                    <b class="font-medium">{c.courseTitle}</b>
+                    <small class="text-muted block text-[13px] tabular-nums">
+                      {c.org.name} · {c.hours} h · venció el {c.until}
+                    </small>
+                  </span>
+                  <a
+                    href={`/v/${c.code}`}
+                    class="text-ink-2 font-mono text-[13px] font-medium no-underline max-[560px]:hidden"
+                  >
+                    {c.code}
+                  </a>
+                  <span class={badge({ tone: "warn" })}>Vencido</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section class:list={[wrap, "pb-[clamp(48px,6vw,72px)]"]} aria-labelledby="h-t">
+        <h2 id="h-t" class={h2}>
+          Cómo comprobar estos certificados
+        </h2>
+        <div class="mt-7 grid grid-cols-3 gap-4 max-[900px]:grid-cols-1">
+          {[
+            {
+              b: "Escanea el QR o usa el código",
+              p: `En ${origin.replace(/^https?:\/\//, "")}/v ves quién lo emitió, a quién y si sigue vigente.`,
+              d: [
+                "M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z",
+                "M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3",
+              ],
+            },
+            {
+              b: "Emitido por la organización",
+              p: "Avala solo custodia el código. Si la organización lo revoca, se ve al instante.",
+              d: ["M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z", "m9 12 2 2 4-4"],
+            },
+            {
+              b: data ? `Publicado por ${data.name.split(/\s+/)[0]}` : null,
+              p: "Decide qué se muestra. Nunca publicamos su DNI, correo ni celular.",
+              d: ["M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8", "M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"],
+            },
+          ].map((t) => (
+            <div class="bg-bg-2 rounded-[20px] p-6 leading-normal">
+              <svg
+                viewBox="0 0 24 24"
+                class:list={[svg, "text-ink size-[22px] stroke-[1.7]"]}
+                aria-hidden="true"
+              >
+                {t.d.map((d) => (
+                  <path d={d} />
+                ))}
+              </svg>
+              <b class="mt-4 block text-[17px] font-medium tracking-[-.015em]">
+                {t.b ?? (
+                  <>
+                    Publicado por <Bone inline w="4em" />
+                  </>
+                )}
+              </b>
+              <p class="text-muted mb-0 mt-1.5 text-[15px]">{t.p}</p>
+            </div>
+          ))}
+        </div>
+        <div class="border-line-2 mt-[clamp(48px,6vw,72px)] flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-3xl border p-7 leading-normal">
+          <div>
+            <b class="block text-[19px] font-medium tracking-[-.02em]">
+              ¿Tienes certificados en Avala?
+            </b>
+            <span class="text-muted text-[15px]">
+              Tu perfil se activa cuando quieras, desde tu aula.
+            </span>
+          </div>
+          <a
+            class={button({ variant: "ghost" })}
+            href={`${import.meta.env.PUBLIC_APP_URL}/ingresar`}
+          >
+            Ingresar a mi aula
+          </a>
+        </div>
+      </section>
+
+      {data && (
+        <dialog
+          id="cert-view"
+          aria-labelledby="dv-t"
+          class="group/dv open:backdrop:animate-fade data-closing:backdrop:animate-fade-out m-0 size-full max-h-none max-w-none overflow-auto border-0 bg-transparent p-0 backdrop:bg-[rgba(29,29,31,.72)] backdrop:backdrop-blur-[10px]"
+        >
+          <button
+            type="button"
+            data-close
+            aria-label="Cerrar"
+            class="bg-white/14 hover:bg-white/24 fixed right-[18px] top-[18px] grid size-10 cursor-pointer place-items-center rounded-full border-0 text-white transition-colors"
+          >
+            <svg viewBox="0 0 24 24" class:list={[svg, "size-4 stroke-[2.2]"]} aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <div
+            data-backdrop
+            class="px-gutter grid min-h-full place-items-center py-14 max-[560px]:px-4 max-[560px]:pb-10 max-[560px]:pt-[72px]"
+          >
+            {data.cards.map((c) => (
+              <div
+                data-view={c.id}
+                hidden
+                class="animate-pop-in group-data-closing/dv:animate-pop-out w-[min(860px,100%)]"
+              >
+                <h2 class="sr-only" id={`dv-t-${c.id}`}>
+                  Certificado de {c.courseTitle}
+                </h2>
+                <MiniCert
+                  card={c}
+                  name={data.name}
+                  class="border-0 shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)]"
+                />
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-white">
+                  <span class="flex items-center gap-2.5 text-[15px] leading-normal">
+                    <i
+                      class="bg-ok grid size-[22px] place-items-center rounded-full"
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 24 24" class:list={[svg, "stroke-3 size-3"]}>
+                        <path d="m5 12 5 5 9-10" />
+                      </svg>
+                    </i>
+                    <span>
+                      Vigente
+                      <br />
+                      <small class="font-mono text-[13px] text-[#a1a1a6]">{c.code}</small>
+                    </span>
+                  </span>
+                  <span class="flex flex-wrap gap-2.5">
+                    <a
+                      class={button({ variant: "ghostDark", size: "sm" })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href={linkedIn(c)}
+                    >
+                      Agregar a LinkedIn
+                    </a>
+                    <a class={button({ variant: "invert", size: "sm" })} href={`/v/${c.code}`}>
+                      Verificar
+                    </a>
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </dialog>
+      )}
+
+      <div
+        id="toast"
+        role="status"
+        aria-live="polite"
+        class="bg-ink z-80 data-on:translate-y-0 data-on:opacity-100 pointer-events-none fixed bottom-[84px] left-1/2 -translate-x-1/2 translate-y-3 rounded-full px-4 py-2.5 text-sm text-white opacity-0 transition-[opacity,translate] duration-300 ease-out"
+      />
+    </>
+  )
+}

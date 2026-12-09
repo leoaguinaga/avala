@@ -14,7 +14,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 export interface Crumb {
-  label: string;
+  /** Texto; un hueso mientras carga (skeleton). */
+  label: React.ReactNode;
   href?: string;
 }
 
@@ -24,7 +25,7 @@ export function Breadcrumb({ items, badge }: { items: Crumb[]; badge?: React.Rea
       {items.map((c, i) => {
         const last = i === items.length - 1;
         return (
-          <span key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-2">
+          <span key={i} className="flex min-w-0 items-center gap-2">
             {c.href && !last ? (
               <Link href={c.href} className="text-muted-foreground hover:text-foreground truncate">
                 {c.label}
@@ -73,7 +74,8 @@ export interface TabItem {
   href: string;
   label: string;
   icon?: LucideIcon;
-  count?: number;
+  /** Número, o un hueso mientras carga (skeleton). */
+  count?: React.ReactNode;
   active?: boolean;
 }
 

@@ -88,7 +88,7 @@ export default async function CursosPage({
               <Row key={c.slug}>
                 <Cell className="flex-1">
                   <Link
-                    href={`/docente/cursos/${c.slug}`}
+                    href={`/docente/cursos/${c.slug}/contenido`}
                     className="flex min-w-0 flex-col gap-0.5 leading-[1.3] hover:underline"
                   >
                     <span className="text-foreground truncate text-[14px] font-medium">

@@ -1,0 +1,22 @@
+---
+/**
+ * Dentro de una server island: fija el título de la pestaña (y `noindex`) cuando llega el dato.
+ * La página sale antes que la consulta, así que su <head> lleva un título genérico.
+ */
+interface Props {
+  title: string;
+  noindex?: boolean;
+}
+const { title, noindex = false } = Astro.props;
+const full = title === "Avala" ? "Avala · Certificados que se defienden solos" : `${title} · Avala`;
+---
+
+<script is:inline define:vars={{ full, noindex }}>
+  document.title = full;
+  if (noindex && !document.querySelector('meta[name="robots"]')) {
+    const m = document.createElement("meta");
+    m.name = "robots";
+    m.content = "noindex, nofollow";
+    document.head.append(m);
+  }
+</script>

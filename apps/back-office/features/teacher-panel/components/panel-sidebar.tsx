@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   BookOpen,
   Building2,
+  Check,
   ChevronDown,
+  ExternalLink,
   CircleHelp,
   Inbox,
-  LogOut,
   Menu as MenuIcon,
   Play,
   Search,
@@ -21,7 +23,10 @@ import {
 import { Menu } from "@base-ui/react/menu";
 import { OrgMark } from "@/components/avala/org-mark";
 import { cn } from "@/lib/utils";
+import { Bone, TextBone } from "@/components/ui/skeleton";
 import { ViewAsStudentDialog } from "./view-as-student-dialog";
+import { usePanelAccount } from "./account-dialog";
+import { selectOrganizationAction } from "@/features/access/actions";
 import type { PreviewGroupOption } from "@/server/services/teacher-panel.service";
 
 export interface PanelSidebarProps {
@@ -31,18 +36,43 @@ export interface PanelSidebarProps {
   pendingCount: number;
   courses: { slug: string; title: string }[];
   previewGroups: PreviewGroupOption[];
-  canSwitchSpace: boolean;
+  userEmail: string;
+  /** Organizaciones del menú del perfil (PC0) para cambiar de una a otra. */
+  orgs: {
+    id: string;
+    name: string;
+    accentColor: string;
+    roleLabel: string;
+    role: string;
+    active: boolean;
+  }[];
   /** La organización también entra aquí; le dejamos volver a su panel (pagos, certificados). */
   isOrgAdmin?: boolean;
 }
+
+/** Mientras el layout consulta la sesión, la barra se pinta igual con huesos en los datos. */
+const LOADING: PanelSidebarProps = {
+  org: { name: "", initials: "", accentColor: "", logoUrl: null },
+  userName: "",
+  roleLabel: "",
+  pendingCount: 0,
+  courses: [],
+  previewGroups: [],
+  userEmail: "",
+  orgs: [],
+};
+/** Cursos que se dibujan en «Mis cursos» mientras carga (no se sabe cuántos hay). */
+const LOADING_COURSES = 3;
 
 /**
  * Barra lateral del docente (Figma «Barra lateral del panel/Docente», 116:1416): organización,
  * buscador, Trabajo (Pendientes, Cursos, Alumnos), Mis cursos, y abajo Ver como alumno y Ayuda.
  * En móvil se abre como cajón.
  */
-export function PanelSidebar(props: PanelSidebarProps) {
+export function PanelSidebar({ data }: { data: PanelSidebarProps | null }) {
   const [open, setOpen] = useState(false);
+  const loading = data === null;
+  const props = data ?? LOADING;
   return (
     <>
       {/* Barra superior móvil */}
@@ -55,19 +85,30 @@ export function PanelSidebar(props: PanelSidebarProps) {
         >
           <MenuIcon aria-hidden className="size-5" />
         </button>
-        <OrgMark
-          name={props.org.name}
-          initials={props.org.initials}
-          accentColor={props.org.accentColor}
-          logoUrl={props.org.logoUrl}
-          size="md"
-        />
-        <span className="text-foreground truncate text-[14px] font-medium">{props.org.name}</span>
+        {loading ? (
+          <>
+            <Bone className="size-8 rounded-[9px]" />
+            <TextBone className="text-[14px] font-medium" w="120px" />
+          </>
+        ) : (
+          <>
+            <OrgMark
+              name={props.org.name}
+              initials={props.org.initials}
+              accentColor={props.org.accentColor}
+              logoUrl={props.org.logoUrl}
+              size="md"
+            />
+            <span className="text-foreground truncate text-[14px] font-medium">
+              {props.org.name}
+            </span>
+          </>
+        )}
       </div>
 
       {/* Escritorio */}
       <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[248px] shrink-0 lg:flex">
-        <SidebarBody {...props} />
+        <SidebarBody {...props} loading={loading} />
       </aside>
 
       {/* Cajón móvil */}
@@ -100,7 +141,7 @@ export function PanelSidebar(props: PanelSidebarProps) {
           >
             <X aria-hidden className="size-5" />
           </button>
-          <SidebarBody {...props} onNavigate={() => setOpen(false)} />
+          <SidebarBody {...props} loading={loading} onNavigate={() => setOpen(false)} />
         </div>
       </div>
     </>
@@ -114,13 +155,25 @@ function SidebarBody({
   pendingCount,
   courses,
   previewGroups,
-  canSwitchSpace,
+  userEmail,
+  orgs,
   isOrgAdmin,
+  loading,
   onNavigate,
-}: PanelSidebarProps & { onNavigate?: () => void }) {
+}: PanelSidebarProps & { loading: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const { openAccount } = usePanelAccount();
+  const [switching, startSwitch] = useTransition();
+  const switchOrg = (id: string, role: string) =>
+    startSwitch(async () => {
+      const res = await selectOrganizationAction(id, false);
+      if (!res.success) return void toast.error(res.error ?? "No se pudo cambiar de organización");
+      onNavigate?.();
+      router.push(role === "STUDENT" ? "/aula" : "/docente");
+      router.refresh();
+    });
   const is = (href: string, exact = false) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
@@ -129,49 +182,107 @@ function SidebarBody({
       {/* Organización + menú de la cuenta */}
       <Menu.Root>
         <Menu.Trigger className="bg-popover border-border hover:bg-accent/40 data-[popup-open]:bg-accent/40 flex w-full items-center gap-3 rounded-[var(--radius-md)] border px-3 py-[9px] text-left transition-colors">
-          <OrgMark
-            name={org.name}
-            initials={org.initials}
-            accentColor={org.accentColor}
-            logoUrl={org.logoUrl}
-            size="md"
-          />
+          {loading ? (
+            <Bone className="size-8 rounded-[9px]" />
+          ) : (
+            <OrgMark
+              name={org.name}
+              initials={org.initials}
+              accentColor={org.accentColor}
+              logoUrl={org.logoUrl}
+              size="md"
+            />
+          )}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
-              {org.name}
-            </span>
-            <span className="text-muted-foreground truncate text-[12px] leading-[1.4] tracking-[0.01em]">
-              {userName} · {roleLabel}
-            </span>
+            {loading ? (
+              <>
+                <TextBone className="text-[14px] font-medium leading-[1.3]" w="70%" />
+                <TextBone className="text-[12px] leading-[1.4] tracking-[0.01em]" w="85%" />
+              </>
+            ) : (
+              <>
+                <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
+                  {org.name}
+                </span>
+                <span className="text-muted-foreground truncate text-[12px] leading-[1.4] tracking-[0.01em]">
+                  {userName} · {roleLabel}
+                </span>
+              </>
+            )}
           </span>
           <ChevronDown aria-hidden className="text-muted-foreground size-3.5" />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner sideOffset={6} align="start" className="z-50">
-            <Menu.Popup className="bg-popover border-border w-[248px] rounded-[var(--radius-md)] border p-1 shadow-[0_8px_24px_rgba(28,28,26,0.12)]">
-              <Menu.LinkItem
-                render={<Link href="/aula/perfil" />}
-                className="data-[highlighted]:bg-muted flex h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3 text-[14px] outline-none"
+          <Menu.Positioner sideOffset={8} align="start" className="z-50">
+            <Menu.Popup className="bg-popover border-border flex w-[280px] flex-col rounded-[12px] border p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.14)] outline-none">
+              <div className="flex flex-col gap-0.5 p-2.5">
+                <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
+                  {userName}
+                </span>
+                <span className="text-muted-foreground truncate text-[12px] leading-[1.4] tracking-[0.01em]">
+                  {userEmail}
+                </span>
+              </div>
+              {orgs.length > 1 && (
+                <>
+                  <Menu.Separator className="bg-border h-px" />
+                  <Menu.Group>
+                    <Menu.GroupLabel className="text-muted-foreground px-2.5 pb-1 pt-2 text-[11px] font-medium uppercase leading-[1.3] tracking-[0.08em]">
+                      Organizaciones
+                    </Menu.GroupLabel>
+                    {orgs.map((o) => (
+                      <Menu.Item
+                        key={o.id}
+                        disabled={switching}
+                        onClick={() => !o.active && switchOrg(o.id, o.role)}
+                        className={cn(
+                          "data-[highlighted]:bg-muted flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 outline-none",
+                          o.active && "bg-muted",
+                        )}
+                      >
+                        <OrgMark
+                          name={o.name}
+                          accentColor={o.accentColor}
+                          size="sm"
+                          className="rounded-[5px]"
+                        />
+                        <span className="flex min-w-0 flex-1 flex-col gap-px">
+                          <span className="text-foreground truncate text-[14px] font-medium leading-[1.3]">
+                            {o.name}
+                          </span>
+                          <span className="text-muted-foreground truncate text-[12px] leading-[1.4] tracking-[0.01em]">
+                            {o.roleLabel}
+                          </span>
+                        </span>
+                        {o.active && (
+                          <Check
+                            aria-label="Abierta ahora"
+                            className="text-foreground size-4 shrink-0"
+                          />
+                        )}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Group>
+                </>
+              )}
+              <Menu.Separator className="bg-border h-px" />
+              <Menu.Item
+                onClick={() => {
+                  onNavigate?.();
+                  openAccount("general");
+                }}
+                className="data-[highlighted]:bg-muted text-foreground flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-[9px] text-[14px] leading-[1.45] outline-none"
               >
                 <User aria-hidden className="size-4" /> Mi cuenta
-              </Menu.LinkItem>
-              {canSwitchSpace && (
-                <Menu.LinkItem
-                  render={<Link href="/elegir-espacio" />}
-                  className="data-[highlighted]:bg-muted flex h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3 text-[14px] outline-none"
-                >
-                  <OrgMark name={org.name} accentColor={org.accentColor} size="xs" />
-                  Cambiar de organización
-                </Menu.LinkItem>
-              )}
+              </Menu.Item>
               <Menu.Item
                 onClick={async () => {
                   await signOut();
                   router.push("/ingresar");
                 }}
-                className="data-[highlighted]:bg-muted text-muted-foreground flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-3 text-[14px] outline-none"
+                className="data-[highlighted]:bg-muted text-danger-foreground flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-[9px] text-[14px] leading-[1.45] outline-none"
               >
-                <LogOut aria-hidden className="size-4" /> Cerrar sesión
+                <ExternalLink aria-hidden className="size-4" /> Cerrar sesión
               </Menu.Item>
             </Menu.Popup>
           </Menu.Positioner>
@@ -235,6 +346,23 @@ function SidebarBody({
           )}
         </Section>
 
+        {loading && (
+          <>
+            <div className="bg-border h-px w-full shrink-0" />
+            <Section title="Mis cursos">
+              {Array.from({ length: LOADING_COURSES }, (_, i) => (
+                <div
+                  key={i}
+                  className="flex h-8 items-center gap-3 rounded-[var(--radius-sm)] border border-transparent px-2 text-[14px] leading-[1.45]"
+                >
+                  <Bone className="size-4 rounded-[6px]" />
+                  <TextBone className="flex-1" w={["72%", "58%", "66%"][i]} />
+                </div>
+              ))}
+            </Section>
+          </>
+        )}
+
         {courses.length > 0 && (
           <>
             <div className="bg-border h-px w-full shrink-0" />
@@ -242,7 +370,7 @@ function SidebarBody({
               {courses.map((c) => (
                 <Link
                   key={c.slug}
-                  href={`/docente/cursos/${c.slug}`}
+                  href={`/docente/cursos/${c.slug}/contenido`}
                   onClick={onNavigate}
                   aria-current={is(`/docente/cursos/${c.slug}`) ? "page" : undefined}
                   className={cn(

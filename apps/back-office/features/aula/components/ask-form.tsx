@@ -19,15 +19,21 @@ const field =
   "border-input bg-popover text-foreground placeholder:text-muted-foreground focus-visible:ring-ring w-full rounded-[var(--radius-sm)] border px-3 text-[14px] outline-none focus-visible:ring-2";
 
 /** Preguntar (A17): curso + tema. Va a la organización del curso; el contenido también a su docente. */
-export function AskForm({ courses }: { courses: HelpData["courses"] }) {
+export function AskForm({
+  courses,
+}: {
+  /** null mientras carga: el mismo formulario, deshabilitado y sin cursos (skeleton 1:1). */
+  courses: HelpData["courses"] | null;
+}) {
+  const loading = courses === null;
   const router = useRouter();
-  const [course, setCourse] = useState(courses[0]?.slug ?? "");
+  const [course, setCourse] = useState(courses?.[0]?.slug ?? "");
   const [topic, setTopic] = useState<QuestionTopic>("CONTENT");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
 
-  if (courses.length === 0) {
+  if (courses?.length === 0) {
     return (
       <p className="text-muted-foreground p-4 text-[14px] leading-[1.45]">
         Cuando estés matriculado en un curso podrás preguntar aquí a tu docente o a la organización.
@@ -50,6 +56,8 @@ export function AskForm({ courses }: { courses: HelpData["courses"] }) {
         });
       }}
       className="flex flex-col gap-4 p-4"
+      aria-busy={loading || undefined}
+      inert={loading}
     >
       <label className="flex flex-col gap-1.5">
         <span className="text-foreground text-[13px] font-medium">Curso</span>
@@ -58,7 +66,8 @@ export function AskForm({ courses }: { courses: HelpData["courses"] }) {
           onChange={(e) => setCourse(e.target.value)}
           className={cn(field, "h-10")}
         >
-          {courses.map((c) => (
+          {loading && <option value="" />}
+          {courses?.map((c) => (
             <option key={c.slug} value={c.slug}>
               {c.title} · {c.orgName}
             </option>

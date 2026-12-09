@@ -32,7 +32,8 @@ export interface PanelShellData {
   roleLabel: string;
   isOrgAdmin: boolean;
   pendingCount: number;
-  courses: { slug: string; title: string }[];
+  /** canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha). */
+  courses: { slug: string; title: string; canEdit: boolean }[];
 }
 
 const ROLE_LABEL: Record<OrgAccess["role"], string> = {
@@ -51,7 +52,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
     db.course.findMany({
       where: { ...staffCourseScope(access), archivedAt: null },
-      select: { slug: true, title: true },
+      select: { slug: true, title: true, instructorId: true },
       orderBy: { createdAt: "asc" },
     }),
     db.submission.count({
@@ -70,7 +71,12 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     roleLabel: ROLE_LABEL[access.role],
     isOrgAdmin: isOrgAdmin(access),
     pendingCount,
-    courses,
+    courses: courses.map((c) => ({
+      slug: c.slug,
+      title: c.title,
+      canEdit:
+        isOrgAdmin(access) || (access.role === "INSTRUCTOR" && c.instructorId === access.user.id),
+    })),
   };
 }
 

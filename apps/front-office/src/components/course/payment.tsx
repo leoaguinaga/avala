@@ -7,6 +7,7 @@ import { actions } from "astro:actions";
 import { cx } from "class-variance-authority";
 import type { CoursePageResponse } from "@avala/contracts";
 import { COURSE_ICONS, iconStroke, type CourseIconName } from "../../lib/course-icons";
+import { InlineBone } from "../skeleton/bones";
 
 export type Method = "YAPE" | "PLIN" | "TRANSFER";
 export type Payment = CoursePageResponse["org"]["payment"];
@@ -163,6 +164,58 @@ export function PayMethods({
           <Row k="Titular">{pay.bank.holder}</Row>
         </PayPanel>
       )}
+    </>
+  );
+}
+
+/**
+ * Medios de pago en hueso (skeleton de /m/[token]): tres pestañas y el panel de la primera con
+ * número y titular, mismo árbol que PayMethods.
+ */
+export function PayMethodsSkeleton() {
+  return (
+    <>
+      <div aria-hidden="true" className="bg-bg-2 relative mt-5 flex gap-1 rounded-full p-1">
+        {["2.6em", "2.4em", "6.6em"].map((w, i) => (
+          <span
+            key={w}
+            className={cx(
+              "relative z-[1] grid h-9 flex-1 place-items-center rounded-full text-sm font-medium",
+              i === 0 &&
+                "bg-white shadow-[0_1px_2px_rgba(16,24,40,.08),0_4px_12px_-4px_rgba(16,24,40,.12)]",
+            )}
+          >
+            <InlineBone w={w} />
+          </span>
+        ))}
+      </div>
+      <div className="border-line-2 mt-4 grid items-center gap-[18px] rounded-[18px] border p-5">
+        <dl className="m-0 grid gap-2 text-sm">
+          <div>
+            <dt className="text-xs">
+              <InlineBone w="8em" />
+            </dt>
+            <dd className="m-0 flex flex-wrap items-center gap-2 font-medium">
+              <span>
+                <InlineBone w="7.5em" />
+              </span>
+              <span className="border-line h-[26px] rounded-full border bg-white px-2.5 text-xs font-medium leading-[24px]">
+                Copiar
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs">
+              <InlineBone w="6em" />
+            </dt>
+            <dd className="m-0 flex flex-wrap items-center gap-2 font-medium">
+              <span>
+                <InlineBone w="11em" />
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
     </>
   );
 }

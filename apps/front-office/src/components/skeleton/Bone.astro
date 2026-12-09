@@ -1,0 +1,27 @@
+---
+/** Hueso para `.astro` (mismas clases que components/skeleton/bones.tsx). */
+import { bone } from "./bones";
+interface Props {
+  class?: string;
+  /** Barra dentro de una línea de texto (hereda font-size y line-height). */
+  inline?: boolean;
+  w?: string;
+}
+const { class: cls = "", inline = false, w } = Astro.props;
+---
+
+{
+  inline ? (
+    <span
+      aria-hidden="true"
+      class:list={["inline-block h-[0.7em] rounded-[4px] align-middle", bone, cls]}
+      style={{ width: w ?? "6em" }}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      class:list={["block", bone, cls]}
+      style={w ? { width: w } : undefined}
+    />
+  )
+}

@@ -1,0 +1,13 @@
+---
+/** Píldora de estado en hueso: mismo alto y radio que `badge()` (lib/ui). */
+import { bone } from "./bones";
+interface Props {
+  w?: string;
+}
+const { w = "72px" } = Astro.props;
+---
+
+<span
+  aria-hidden="true"
+  class:list={["inline-flex h-6 rounded-full align-middle", bone]}
+  style={{ width: w }}></span>
