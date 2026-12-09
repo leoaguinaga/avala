@@ -10,7 +10,11 @@ import {
 import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import { env } from "@/lib/env";
 import { maskEmail } from "@/lib/password-rules";
-import { notifyEnrollmentActivated } from "@/server/services/access-email.service";
+import {
+  notifyEnrollmentActivated,
+  sendPaymentObservedEmail,
+  sendReservationReminderEmail,
+} from "@/server/services/access-email.service";
 import type {
   EnrollmentCheckoutDto,
   EnrollmentCheckoutStage,
@@ -138,6 +142,8 @@ export async function confirmEnrollmentPayment(
   session: SessionContext,
   enrollmentId: string,
   note?: string,
+  /** Monto que la organización vio en su Yape o banco (P11 «Monto recibido»). */
+  amountReceivedPen?: number,
 ) {
   // 1. Obtener matrícula
   const enrollment = await db.enrollment.findUnique({
@@ -163,14 +169,32 @@ export async function confirmEnrollmentPayment(
     return { ...enrollment, accessEmail: null };
   }
 
-  // 4. Actualizar a ACTIVE
-  const updatedEnrollment = await db.enrollment.update({
-    where: { id: enrollmentId },
-    data: {
-      status: "ACTIVE",
-      activatedAt: new Date(),
+  if (
+    amountReceivedPen !== undefined &&
+    (!Number.isFinite(amountReceivedPen) || amountReceivedPen < 0)
+  ) {
+    throw new Error("El monto recibido indicado no es válido.");
+  }
+
+  // 4. Actualizar a ACTIVE con el siguiente recibo interno de la organización (R-000143). El
+  //    correlativo se toma dentro de una transacción serializable para que dos confirmaciones a la
+  //    vez no repitan número.
+  const organizationId = enrollment.course.organizationId;
+  const updatedEnrollment = await db.$transaction(
+    async (tx) => {
+      const receiptNumber = organizationId ? await nextReceiptNumber(tx, organizationId) : null;
+      return tx.enrollment.update({
+        where: { id: enrollmentId },
+        data: {
+          status: "ACTIVE",
+          activatedAt: new Date(),
+          receiptNumber,
+          ...(amountReceivedPen !== undefined ? { paymentAmountReceived: amountReceivedPen } : {}),
+        },
+      });
     },
-  });
+    { isolationLevel: "Serializable" },
+  );
 
   // 5. Regla R6: Registrar en AuditLog
   await db.auditLog.create({
@@ -184,6 +208,8 @@ export async function confirmEnrollmentPayment(
         studentName: enrollment.user.name,
         courseTitle: enrollment.course.title,
         confirmedBy: session.user.email,
+        receiptNumber: updatedEnrollment.receiptNumber,
+        amountReceivedPen: amountReceivedPen ?? null,
         note: note || "Confirmación de abono manual (Yape / Transferencia)",
       },
     },
@@ -669,9 +695,97 @@ export async function observeEnrollmentPayment(
     },
   });
 
+  // El alumno se entera por correo y lo ve en su matrícula (P12).
+  await sendPaymentObservedEmail(enrollment.id, cleanReason);
+
   return {
     id: updated.id,
     status: updated.status,
     observedReason: cleanReason,
   };
+}
+
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** Siguiente número de recibo de la organización: «R-000001», «R-000002»… */
+async function nextReceiptNumber(tx: Tx, organizationId: string): Promise<string> {
+  const last = await tx.enrollment.findFirst({
+    where: { course: { organizationId }, receiptNumber: { startsWith: "R-" } },
+    orderBy: { receiptNumber: "desc" },
+    select: { receiptNumber: true },
+  });
+  const n = last?.receiptNumber ? Number.parseInt(last.receiptNumber.slice(2), 10) || 0 : 0;
+  return `R-${String(n + 1).padStart(6, "0")}`;
+}
+
+/** Horas que suma «Extender 48 h» (memoria de pagos). */
+export const RESERVATION_HOURS = 48;
+
+async function reservationForOrg(session: SessionContext, enrollmentId: string) {
+  const enrollment = await db.enrollment.findUnique({
+    where: { id: enrollmentId },
+    include: { course: true, user: true },
+  });
+  if (!enrollment) throw new Error("Matrícula no encontrada");
+  assertOrgAdmin(
+    await requireOrgRole(session, enrollment.course.organizationId, ORG_ADMIN_ROLES),
+    enrollment.course.organizationId,
+  );
+  if (enrollment.status !== "PENDING" || enrollment.paymentSubmittedAt) {
+    throw new Error("Esta matrícula ya no es una reserva sin comprobante.");
+  }
+  return enrollment;
+}
+
+/**
+ * Extiende 48 h una reserva sin comprobante, vencida o por vencer (P10 «Extender 48 h»). Cuenta
+ * desde ahora si ya venció; si no, desde su vencimiento. Solo la organización.
+ */
+export async function extendEnrollmentReservation(
+  session: SessionContext,
+  enrollmentId: string,
+  now = new Date(),
+) {
+  const enrollment = await reservationForOrg(session, enrollmentId);
+  const base =
+    enrollment.reservedUntil && enrollment.reservedUntil > now ? enrollment.reservedUntil : now;
+  const reservedUntil = new Date(base.getTime() + RESERVATION_HOURS * 3_600_000);
+
+  await db.enrollment.update({ where: { id: enrollment.id }, data: { reservedUntil } });
+  await db.auditLog.create({
+    data: {
+      actorId: session.user.id,
+      action: "EXTEND_RESERVATION",
+      targetType: "Enrollment",
+      targetId: enrollment.id,
+      metadata: {
+        studentName: enrollment.user.name,
+        courseTitle: enrollment.course.title,
+        from: enrollment.reservedUntil?.toISOString() ?? null,
+        to: reservedUntil.toISOString(),
+      },
+    },
+  });
+  return { id: enrollment.id, reservedUntil };
+}
+
+/** Recuerda por correo a quien reservó y aún no envía su comprobante (P10 «Recordar»). */
+export async function remindEnrollmentReservation(
+  session: SessionContext,
+  enrollmentId: string,
+  now = new Date(),
+) {
+  const enrollment = await reservationForOrg(session, enrollmentId);
+  const sent = await sendReservationReminderEmail(enrollment.id, now);
+  if (!sent) throw new Error("No pudimos enviar el recordatorio. Inténtalo más tarde.");
+  await db.auditLog.create({
+    data: {
+      actorId: session.user.id,
+      action: "REMIND_RESERVATION",
+      targetType: "Enrollment",
+      targetId: enrollment.id,
+      metadata: { studentName: enrollment.user.name, courseTitle: enrollment.course.title },
+    },
+  });
+  return { id: enrollment.id };
 }

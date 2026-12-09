@@ -1,39 +1,85 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { requirePanelAccess } from "@/features/teacher-panel/access";
-import {
-  Cell,
-  DataTable,
-  EmptyRow,
-  Eyebrow,
-  PageTitle,
-  PanelGroup,
-  PersonCell,
-  Row,
-  StatCard,
-} from "@/features/teacher-panel/components/panel-ui";
+import { Eyebrow, PageTitle, StatCard } from "@/features/teacher-panel/components/panel-ui";
 import { PreviewButton } from "@/features/teacher-panel/components/preview-button";
-import { ago, clock12, longDayTitle, weekdayName } from "@/lib/panel-format";
+import { PaymentsToConfirm } from "@/features/teacher-panel/components/payments-to-confirm";
+import { ToGradeGroup } from "@/features/teacher-panel/components/to-grade-group";
+import { ago, clock12, joinSpanish, longDayTitle, soles, weekdayName } from "@/lib/panel-format";
+import { isOrgAdmin } from "@/server/policies";
+import { getOrgPendientes } from "@/server/services/org-panel.service";
+import { peekNextReceiptNumber } from "@/server/services/payments.service";
 import { getPendientes, listPreviewGroups } from "@/server/services/teacher-panel.service";
 
-export const metadata = { title: "Pendientes · Panel docente" };
+export const metadata = { title: "Pendientes · Panel" };
 
-/** P1d · Pendientes: lo que el docente tiene que hacer hoy. */
+/** Pendientes: P1 para la organización (pagos, tareas, certificados) y P1d para el docente. */
 export default async function PendientesPage() {
   const { access } = await requirePanelAccess();
   const now = new Date();
-  const [data, previewGroups] = await Promise.all([
-    getPendientes(access, now),
-    listPreviewGroups(access, now),
-  ]);
+  const previewGroups = listPreviewGroups(access, now);
 
+  const header = (
+    <div className="flex flex-col gap-1">
+      <Eyebrow>{longDayTitle(now)}</Eyebrow>
+      <PageTitle actions={<PreviewButton groups={await previewGroups} />}>Pendientes</PageTitle>
+    </div>
+  );
+
+  if (isOrgAdmin(access)) {
+    const [data, nextReceipt] = await Promise.all([
+      getOrgPendientes(access),
+      peekNextReceiptNumber(access),
+    ]);
+    return (
+      <>
+        {header}
+        <div className="flex flex-col gap-3 md:flex-row">
+          <StatCard
+            title="Pagos por confirmar"
+            value={data.payments.count}
+            foot={
+              data.payments.count > 0
+                ? `${soles(data.payments.total)}${
+                    data.payments.methods.length > 0
+                      ? ` en ${joinSpanish(data.payments.methods)}`
+                      : ""
+                  }`
+                : "Nada por confirmar"
+            }
+            href="/panel/pagos"
+          />
+          <StatCard
+            title="Tareas por calificar"
+            value={data.toGradeCount}
+            foot={
+              data.oldestSubmittedAt
+                ? `La más antigua llegó ${ago(data.oldestSubmittedAt, now)}`
+                : "Nada pendiente"
+            }
+            href="/panel/calificar"
+          />
+          <StatCard
+            title="Certificados por emitir"
+            value={data.certificatesCount}
+            foot={data.certificatesCount > 0 ? "Cumplieron la regla del curso" : "Nadie por ahora"}
+            href="/aula/certificados"
+          />
+        </div>
+
+        <PaymentsToConfirm
+          rows={data.payments.rows}
+          total={data.payments.count}
+          nextReceipt={nextReceipt}
+          now={now}
+        />
+        <ToGradeGroup rows={data.toGrade} count={data.toGradeCount} now={now} />
+      </>
+    );
+  }
+
+  const data = await getPendientes(access, now);
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Eyebrow>{longDayTitle(now)}</Eyebrow>
-        <PageTitle actions={<PreviewButton groups={previewGroups} />}>Pendientes</PageTitle>
-      </div>
-
+      {header}
       <div className="flex flex-col gap-3 md:flex-row">
         <StatCard
           title="Tareas por calificar"
@@ -43,7 +89,7 @@ export default async function PendientesPage() {
               ? `La más antigua: ${ago(data.oldestSubmittedAt, now)}`
               : "Nada pendiente"
           }
-          href="/docente/calificar"
+          href="/panel/calificar"
         />
         <StatCard
           title="Sesiones en vivo esta semana"
@@ -58,75 +104,11 @@ export default async function PendientesPage() {
           title="Alumnos sin avance"
           value={data.noProgressCount}
           foot="Más de 7 días sin entrar"
-          href="/docente/alumnos?vista=sin-avance"
+          href="/panel/alumnos?vista=sin-avance"
         />
       </div>
 
-      <PanelGroup
-        title="Tareas por calificar"
-        aside={data.toGradeCount > 0 ? `${data.toGradeCount} en total` : undefined}
-        action={
-          data.toGradeCount > 0 ? (
-            <Link
-              href="/docente/calificar"
-              className="text-foreground text-[12px] font-medium tracking-[0.01em] hover:underline"
-            >
-              Ver todas
-            </Link>
-          ) : null
-        }
-      >
-        <DataTable
-          minWidth="min-w-[640px]"
-          head={
-            <>
-              <Cell head className="flex-1">
-                Alumno
-              </Cell>
-              <Cell head className="w-[260px]">
-                Tarea
-              </Cell>
-              <Cell head className="w-[170px]">
-                Entregada
-              </Cell>
-              <Cell head className="w-[120px]" />
-            </>
-          }
-        >
-          {data.toGrade.length === 0 ? (
-            <EmptyRow>No tienes entregas por calificar. Buen trabajo.</EmptyRow>
-          ) : (
-            data.toGrade.map((s) => (
-              <Row key={s.id}>
-                <Cell className="flex-1">
-                  <PersonCell name={s.studentName} sub={s.studentDni} />
-                </Cell>
-                <Cell className="w-[260px]">
-                  <div className="flex min-w-0 flex-col gap-0.5 leading-[1.3]">
-                    <span className="text-foreground truncate text-[14px]">
-                      {s.assessmentTitle}
-                    </span>
-                    <span className="text-muted-foreground truncate text-[12px] tracking-[0.01em]">
-                      {s.courseTitle}
-                    </span>
-                  </div>
-                </Cell>
-                <Cell className="text-muted-foreground w-[170px] text-[14px]">
-                  {ago(s.submittedAt, now)}
-                </Cell>
-                <Cell className="w-[120px] justify-end">
-                  <Link
-                    href={`/docente/calificar?entrega=${s.id}`}
-                    className={buttonVariants({ variant: "secondary", size: "sm" })}
-                  >
-                    Calificar
-                  </Link>
-                </Cell>
-              </Row>
-            ))
-          )}
-        </DataTable>
-      </PanelGroup>
+      <ToGradeGroup rows={data.toGrade} count={data.toGradeCount} now={now} />
     </>
   );
 }

@@ -6,18 +6,18 @@ import { signOut } from "@/lib/auth-client";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
+  Award,
   BookOpen,
-  Building2,
   Check,
   ChevronDown,
   ExternalLink,
   CircleHelp,
+  FileText,
   Inbox,
   Menu as MenuIcon,
   Play,
   Search,
   User,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { Menu } from "@base-ui/react/menu";
@@ -34,7 +34,10 @@ export interface PanelSidebarProps {
   userName: string;
   roleLabel: string;
   pendingCount: number;
-  courses: { slug: string; title: string }[];
+  /** Solo la organización: pagos por confirmar (contador de «Pagos»). */
+  paymentsCount?: number;
+  /** teaches: la organización solo lista en «Mis cursos · también enseña» los que dicta. */
+  courses: { slug: string; title: string; teaches?: boolean }[];
   previewGroups: PreviewGroupOption[];
   userEmail: string;
   /** Organizaciones del menú del perfil (PC0) para cambiar de una a otra. */
@@ -46,7 +49,7 @@ export interface PanelSidebarProps {
     role: string;
     active: boolean;
   }[];
-  /** La organización también entra aquí; le dejamos volver a su panel (pagos, certificados). */
+  /** Dueño o admin: menú «Propietario/Admin» (Pagos, Certificados) en vez del de docente. */
   isOrgAdmin?: boolean;
 }
 
@@ -133,14 +136,6 @@ export function PanelSidebar({ data }: { data: PanelSidebarProps | null }) {
           )}
           inert={!open}
         >
-          <button
-            type="button"
-            aria-label="Cerrar menú"
-            onClick={() => setOpen(false)}
-            className="text-muted-foreground absolute right-2 top-2 flex size-9 items-center justify-center"
-          >
-            <X aria-hidden className="size-5" />
-          </button>
           <SidebarBody {...props} loading={loading} onNavigate={() => setOpen(false)} />
         </div>
       </div>
@@ -158,10 +153,12 @@ function SidebarBody({
   userEmail,
   orgs,
   isOrgAdmin,
+  paymentsCount,
   loading,
   onNavigate,
 }: PanelSidebarProps & { loading: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const myCourses = isOrgAdmin ? courses.filter((c) => c.teaches) : courses;
   const router = useRouter();
   const [previewOpen, setPreviewOpen] = useState(false);
   const { openAccount } = usePanelAccount();
@@ -171,7 +168,7 @@ function SidebarBody({
       const res = await selectOrganizationAction(id, false);
       if (!res.success) return void toast.error(res.error ?? "No se pudo cambiar de organización");
       onNavigate?.();
-      router.push(role === "STUDENT" ? "/aula" : "/docente");
+      router.push(role === "STUDENT" ? "/aula" : "/panel");
       router.refresh();
     });
   const is = (href: string, exact = false) =>
@@ -291,7 +288,7 @@ function SidebarBody({
 
       {/* Buscar */}
       <form
-        action="/docente/alumnos"
+        action="/panel/alumnos"
         className="bg-muted flex h-9 items-center gap-2 rounded-[var(--radius-sm)] px-3"
       >
         <Search aria-hidden className="text-muted-foreground size-[15px] shrink-0" />
@@ -308,41 +305,49 @@ function SidebarBody({
         <kbd className="text-muted-foreground font-sans text-[12px] tracking-[0.01em]">⌘K</kbd>
       </form>
 
-      <nav
-        aria-label="Panel docente"
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
-      >
+      <nav aria-label="Panel" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         <Section title="Trabajo">
           <NavItem
-            href="/docente"
+            href="/panel"
             icon={Inbox}
             label="Pendientes"
-            active={is("/docente", true) || is("/docente/calificar")}
+            active={is("/panel", true) || is("/panel/calificar")}
             count={pendingCount}
             onNavigate={onNavigate}
           />
           <NavItem
-            href="/docente/cursos"
+            href="/panel/cursos"
             icon={BookOpen}
             label="Cursos"
-            active={is("/docente/cursos", true)}
+            active={is("/panel/cursos", true)}
             onNavigate={onNavigate}
           />
           <NavItem
-            href="/docente/alumnos"
+            href="/panel/alumnos"
             icon={User}
             label="Alumnos"
-            active={is("/docente/alumnos")}
+            active={is("/panel/alumnos")}
             onNavigate={onNavigate}
           />
+          {/* Certificados lleva a la vista legacy de /aula hasta que esté su pantalla (plan 004 §4). */}
           {isOrgAdmin && (
-            <NavItem
-              href="/aula"
-              icon={Building2}
-              label="Panel de la organización"
-              active={false}
-              onNavigate={onNavigate}
-            />
+            <>
+              <NavItem
+                href="/panel/pagos"
+                icon={FileText}
+                label="Pagos"
+                active={is("/panel/pagos")}
+                count={paymentsCount}
+                onNavigate={onNavigate}
+              />
+              <NavItem
+                href="/aula/certificados"
+                icon={Award}
+                label="Certificados"
+                active={false}
+                onNavigate={onNavigate}
+              />
+            </>
           )}
         </Section>
 
@@ -363,19 +368,19 @@ function SidebarBody({
           </>
         )}
 
-        {courses.length > 0 && (
+        {myCourses.length > 0 && (
           <>
             <div className="bg-border h-px w-full shrink-0" />
-            <Section title="Mis cursos">
-              {courses.map((c) => (
+            <Section title={isOrgAdmin ? "Mis cursos · también enseña" : "Mis cursos"}>
+              {myCourses.map((c) => (
                 <Link
                   key={c.slug}
-                  href={`/docente/cursos/${c.slug}/contenido`}
+                  href={`/panel/cursos/${c.slug}/contenido`}
                   onClick={onNavigate}
-                  aria-current={is(`/docente/cursos/${c.slug}`) ? "page" : undefined}
+                  aria-current={is(`/panel/cursos/${c.slug}`) ? "page" : undefined}
                   className={cn(
                     "flex h-8 items-center gap-3 rounded-[var(--radius-sm)] border px-2 text-[14px] leading-[1.45] transition-colors",
-                    is(`/docente/cursos/${c.slug}`)
+                    is(`/panel/cursos/${c.slug}`)
                       ? "bg-popover border-border text-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground hover:bg-popover/60 border-transparent",
                   )}
@@ -396,7 +401,7 @@ function SidebarBody({
             onClick={() => setPreviewOpen(true)}
             className={cn(
               "flex h-8 items-center gap-3 rounded-[var(--radius-sm)] border px-2 text-left text-[14px] leading-[1.45] transition-colors",
-              is("/docente/vista-alumno") || previewOpen
+              is("/panel/vista-alumno") || previewOpen
                 ? "bg-popover border-border text-foreground font-medium"
                 : "text-muted-foreground hover:text-foreground border-transparent",
             )}
@@ -405,10 +410,10 @@ function SidebarBody({
             Ver como alumno
           </button>
           <NavItem
-            href="/docente/ayuda"
+            href="/panel/ayuda"
             icon={CircleHelp}
             label="Ayuda"
-            active={is("/docente/ayuda")}
+            active={is("/panel/ayuda")}
             onNavigate={onNavigate}
           />
         </div>
@@ -464,7 +469,15 @@ function NavItem({
       <Icon aria-hidden className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count != null && count > 0 && (
-        <span className="bg-primary text-primary-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-[12px] font-medium leading-[1.3]">
+        <span
+          className={cn(
+            "flex h-5 min-w-5 items-center justify-center rounded-full px-[7px] text-[12px] font-medium leading-[1.3]",
+            // Figma: negro en la sección abierta; blanco con borde en las demás.
+            active
+              ? "bg-primary text-primary-foreground"
+              : "bg-popover border-border text-muted-foreground border",
+          )}
+        >
           {count}
         </span>
       )}

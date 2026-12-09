@@ -12,6 +12,7 @@ import { orgInitials } from "@/lib/org-initials";
 import { maskedDni } from "@/lib/panel-format";
 import { blockWindows, currentBlockIndex, type BlockLabel } from "@/lib/block-schedule";
 import type { ResourceKind } from "@/lib/resource-links";
+import { paymentsToConfirmWhere } from "@/server/services/payments.service";
 
 /**
  * Lecturas del panel docente (plan 004 §4, Figma 07: P1d, P2d, P3, P4, P5d, P7, P16d, P17d, P18).
@@ -31,9 +32,19 @@ export interface PanelShellData {
   userName: string;
   roleLabel: string;
   isOrgAdmin: boolean;
+  /** Docente: entregas por calificar. Organización: pagos + entregas + certificados por emitir. */
   pendingCount: number;
-  /** canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha). */
-  courses: { slug: string; title: string; canEdit: boolean }[];
+  /** Solo la organización: pagos enviados que esperan confirmación. */
+  paymentsCount: number;
+  /** Entregas por calificar (las filas del skeleton de Pendientes). */
+  toGradeCount: number;
+  /** Solo la organización: reservas sin comprobante (filas del skeleton de Pagos). */
+  reservationsCount: number;
+  /**
+   * canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha).
+   * teaches: lo dicta quien entra (la organización solo lista esos en «Mis cursos · también enseña»).
+   */
+  courses: { slug: string; title: string; canEdit: boolean; teaches: boolean }[];
 }
 
 const ROLE_LABEL: Record<OrgAccess["role"], string> = {
@@ -44,21 +55,42 @@ const ROLE_LABEL: Record<OrgAccess["role"], string> = {
 };
 
 export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> {
-  const [org, user, courses, pendingCount] = await Promise.all([
-    db.organization.findUniqueOrThrow({
-      where: { id: access.organizationId },
-      select: { name: true, initials: true, accentColor: true, logoUrl: true },
-    }),
-    db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
-    db.course.findMany({
-      where: { ...staffCourseScope(access), archivedAt: null },
-      select: { slug: true, title: true, instructorId: true },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.submission.count({
-      where: { status: "PENDING", enrollment: staffEnrollmentScope(access) },
-    }),
-  ]);
+  const admin = isOrgAdmin(access);
+  const [org, user, courses, toGradeCount, paymentsCount, certificatesCount, reservationsCount] =
+    await Promise.all([
+      db.organization.findUniqueOrThrow({
+        where: { id: access.organizationId },
+        select: { name: true, initials: true, accentColor: true, logoUrl: true },
+      }),
+      db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
+      db.course.findMany({
+        where: { ...staffCourseScope(access), archivedAt: null },
+        select: { slug: true, title: true, instructorId: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      db.submission.count({
+        where: { status: "PENDING", enrollment: staffEnrollmentScope(access) },
+      }),
+      admin ? db.enrollment.count({ where: paymentsToConfirmWhere(access) }) : 0,
+      admin
+        ? db.enrollment.count({
+            where: {
+              course: { organizationId: access.organizationId },
+              status: "COMPLETED",
+              certificate: { is: null },
+            },
+          })
+        : 0,
+      admin
+        ? db.enrollment.count({
+            where: {
+              course: { organizationId: access.organizationId },
+              status: "PENDING",
+              paymentSubmittedAt: null,
+            },
+          })
+        : 0,
+    ]);
 
   return {
     org: {
@@ -69,13 +101,16 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     },
     userName: user?.name ?? access.user.name ?? "Docente",
     roleLabel: ROLE_LABEL[access.role],
-    isOrgAdmin: isOrgAdmin(access),
-    pendingCount,
+    isOrgAdmin: admin,
+    pendingCount: toGradeCount + paymentsCount + certificatesCount,
+    paymentsCount,
+    toGradeCount,
+    reservationsCount,
     courses: courses.map((c) => ({
       slug: c.slug,
       title: c.title,
-      canEdit:
-        isOrgAdmin(access) || (access.role === "INSTRUCTOR" && c.instructorId === access.user.id),
+      canEdit: admin || (access.role === "INSTRUCTOR" && c.instructorId === access.user.id),
+      teaches: c.instructorId === access.user.id,
     })),
   };
 }
@@ -110,7 +145,7 @@ function startOfWeek(now: Date): Date {
   return new Date(monday + 5 * 3600_000);
 }
 
-async function pendingSubmissions(access: OrgAccess, take?: number) {
+export async function pendingSubmissions(access: OrgAccess, take?: number) {
   return db.submission.findMany({
     where: { status: "PENDING", enrollment: staffEnrollmentScope(access) },
     orderBy: { submittedAt: "asc" },
@@ -124,7 +159,7 @@ async function pendingSubmissions(access: OrgAccess, take?: number) {
   });
 }
 
-function toPendingRow(s: Awaited<ReturnType<typeof pendingSubmissions>>[number]) {
+export function toPendingRow(s: Awaited<ReturnType<typeof pendingSubmissions>>[number]) {
   return {
     id: s.id,
     studentName: s.enrollment.user.name,
@@ -367,7 +402,7 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
 
   const resourceCount = blocks.reduce((n, b) => n + b.resources.length, 0);
   const exam = assessments.find((a) => a.kind === "EXAM");
-  const base = `/docente/cursos/${course.slug}`;
+  const base = `/panel/cursos/${course.slug}`;
 
   const readiness: ReadinessItem[] = [
     {

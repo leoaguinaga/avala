@@ -209,7 +209,7 @@ export function ContentBuilder({
           <p className="min-w-0 flex-1">
             Las clases en vivo no van en la plantilla: cada grupo tiene su horario y su enlace de
             Zoom o Meet.{" "}
-            <Link href={`/docente/cursos/${slug}/grupos`} className="font-medium underline">
+            <Link href={`/panel/cursos/${slug}/grupos`} className="font-medium underline">
               Ir a Grupos
             </Link>
           </p>

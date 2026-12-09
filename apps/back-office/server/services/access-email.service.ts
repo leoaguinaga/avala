@@ -9,8 +9,13 @@ import {
   accessEnabledEmail,
   invitationEmail,
   passwordResetEmail,
+  paymentObservedEmail,
+  reservationReminderEmail,
   type EmailOrg,
+  type ReceiptLine,
 } from "@/server/email/templates";
+import { siteHref } from "@/lib/site-url";
+import { soles, whenText } from "@/lib/panel-format";
 
 /** Días de vigencia de una invitación (crear contraseña). */
 export const INVITATION_DAYS = 7;
@@ -37,7 +42,10 @@ function emailOrg(org: { name: string; accentColor: string; initials: string | n
 }
 
 /** Envía el correo de una invitación existente (alta tras el pago o reenvío de una vencida). */
-export async function sendInvitationEmail(invitationId: string): Promise<boolean> {
+export async function sendInvitationEmail(
+  invitationId: string,
+  receipt?: ReceiptLine | null,
+): Promise<boolean> {
   const inv = await db.invitation.findUnique({
     where: { id: invitationId },
     include: { organization: true, course: { select: { title: true } } },
@@ -50,6 +58,7 @@ export async function sendInvitationEmail(invitationId: string): Promise<boolean
     courseTitle: inv.course?.title ?? null,
     url: appUrl(`/invitacion/${inv.token}`),
     expiresInDays: days,
+    receipt,
   });
   const res = await sendEmail({
     to: inv.email,
@@ -79,6 +88,7 @@ export async function notifyEnrollmentActivated(
     const org = enrollment?.course.organization;
     if (!enrollment || !org) return "skipped";
     const { user, course } = enrollment;
+    const receipt = await receiptLineOf(enrollment.id);
 
     const hasPassword = await db.account.findFirst({
       where: { userId: user.id, providerId: "credential", password: { not: null } },
@@ -91,6 +101,7 @@ export async function notifyEnrollmentActivated(
         org: emailOrg(org),
         courseTitle: course.title,
         url: appUrl("/aula"),
+        receipt,
       });
       const res = await sendEmail({
         to: user.email,
@@ -123,7 +134,7 @@ export async function notifyEnrollmentActivated(
           },
         });
 
-    return (await sendInvitationEmail(invitation.id)) ? "invitation" : "failed";
+    return (await sendInvitationEmail(invitation.id, receipt)) ? "invitation" : "failed";
   } catch (err) {
     console.error("[correo] No se pudo preparar el acceso del alumno:", err);
     return "failed";
@@ -137,4 +148,94 @@ export async function sendPasswordResetEmail(to: string, token: string, minutes:
     expiresInMinutes: minutes,
   });
   return sendEmail({ to, ...mail });
+}
+
+/** Línea del recibo interno de una matrícula confirmada, o `null` si aún no tiene número. */
+async function receiptLineOf(enrollmentId: string): Promise<ReceiptLine | null> {
+  const e = await db.enrollment.findUnique({
+    where: { id: enrollmentId },
+    select: {
+      receiptNumber: true,
+      activatedAt: true,
+      paymentAmountReceived: true,
+      course: { select: { pricePen: true } },
+      group: { select: { pricePen: true } },
+    },
+  });
+  if (!e?.receiptNumber) return null;
+  const amount = e.paymentAmountReceived ?? e.group?.pricePen ?? e.course.pricePen;
+  return {
+    number: e.receiptNumber,
+    amount: amount == null ? "—" : soles(Number(amount)),
+    date: new Intl.DateTimeFormat("es-PE", {
+      timeZone: "America/Lima",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(e.activatedAt ?? new Date()),
+  };
+}
+
+async function enrollmentForEmail(enrollmentId: string) {
+  return db.enrollment.findUnique({
+    where: { id: enrollmentId },
+    select: {
+      accessToken: true,
+      reservedUntil: true,
+      user: { select: { name: true, email: true } },
+      course: { select: { title: true, organization: true } },
+    },
+  });
+}
+
+/** Correo al alumno cuando la organización observa su pago. Nunca lanza. */
+export async function sendPaymentObservedEmail(enrollmentId: string, message: string) {
+  try {
+    const e = await enrollmentForEmail(enrollmentId);
+    const org = e?.course.organization;
+    if (!e || !org || !e.accessToken) return false;
+    const mail = paymentObservedEmail({
+      firstName: firstNameOf(e.user.name, "hola"),
+      org: emailOrg(org),
+      courseTitle: e.course.title,
+      message,
+      url: siteHref(`/m/${e.accessToken}`),
+    });
+    const res = await sendEmail({
+      to: e.user.email,
+      ...mail,
+      fromName: `${org.name} vía Avala`,
+      replyTo: org.contactEmail,
+    });
+    return res.sent;
+  } catch (err) {
+    console.error("[correo] No se pudo avisar la observación del pago:", err);
+    return false;
+  }
+}
+
+/** Recordatorio de una reserva sin comprobante. Nunca lanza. */
+export async function sendReservationReminderEmail(enrollmentId: string, now = new Date()) {
+  try {
+    const e = await enrollmentForEmail(enrollmentId);
+    const org = e?.course.organization;
+    if (!e || !org || !e.accessToken || !e.reservedUntil) return false;
+    const mail = reservationReminderEmail({
+      firstName: firstNameOf(e.user.name, "hola"),
+      org: emailOrg(org),
+      courseTitle: e.course.title,
+      dueText: whenText(e.reservedUntil, now),
+      url: siteHref(`/m/${e.accessToken}`),
+    });
+    const res = await sendEmail({
+      to: e.user.email,
+      ...mail,
+      fromName: `${org.name} vía Avala`,
+      replyTo: org.contactEmail,
+    });
+    return res.sent;
+  } catch (err) {
+    console.error("[correo] No se pudo enviar el recordatorio de la reserva:", err);
+    return false;
+  }
 }

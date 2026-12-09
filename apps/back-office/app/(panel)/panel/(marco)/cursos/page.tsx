@@ -15,7 +15,7 @@ import {
 import { RowMenu } from "@/features/teacher-panel/components/row-menu";
 import { listMyCourses, type CourseState } from "@/server/services/teacher-panel.service";
 
-export const metadata = { title: "Cursos · Panel docente" };
+export const metadata = { title: "Cursos · Panel" };
 
 const TABS: { state: CourseState; label: string; param: string }[] = [
   { state: "published", label: "Publicados", param: "publicados" },
@@ -41,7 +41,7 @@ export default async function CursosPage({
       <LinkTabs
         label="Estado del curso"
         items={TABS.map((t) => ({
-          href: t.state === "published" ? "/docente/cursos" : `/docente/cursos?estado=${t.param}`,
+          href: t.state === "published" ? "/panel/cursos" : `/panel/cursos?estado=${t.param}`,
           label: t.label,
           count: courses.filter((c) => c.state === t.state).length,
           active: t === tab,
@@ -88,7 +88,7 @@ export default async function CursosPage({
               <Row key={c.slug}>
                 <Cell className="flex-1">
                   <Link
-                    href={`/docente/cursos/${c.slug}/contenido`}
+                    href={`/panel/cursos/${c.slug}/contenido`}
                     className="flex min-w-0 flex-col gap-0.5 leading-[1.3] hover:underline"
                   >
                     <span className="text-foreground truncate text-[14px] font-medium">
@@ -115,9 +115,9 @@ export default async function CursosPage({
                   <RowMenu
                     label={`Acciones de ${c.title}`}
                     items={[
-                      { label: "Editar contenido", href: `/docente/cursos/${c.slug}/contenido` },
-                      { label: "Evaluaciones", href: `/docente/cursos/${c.slug}/evaluaciones` },
-                      { label: "Ver alumnos", href: `/docente/cursos/${c.slug}/grupos` },
+                      { label: "Editar contenido", href: `/panel/cursos/${c.slug}/contenido` },
+                      { label: "Evaluaciones", href: `/panel/cursos/${c.slug}/evaluaciones` },
+                      { label: "Ver alumnos", href: `/panel/cursos/${c.slug}/grupos` },
                     ]}
                   />
                 </Cell>

@@ -2,6 +2,7 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
   requestEnrollment,
   confirmEnrollmentPayment,
+  extendEnrollmentReservation,
   getPaymentInstructions,
 } from "../server/services/enrollment.service";
 import { db } from "../server/db";
@@ -11,32 +12,37 @@ import { membershipLookup } from "./mocks/memberships";
 
 // Mock de Prisma db
 vi.mock("@/server/db", () => {
-  return {
-    db: {
-      course: {
-        findUnique: vi.fn(),
-      },
-      user: {
-        findUnique: vi.fn(),
-        create: vi.fn(),
-      },
-      enrollment: {
-        findUnique: vi.fn(),
-        upsert: vi.fn(),
-        update: vi.fn(),
-      },
-      auditLog: {
-        create: vi.fn(),
-      },
-      organizationMember: {
-        findUnique: vi.fn(),
-      },
+  const db = {
+    course: {
+      findUnique: vi.fn(),
     },
+    user: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+    },
+    enrollment: {
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      upsert: vi.fn(),
+      update: vi.fn(),
+    },
+    auditLog: {
+      create: vi.fn(),
+    },
+    organizationMember: {
+      findUnique: vi.fn(),
+    },
+    // La confirmación toma el correlativo del recibo en una transacción.
+    $transaction: vi.fn(),
   };
+  db.$transaction.mockImplementation((fn: (tx: typeof db) => unknown) => fn(db));
+  return { db };
 });
 
 vi.mock("@/server/services/access-email.service", () => ({
   notifyEnrollmentActivated: vi.fn().mockResolvedValue("invitation"),
+  sendPaymentObservedEmail: vi.fn().mockResolvedValue(true),
+  sendReservationReminderEmail: vi.fn().mockResolvedValue(true),
 }));
 
 describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollment.service.ts)", () => {
@@ -147,7 +153,8 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
     expect(notifyEnrollmentActivated).toHaveBeenCalledWith("enr-10");
     expect(db.enrollment.update).toHaveBeenCalledWith({
       where: { id: "enr-10" },
-      data: expect.objectContaining({ status: "ACTIVE" }),
+      // Primer recibo de la organización: no había ninguno antes.
+      data: expect.objectContaining({ status: "ACTIVE", receiptNumber: "R-000001" }),
     });
     expect(db.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -181,5 +188,68 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
     await expect(confirmEnrollmentPayment(otherInstructorSession, "enr-20")).rejects.toThrow(
       AuthorizationError,
     );
+  });
+
+  it("P11 · el recibo sigue el correlativo de la organización (R-000142 → R-000143)", async () => {
+    vi.mocked(db.enrollment.findUnique).mockResolvedValueOnce({
+      id: "enr-30",
+      status: "PENDING",
+      course: { id: "c-1", title: "Curso", organizationId: "org-1" },
+      user: { name: "Rosa", email: "rosa@x.pe" },
+    } as never);
+    vi.mocked(db.enrollment.findFirst).mockResolvedValueOnce({
+      receiptNumber: "R-000142",
+    } as never);
+    vi.mocked(db.enrollment.update).mockResolvedValueOnce({
+      id: "enr-30",
+      status: "ACTIVE",
+    } as never);
+    vi.mocked(db.auditLog.create).mockResolvedValueOnce({ id: "a" } as never);
+
+    await confirmEnrollmentPayment(instructorSession, "enr-30", undefined, 150);
+
+    expect(db.enrollment.update).toHaveBeenLastCalledWith({
+      where: { id: "enr-30" },
+      data: expect.objectContaining({ receiptNumber: "R-000143", paymentAmountReceived: 150 }),
+    });
+  });
+
+  it("P10 · extender una reserva vencida suma 48 h desde ahora; una vigente, desde su vencimiento", async () => {
+    const now = new Date("2026-12-09T15:00:00Z");
+    const reservation = (reservedUntil: Date) =>
+      ({
+        id: "enr-40",
+        status: "PENDING",
+        paymentSubmittedAt: null,
+        reservedUntil,
+        course: { id: "c-1", title: "Curso", organizationId: "org-1" },
+        user: { name: "Ana", email: "ana@x.pe" },
+      }) as never;
+
+    vi.mocked(db.enrollment.findUnique).mockResolvedValueOnce(
+      reservation(new Date("2026-12-08T15:00:00Z")),
+    );
+    const expired = await extendEnrollmentReservation(instructorSession, "enr-40", now);
+    expect(expired.reservedUntil.toISOString()).toBe("2026-12-11T15:00:00.000Z");
+
+    vi.mocked(db.enrollment.findUnique).mockResolvedValueOnce(
+      reservation(new Date("2026-12-10T15:00:00Z")),
+    );
+    const active = await extendEnrollmentReservation(instructorSession, "enr-40", now);
+    expect(active.reservedUntil.toISOString()).toBe("2026-12-12T15:00:00.000Z");
+  });
+
+  it("P10 · un docente no extiende reservas", async () => {
+    vi.mocked(db.enrollment.findUnique).mockResolvedValueOnce({
+      id: "enr-41",
+      status: "PENDING",
+      paymentSubmittedAt: null,
+      reservedUntil: new Date(),
+      course: { id: "c-1", title: "Curso", organizationId: "org-1" },
+      user: { name: "Ana", email: "ana@x.pe" },
+    } as never);
+    await expect(
+      extendEnrollmentReservation(otherInstructorSession, "enr-41"),
+    ).rejects.toBeInstanceOf(AuthorizationError);
   });
 });

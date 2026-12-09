@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   Circle,
@@ -11,7 +12,7 @@ import {
   Play,
   Search,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   BadgeBone,
@@ -26,10 +27,37 @@ import { longDayTitle } from "@/lib/panel-format";
 import { useKnownCourse } from "@/components/known-courses";
 import { CourseTabs } from "./components/course-tabs";
 import {
+  ACTION_HEADER,
+  Checkbox,
+  confirmLabel,
+  PAYMENT_COLS,
+  PAYMENTS_MIN_WIDTH,
+  PaymentsHead,
+} from "./components/payments-to-confirm";
+import {
+  SeeAllLink,
+  TO_GRADE_HEADER,
+  TO_GRADE_MIN_WIDTH,
+  ToGradeHead,
+} from "./components/to-grade-group";
+import {
+  CONFIRMED_COLS,
+  CONFIRMED_MIN_WIDTH,
+  ConfirmedHead,
+  OBSERVED_COLS,
+  OBSERVED_MIN_WIDTH,
+  ObservedHead,
+  RESERVATION_COLS,
+  RESERVATIONS_MIN_WIDTH,
+  ReservationsHead,
+} from "./components/payment-lists";
+import { paymentsTab, paymentsTabItems } from "./payments-tabs";
+import {
   Breadcrumb,
   Cell,
   chipClass,
   DataTable,
+  EmptyRow,
   Eyebrow,
   LinkTabs,
   ListCard,
@@ -89,69 +117,172 @@ function ProgressBone() {
 
 /* --------------------------------- páginas -------------------------------- */
 
-/** /docente · Pendientes. */
-export function PendientesSkeleton() {
+function StatBones({ titles }: { titles: string[] }) {
+  return (
+    <div className="flex flex-col gap-3 md:flex-row">
+      {titles.map((t) => (
+        <PanelGroup key={t} title={t} className="min-w-0 flex-1">
+          <div className="bg-popover border-border flex flex-col gap-1 rounded-[var(--radius-md)] border p-4">
+            <TextBone
+              className="text-[38px] font-light leading-[1.08] tracking-[-0.025em]"
+              w="1.1em"
+            />
+            <TextBone className="text-[12px] tracking-[0.01em]" w="60%" />
+          </div>
+        </PanelGroup>
+      ))}
+    </div>
+  );
+}
+
+function PendientesHeader() {
+  return (
+    <div className="flex flex-col gap-1">
+      <Eyebrow>{longDayTitle(new Date())}</Eyebrow>
+      <PageTitle actions={<PreviewButtonBone />}>Pendientes</PageTitle>
+    </div>
+  );
+}
+
+/** Filas que lista Pendientes (igual que TO_GRADE_TAKE / PAYMENTS_TAKE en los servicios). */
+const PENDING_ROWS = 8;
+/** Sin marco (carga completa) no se sabe cuántas hay: la cantidad típica. */
+const TYPICAL_ROWS = 4;
+
+/** ToGradeGroup con huesos; `count` lo sabe el marco al navegar. */
+function ToGradeBones({ count }: { count?: number }) {
+  const rows = count === undefined ? TYPICAL_ROWS : Math.min(count, PENDING_ROWS);
+  return (
+    <PanelGroup
+      title="Tareas por calificar"
+      headerClassName={TO_GRADE_HEADER}
+      aside={count === 0 ? undefined : <InlineBone w="1em" />}
+      action={
+        count === undefined ? (
+          <Bone className="h-11 w-[104px] rounded-[var(--radius-sm)]" />
+        ) : count > 0 ? (
+          <SeeAllLink href="/panel/calificar" />
+        ) : null
+      }
+    >
+      <DataTable minWidth={TO_GRADE_MIN_WIDTH} head={<ToGradeHead />}>
+        {rows === 0 && <EmptyRow>No tienes entregas por calificar. Buen trabajo.</EmptyRow>}
+        {range(rows).map((i) => (
+          <Row key={i}>
+            <Cell className="flex-1">
+              <PersonBone i={i} />
+            </Cell>
+            <Cell className="w-[260px]">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]">
+                <TextBone className="text-[14px]" w={widthAt(i, 2)} />
+                <TextBone className="text-[12px] tracking-[0.01em]" w="55%" />
+              </div>
+            </Cell>
+            <Cell className="w-[170px] text-[14px]">
+              <TextBone w="5.5em" />
+            </Cell>
+            <Cell className="w-[120px] justify-end">
+              <Bone className="h-9 w-[84px] rounded-[var(--radius-sm)]" />
+            </Cell>
+          </Row>
+        ))}
+      </DataTable>
+    </PanelGroup>
+  );
+}
+
+/** /panel · Pendientes del docente (P1d). */
+export function PendientesSkeleton({ toGrade }: { toGrade?: number }) {
   return (
     <>
       <LoadingStatus />
-      <div className="flex flex-col gap-1">
-        <Eyebrow>{longDayTitle(new Date())}</Eyebrow>
-        <PageTitle actions={<PreviewButtonBone />}>Pendientes</PageTitle>
-      </div>
+      <PendientesHeader />
+      <StatBones
+        titles={["Tareas por calificar", "Sesiones en vivo esta semana", "Alumnos sin avance"]}
+      />
+      <ToGradeBones count={toGrade} />
+    </>
+  );
+}
 
-      <div className="flex flex-col gap-3 md:flex-row">
-        {["Tareas por calificar", "Sesiones en vivo esta semana", "Alumnos sin avance"].map((t) => (
-          <PanelGroup key={t} title={t} className="min-w-0 flex-1">
-            <div className="bg-popover border-border flex flex-col gap-1 rounded-[var(--radius-md)] border p-4">
-              <TextBone
-                className="text-[38px] font-light leading-[1.08] tracking-[-0.025em]"
-                w="1.1em"
-              />
-              <TextBone className="text-[12px] tracking-[0.01em]" w="60%" />
-            </div>
-          </PanelGroup>
+/** «Pagos por confirmar» con huesos; `count` lo sabe el marco al navegar. */
+function PaymentsBones({ count }: { count?: number }) {
+  const rows = count === undefined ? TYPICAL_ROWS : Math.min(count, PENDING_ROWS);
+  return (
+    <PanelGroup
+      title="Pagos por confirmar"
+      headerClassName={ACTION_HEADER}
+      aside={count !== undefined && count > PENDING_ROWS ? <InlineBone w="4em" /> : undefined}
+      action={
+        <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+          <Button variant="secondary" disabled>
+            Observar
+          </Button>
+          <Button disabled>
+            <Check aria-hidden className="size-4" />
+            {confirmLabel(0)}
+          </Button>
+        </div>
+      }
+    >
+      <DataTable
+        minWidth={PAYMENTS_MIN_WIDTH}
+        head={
+          <PaymentsHead
+            checkbox={<Checkbox label="Seleccionar todos" checked={false} disabled />}
+          />
+        }
+      >
+        {rows === 0 && <EmptyRow>No hay pagos por confirmar.</EmptyRow>}
+        {range(rows).map((i) => (
+          <Row key={i}>
+            <Cell className={PAYMENT_COLS.check}>
+              <Checkbox label="Seleccionar" checked={false} disabled />
+            </Cell>
+            <Cell className={PAYMENT_COLS.student}>
+              <PersonBone i={i} />
+            </Cell>
+            <Cell className={cn(PAYMENT_COLS.course, "text-[14px]")}>
+              <TextBone w={widthAt(i, 1)} />
+            </Cell>
+            <Cell className={cn(PAYMENT_COLS.amount, "font-mono text-[14px] font-medium")}>
+              <TextBone w="6em" />
+            </Cell>
+            <Cell className={cn(PAYMENT_COLS.method, "text-[14px]")}>
+              <TextBone w={widthAt(i, 3)} />
+            </Cell>
+            <Cell className={PAYMENT_COLS.state}>
+              <BadgeBone w="w-[104px]" />
+            </Cell>
+            <Cell className={PAYMENT_COLS.menu}>
+              <Bone className="size-10 rounded-[var(--radius-sm)]" />
+            </Cell>
+          </Row>
         ))}
-      </div>
+      </DataTable>
+    </PanelGroup>
+  );
+}
 
-      <PanelGroup title="Tareas por calificar" aside={<InlineBone w="4.5em" />}>
-        <DataTable
-          minWidth="min-w-[640px]"
-          head={
-            <>
-              <Cell head className="flex-1">
-                Alumno
-              </Cell>
-              <Cell head className="w-[260px]">
-                Tarea
-              </Cell>
-              <Cell head className="w-[170px]">
-                Entregada
-              </Cell>
-              <Cell head className="w-[120px]" />
-            </>
-          }
-        >
-          {range(4).map((i) => (
-            <Row key={i}>
-              <Cell className="flex-1">
-                <PersonBone i={i} />
-              </Cell>
-              <Cell className="w-[260px]">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]">
-                  <TextBone className="text-[14px]" w={widthAt(i, 2)} />
-                  <TextBone className="text-[12px] tracking-[0.01em]" w="55%" />
-                </div>
-              </Cell>
-              <Cell className="w-[170px] text-[14px]">
-                <TextBone w="5.5em" />
-              </Cell>
-              <Cell className="w-[120px] justify-end">
-                <Bone className="h-9 w-[84px] rounded-[var(--radius-sm)]" />
-              </Cell>
-            </Row>
-          ))}
-        </DataTable>
-      </PanelGroup>
+/** /panel · Pendientes de la organización (P1): pagos por confirmar arriba de las tareas. */
+export function OrgPendientesSkeleton({
+  payments,
+  toGrade,
+}: {
+  payments: number;
+  toGrade: number;
+}) {
+  return (
+    <>
+      <LoadingStatus />
+      <PendientesHeader />
+      <StatBones
+        titles={["Pagos por confirmar", "Tareas por calificar", "Certificados por emitir"]}
+      />
+
+      <PaymentsBones count={payments} />
+
+      <ToGradeBones count={toGrade} />
     </>
   );
 }
@@ -162,7 +293,7 @@ const COURSE_TABS = [
   { param: "archivados", label: "Archivados" },
 ];
 
-/** /docente/cursos. */
+/** /panel/cursos. */
 export function CursosSkeleton({ estado }: { estado: string | null }) {
   const tab = COURSE_TABS.find((t) => t.param === estado) ?? COURSE_TABS[0]!;
   return (
@@ -172,7 +303,7 @@ export function CursosSkeleton({ estado }: { estado: string | null }) {
       <LinkTabs
         label="Estado del curso"
         items={COURSE_TABS.map((t, i) => ({
-          href: i === 0 ? "/docente/cursos" : `/docente/cursos?estado=${t.param}`,
+          href: i === 0 ? "/panel/cursos" : `/panel/cursos?estado=${t.param}`,
           label: t.label,
           count: COUNT,
           active: t === tab,
@@ -233,7 +364,7 @@ export function CursosSkeleton({ estado }: { estado: string | null }) {
   );
 }
 
-/** /docente/alumnos. */
+/** /panel/alumnos. */
 export function AlumnosSkeleton({ vista, q }: { vista: string | null; q: string | null }) {
   const onlyStale = vista === "sin-avance";
   const query = (q ?? "").trim();
@@ -249,13 +380,13 @@ export function AlumnosSkeleton({ vista, q }: { vista: string | null; q: string 
         label="Vista"
         items={[
           {
-            href: `/docente/alumnos${qs ? `?${qs.slice(1)}` : ""}`,
+            href: `/panel/alumnos${qs ? `?${qs.slice(1)}` : ""}`,
             label: "Todos",
             count: COUNT,
             active: !onlyStale,
           },
           {
-            href: `/docente/alumnos?vista=sin-avance${qs}`,
+            href: `/panel/alumnos?vista=sin-avance${qs}`,
             label: "Sin avance",
             count: COUNT,
             active: onlyStale,
@@ -313,13 +444,13 @@ export function AlumnosSkeleton({ vista, q }: { vista: string | null; q: string 
   );
 }
 
-/** /docente/calificar: cola a la izquierda, la entrega abierta y el formulario a la derecha. */
+/** /panel/calificar: cola a la izquierda, la entrega abierta y el formulario a la derecha. */
 export function CalificarSkeleton() {
   return (
     <>
       <LoadingStatus />
       <div className="flex flex-col gap-3">
-        <Breadcrumb items={[{ label: "Pendientes", href: "/docente" }, { label: "Calificar" }]} />
+        <Breadcrumb items={[{ label: "Pendientes", href: "/panel" }, { label: "Calificar" }]} />
         <PageTitle size="l">Calificar</PageTitle>
       </div>
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -402,7 +533,7 @@ export function CalificarSkeleton() {
   );
 }
 
-/** /docente/ayuda (consultas) o ?vista=soporte (sin datos: es la página real). */
+/** /panel/ayuda (consultas) o ?vista=soporte (sin datos: es la página real). */
 export function PanelHelpSkeleton({ vista }: { vista: string | null }) {
   const support = vista === "soporte";
   return (
@@ -413,14 +544,14 @@ export function PanelHelpSkeleton({ vista }: { vista: string | null }) {
         label="Ayuda"
         items={[
           {
-            href: "/docente/ayuda",
+            href: "/panel/ayuda",
             label: "Consultas de alumnos",
             icon: MessageSquare,
             count: support ? undefined : COUNT,
             active: !support,
           },
           {
-            href: "/docente/ayuda?vista=soporte",
+            href: "/panel/ayuda?vista=soporte",
             label: "Soporte de Avala",
             icon: LifeBuoy,
             active: support,
@@ -489,7 +620,7 @@ export function PanelHelpSkeleton({ vista }: { vista: string | null }) {
 
 /* ------------------------------ ficha de curso ----------------------------- */
 
-/** Cabecera del layout de /docente/cursos/[slug]: ruta, título, acciones y pestañas. */
+/** Cabecera del layout de /panel/cursos/[slug]: ruta, título, acciones y pestañas. */
 export function PanelCourseHeaderSkeleton({
   slug,
   children,
@@ -504,7 +635,7 @@ export function PanelCourseHeaderSkeleton({
       <div className="flex flex-col gap-3">
         <Breadcrumb
           items={[
-            { label: "Cursos", href: "/docente/cursos" },
+            { label: "Cursos", href: "/panel/cursos" },
             { label: known?.title ?? <InlineBone w="8em" /> },
           ]}
           badge={<BadgeBone w="w-[84px]" />}
@@ -536,7 +667,7 @@ const FACTS = [
   "Docente del contenido",
 ];
 
-/** /docente/cursos/[slug]/informacion. */
+/** /panel/cursos/[slug]/informacion. */
 export function InformacionSkeleton({ slug }: { slug: string }) {
   const canEdit = useCanEdit(slug);
   return (
@@ -588,7 +719,7 @@ export function InformacionSkeleton({ slug }: { slug: string }) {
   );
 }
 
-/** /docente/cursos/[slug]/contenido (ContentBuilder). */
+/** /panel/cursos/[slug]/contenido (ContentBuilder). */
 export function ContenidoSkeleton({ slug }: { slug: string }) {
   const canEdit = useCanEdit(slug);
   return (
@@ -653,7 +784,7 @@ export function ContenidoSkeleton({ slug }: { slug: string }) {
           <p className="min-w-0 flex-1">
             Las clases en vivo no van en la plantilla: cada grupo tiene su horario y su enlace de
             Zoom o Meet.{" "}
-            <Link href={`/docente/cursos/${slug}/grupos`} className="font-medium underline">
+            <Link href={`/panel/cursos/${slug}/grupos`} className="font-medium underline">
               Ir a Grupos
             </Link>
           </p>
@@ -700,7 +831,7 @@ const EXAM_ROWS: { label: string; hint?: string; suffix?: string }[] = [
   { label: "Preguntas por intento", hint: "Se eligen al azar del banco del curso." },
 ];
 
-/** /docente/cursos/[slug]/evaluaciones (EvaluationsEditor). */
+/** /panel/cursos/[slug]/evaluaciones (EvaluationsEditor). */
 export function PanelEvaluationsSkeleton({ slug }: { slug: string }) {
   const canEdit = useCanEdit(slug);
   return (
@@ -820,7 +951,7 @@ const GROUP_FILTERS = [
   { key: "desaprobados", label: "Desaprobados" },
 ];
 
-/** /docente/cursos/[slug]/grupos. */
+/** /panel/cursos/[slug]/grupos. */
 export function GruposSkeleton({ estado, q }: { estado: string | null; q: string | null }) {
   const active = GROUP_FILTERS.find((f) => f.key === estado) ?? GROUP_FILTERS[0]!;
   return (
@@ -906,5 +1037,146 @@ export function GruposSkeleton({ estado, q }: { estado: string | null; q: string
         Ves a un alumno cuando la organización confirma su pago.
       </p>
     </div>
+  );
+}
+
+/* ---------------------------------- Pagos ---------------------------------- */
+
+const STAT_TITLES_PAGOS = ["Por confirmar", "Observados", "Reservas por vencer"];
+
+function ReservationBones({ rows }: { rows: number }) {
+  return range(rows).map((i) => (
+    <Row key={i}>
+      <Cell className={RESERVATION_COLS.student}>
+        <PersonBone i={i} />
+      </Cell>
+      <Cell className={cn(RESERVATION_COLS.course, "text-[14px]")}>
+        <TextBone w={widthAt(i, 1)} />
+      </Cell>
+      <Cell className={cn(RESERVATION_COLS.due, "text-[14px]")}>
+        <TextBone w="7em" />
+      </Cell>
+      <Cell className={RESERVATION_COLS.action}>
+        <Bone className="h-9 w-[100px] rounded-[var(--radius-sm)]" />
+      </Cell>
+    </Row>
+  ));
+}
+
+/** /panel/pagos (P10–P13): cabecera y pestañas reales; la pestaña activa, con huesos. */
+export function PagosSkeleton({
+  estado,
+  payments,
+  reservations,
+}: {
+  estado: string | null;
+  payments?: number;
+  reservations?: number;
+}) {
+  const tab = paymentsTab(estado);
+  const reservationRows = reservations === undefined ? 2 : Math.min(reservations, PENDING_ROWS);
+  return (
+    <>
+      <LoadingStatus />
+      <div className="flex flex-col gap-1">
+        <Eyebrow>Organización</Eyebrow>
+        <PageTitle>Pagos</PageTitle>
+      </div>
+      <LinkTabs
+        label="Estado de los pagos"
+        items={paymentsTabItems(tab, (k) =>
+          k === "por-confirmar" && payments !== undefined ? payments : COUNT,
+        )}
+      />
+
+      {tab === "por-confirmar" && (
+        <>
+          <StatBones titles={STAT_TITLES_PAGOS} />
+          <PaymentsBones count={payments} />
+          <PanelGroup
+            title="Reservas sin comprobante"
+            headerClassName={ACTION_HEADER}
+            aside={reservations === 0 ? undefined : <InlineBone w="1em" />}
+            action={
+              <Link
+                href="/panel/pagos?estado=vencidos"
+                className={buttonVariants({ variant: "secondary" })}
+              >
+                Ver vencidas
+              </Link>
+            }
+          >
+            <DataTable minWidth={RESERVATIONS_MIN_WIDTH} head={<ReservationsHead />}>
+              {reservationRows === 0 && <EmptyRow>Todas las reservas tienen comprobante.</EmptyRow>}
+              <ReservationBones rows={reservationRows} />
+            </DataTable>
+          </PanelGroup>
+        </>
+      )}
+
+      {tab === "vencidos" && (
+        <PanelGroup title="Reservas vencidas" aside={<InlineBone w="1em" />}>
+          <DataTable minWidth={RESERVATIONS_MIN_WIDTH} head={<ReservationsHead />}>
+            <ReservationBones rows={TYPICAL_ROWS} />
+          </DataTable>
+        </PanelGroup>
+      )}
+
+      {tab === "observados" && (
+        <PanelGroup title="Esperando un nuevo comprobante" aside={<InlineBone w="1em" />}>
+          <DataTable minWidth={OBSERVED_MIN_WIDTH} head={<ObservedHead />}>
+            {range(TYPICAL_ROWS).map((i) => (
+              <Row key={i}>
+                <Cell className={OBSERVED_COLS.student}>
+                  <PersonBone i={i} />
+                </Cell>
+                <Cell className={cn(OBSERVED_COLS.course, "text-[14px]")}>
+                  <TextBone w={widthAt(i, 1)} />
+                </Cell>
+                <Cell className={cn(OBSERVED_COLS.reason, "text-[14px]")}>
+                  <TextBone w={widthAt(i, 2)} />
+                </Cell>
+                <Cell className={cn(OBSERVED_COLS.when, "text-[14px]")}>
+                  <TextBone w="5em" />
+                </Cell>
+                <Cell className={OBSERVED_COLS.state}>
+                  <BadgeBone w="w-[92px]" />
+                </Cell>
+                <Cell className={OBSERVED_COLS.menu}>
+                  <Bone className="size-10 rounded-[var(--radius-sm)]" />
+                </Cell>
+              </Row>
+            ))}
+          </DataTable>
+        </PanelGroup>
+      )}
+
+      {tab === "confirmados" && (
+        <PanelGroup title={<InlineBone w="11em" />} aside={<InlineBone w="8em" />}>
+          <DataTable minWidth={CONFIRMED_MIN_WIDTH} head={<ConfirmedHead />}>
+            {range(TYPICAL_ROWS).map((i) => (
+              <Row key={i}>
+                <Cell className={CONFIRMED_COLS.student}>
+                  <PersonBone i={i} />
+                </Cell>
+                <Cell className={cn(CONFIRMED_COLS.course, "text-[14px]")}>
+                  <TextBone w={widthAt(i, 1)} />
+                </Cell>
+                <Cell className={cn(CONFIRMED_COLS.amount, "font-mono text-[14px] font-medium")}>
+                  <TextBone w="6em" />
+                </Cell>
+                <Cell className={cn(CONFIRMED_COLS.method, "text-[14px]")}>
+                  <TextBone w={widthAt(i, 3)} />
+                </Cell>
+                <Cell className={CONFIRMED_COLS.receipt}>
+                  <BadgeBone w="w-[124px]" />
+                </Cell>
+                <Cell className={CONFIRMED_COLS.menu} />
+              </Row>
+            ))}
+          </DataTable>
+        </PanelGroup>
+      )}
+    </>
   );
 }

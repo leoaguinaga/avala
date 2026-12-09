@@ -18,6 +18,7 @@ import {
 } from "@/features/aula/skeletons";
 import { PanelFrame } from "@/features/teacher-panel/components/panel-frame";
 import { PanelSidebar } from "@/features/teacher-panel/components/panel-sidebar";
+import { usePanelHints, type PanelHints } from "@/features/teacher-panel/components/panel-role";
 import {
   AlumnosSkeleton,
   CalificarSkeleton,
@@ -28,6 +29,8 @@ import {
   PanelCourseHeaderSkeleton,
   PanelEvaluationsSkeleton,
   PanelHelpSkeleton,
+  OrgPendientesSkeleton,
+  PagosSkeleton,
   PendientesSkeleton,
 } from "@/features/teacher-panel/skeletons";
 import { AuthShell } from "@/features/access/components/auth-shell";
@@ -62,6 +65,7 @@ export function RouteSkeleton({ level, hints }: { level: SkeletonLevel; hints: A
   const sp = useSearchParams();
   const param = (k: string) => sp.get(k);
   const seg = pathname.split("/").filter(Boolean);
+  const panelHints = usePanelHints();
 
   /* ---------------------------------- Acceso ---------------------------------- */
   if (seg[0] === "ingresar") {
@@ -118,8 +122,8 @@ export function RouteSkeleton({ level, hints }: { level: SkeletonLevel; hints: A
   }
 
   /* ---------------------------------- Panel docente ---------------------------------- */
-  if (seg[0] === "docente") {
-    const page = panelPage(seg, level, param);
+  if (seg[0] === "panel") {
+    const page = panelPage(seg, level, param, panelHints);
     if (!page) return null;
     return level === "root" ? (
       <PanelFrame sidebar={<PanelSidebar data={null} />}>{page}</PanelFrame>
@@ -128,7 +132,7 @@ export function RouteSkeleton({ level, hints }: { level: SkeletonLevel; hints: A
     );
   }
 
-  // Vistas legacy del equipo (/aula/perfil, /cuenta/*, /docente/vista-alumno…): sin skeleton aún.
+  // Vistas legacy del equipo (/aula/perfil, /cuenta/*, /panel/vista-alumno…): sin skeleton aún.
   return null;
 }
 
@@ -169,11 +173,28 @@ function aulaPage(seg: string[], level: SkeletonLevel) {
   }
 }
 
-function panelPage(seg: string[], level: SkeletonLevel, param: (k: string) => string | null) {
+function panelPage(
+  seg: string[],
+  level: SkeletonLevel,
+  param: (k: string) => string | null,
+  hints: PanelHints | null,
+) {
   const [, section, slug, tab] = seg;
   switch (section) {
     case undefined:
-      return <PendientesSkeleton />;
+      return hints?.role === "org" ? (
+        <OrgPendientesSkeleton payments={hints.payments} toGrade={hints.toGrade} />
+      ) : (
+        <PendientesSkeleton toGrade={hints?.toGrade} />
+      );
+    case "pagos":
+      return (
+        <PagosSkeleton
+          estado={param("estado")}
+          payments={hints?.payments}
+          reservations={hints?.reservations}
+        />
+      );
     case "alumnos":
       return <AlumnosSkeleton vista={param("vista")} q={param("q")} />;
     case "calificar":
@@ -182,7 +203,7 @@ function panelPage(seg: string[], level: SkeletonLevel, param: (k: string) => st
       return <PanelHelpSkeleton vista={param("vista")} />;
     case "cursos": {
       if (!slug) return <CursosSkeleton estado={param("estado")} />;
-      // /docente/cursos/[slug] redirige a Contenido.
+      // /panel/cursos/[slug] redirige a Contenido.
       const body =
         tab === undefined || tab === "contenido" ? (
           <ContenidoSkeleton slug={slug} />

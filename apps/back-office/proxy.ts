@@ -15,6 +15,7 @@ export function proxy(request: NextRequest) {
 
   if (
     pathname.startsWith("/aula") ||
+    pathname.startsWith("/panel") ||
     pathname.startsWith("/cuenta") ||
     pathname.startsWith("/elegir-espacio")
   ) {
@@ -29,5 +30,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/aula/:path*", "/cuenta/:path*", "/elegir-espacio/:path*"],
+  matcher: ["/aula/:path*", "/panel/:path*", "/cuenta/:path*", "/elegir-espacio/:path*"],
 };

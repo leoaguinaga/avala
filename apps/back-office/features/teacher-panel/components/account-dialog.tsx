@@ -785,7 +785,7 @@ function HelpTab({ onNavigate }: { onNavigate: () => void }) {
           equipo de Avala.
         </p>
         <Link
-          href="/docente/ayuda"
+          href="/panel/ayuda"
           onClick={onNavigate}
           className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium leading-[1.3] tracking-[0.01em] hover:underline"
         >

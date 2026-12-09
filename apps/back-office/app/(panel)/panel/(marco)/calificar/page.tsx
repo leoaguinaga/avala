@@ -13,7 +13,7 @@ import { displayHost, providerLabel } from "@/lib/resource-links";
 import { cn } from "@/lib/utils";
 import { getGradingQueue } from "@/server/services/teacher-panel.service";
 
-export const metadata = { title: "Calificar · Panel docente" };
+export const metadata = { title: "Calificar · Panel" };
 
 /** P7 · Calificar: cola de entregas a la izquierda y la entrega abierta a la derecha. */
 export default async function CalificarPage({
@@ -33,7 +33,7 @@ export default async function CalificarPage({
   return (
     <>
       <div className="flex flex-col gap-3">
-        <Breadcrumb items={[{ label: "Pendientes", href: "/docente" }, { label: "Calificar" }]} />
+        <Breadcrumb items={[{ label: "Pendientes", href: "/panel" }, { label: "Calificar" }]} />
         <PageTitle size="l">Calificar</PageTitle>
       </div>
 
@@ -52,7 +52,7 @@ export default async function CalificarPage({
               queue.map((s) => (
                 <Link
                   key={s.id}
-                  href={`/docente/calificar?entrega=${s.id}`}
+                  href={`/panel/calificar?entrega=${s.id}`}
                   aria-current={detail?.id === s.id ? "page" : undefined}
                   className={cn(
                     "flex flex-col gap-0.5 px-4 py-3 leading-[1.3] transition-colors",
@@ -126,7 +126,7 @@ export default async function CalificarPage({
               firstName={detail.studentFirstName}
               passingScore={detail.passingScore}
               nextHref={
-                nextId && nextId !== detail.id ? `/docente/calificar?entrega=${nextId}` : "/docente"
+                nextId && nextId !== detail.id ? `/panel/calificar?entrega=${nextId}` : "/panel"
               }
             />
           </div>

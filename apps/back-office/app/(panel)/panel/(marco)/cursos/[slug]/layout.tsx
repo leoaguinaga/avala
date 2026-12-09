@@ -26,7 +26,7 @@ export default async function CourseLayout({
     <>
       <div className="flex flex-col gap-3">
         <Breadcrumb
-          items={[{ label: "Cursos", href: "/docente/cursos" }, { label: course.title }]}
+          items={[{ label: "Cursos", href: "/panel/cursos" }, { label: course.title }]}
           badge={<StatusBadge {...COURSE_STATE_BADGE[state]} />}
         />
         <PageTitle

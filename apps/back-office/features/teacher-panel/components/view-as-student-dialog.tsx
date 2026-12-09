@@ -21,7 +21,7 @@ function fromIsoDay(s: string) {
 }
 
 /**
- * P18s · Ver como alumno: elegir grupo y fecha. Abre /docente/vista-alumno con el aula tal como la
+ * P18s · Ver como alumno: elegir grupo y fecha. Abre /panel/vista-alumno con el aula tal como la
  * ve el alumno ese día, sin guardar avance ni entregas.
  */
 export function ViewAsStudentDialog({
@@ -69,7 +69,7 @@ export function ViewAsStudentDialog({
   const openPreview = () => {
     if (!group) return;
     onOpenChange(false);
-    router.push(`/docente/vista-alumno?grupo=${group.id}&fecha=${chosen}`);
+    router.push(`/panel/vista-alumno?grupo=${group.id}&fecha=${chosen}`);
   };
 
   return (

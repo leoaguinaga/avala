@@ -7,7 +7,7 @@ import { LinkTabs } from "./panel-ui";
 /** Pestañas de la ficha de curso: Información, Contenido, Evaluaciones, Grupos. */
 export function CourseTabs({ slug }: { slug: string }) {
   const pathname = usePathname();
-  const base = `/docente/cursos/${slug}`;
+  const base = `/panel/cursos/${slug}`;
   const tabs = [
     { href: `${base}/informacion`, label: "Información", icon: Info },
     { href: `${base}/contenido`, label: "Contenido", icon: Layers },

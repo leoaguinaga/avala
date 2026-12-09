@@ -14,7 +14,7 @@ import { STUDENT_STATE_BADGE } from "@/features/teacher-panel/labels";
 import { shortSeen } from "@/lib/panel-format";
 import { listMyStudents } from "@/server/services/teacher-panel.service";
 
-export const metadata = { title: "Alumnos · Panel docente" };
+export const metadata = { title: "Alumnos · Panel" };
 
 /** P16d · Alumnos de todos sus grupos. Búsqueda por nombre o los 4 últimos del DNI. */
 export default async function AlumnosPage({
@@ -54,13 +54,13 @@ export default async function AlumnosPage({
         label="Vista"
         items={[
           {
-            href: `/docente/alumnos${qs ? `?${qs.slice(1)}` : ""}`,
+            href: `/panel/alumnos${qs ? `?${qs.slice(1)}` : ""}`,
             label: "Todos",
             count: data.rows.length,
             active: !onlyStale,
           },
           {
-            href: `/docente/alumnos?vista=sin-avance${qs}`,
+            href: `/panel/alumnos?vista=sin-avance${qs}`,
             label: "Sin avance",
             count: data.noProgress.size,
             active: onlyStale,

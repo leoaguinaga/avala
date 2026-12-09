@@ -13,7 +13,7 @@ import { requireVisibleCourse } from "@/server/services/teacher-panel.service";
  */
 export const requirePanelAccess = cache(async () => {
   const session = await getSession();
-  if (!session) redirect("/ingresar?from=/docente");
+  if (!session) redirect("/ingresar?from=/panel");
   const access = await getActiveOrgAccess(session);
   if (!access || !isOrgStaff(access)) redirect("/aula");
   return { session, access };

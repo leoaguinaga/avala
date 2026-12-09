@@ -22,7 +22,7 @@ async function run(
     const session = await getSession();
     if (!session) return { success: false, error: "Tu sesión terminó. Vuelve a ingresar." };
     await fn(session);
-    revalidatePath("/docente", "layout");
+    revalidatePath("/panel", "layout");
     return { success: true };
   } catch (err) {
     return {

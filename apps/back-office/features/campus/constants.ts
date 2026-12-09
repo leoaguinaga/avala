@@ -3,7 +3,7 @@ import { CampusNavItem } from "./types";
 
 /**
  * Menú legacy del aula, que hoy solo usa la organización (el alumno tiene su barra propia,
- * plan 005; el docente, /docente). Se reemplaza en el plan 004 §3.
+ * plan 005; el docente, /panel). Se reemplaza en el plan 004 §3.
  */
 export const CAMPUS_NAV_ITEMS: CampusNavItem[] = [
   { label: "Inicio / Panel", href: "/aula", icon: LayoutDashboard, roles: ["teacher"] },

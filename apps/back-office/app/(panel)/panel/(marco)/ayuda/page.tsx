@@ -9,7 +9,7 @@ import {
 } from "@/features/teacher-panel/components/panel-ui";
 import { listHelpQuestions } from "@/server/services/teacher-panel.service";
 
-export const metadata = { title: "Ayuda · Panel docente" };
+export const metadata = { title: "Ayuda · Panel" };
 
 /** P17d · Ayuda: consultas de contenido de sus alumnos y soporte de Avala. */
 export default async function AyudaPage({
@@ -30,14 +30,14 @@ export default async function AyudaPage({
         label="Ayuda"
         items={[
           {
-            href: "/docente/ayuda",
+            href: "/panel/ayuda",
             label: "Consultas de alumnos",
             icon: MessageSquare,
             count: support ? undefined : open,
             active: !support,
           },
           {
-            href: "/docente/ayuda?vista=soporte",
+            href: "/panel/ayuda?vista=soporte",
             label: "Soporte de Avala",
             icon: LifeBuoy,
             active: support,

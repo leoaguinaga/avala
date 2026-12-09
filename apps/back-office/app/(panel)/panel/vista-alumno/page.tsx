@@ -10,7 +10,7 @@ import { getClassroomData } from "@/server/services/classroom.service";
 import { listPreviewGroups } from "@/server/services/teacher-panel.service";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Vista de alumno · Panel docente" };
+export const metadata = { title: "Vista de alumno · Panel" };
 
 /** Mediodía en Lima del día pedido (YYYY-MM-DD); hoy si no viene o no es válido. */
 function parseDay(s: string | undefined): Date {
@@ -46,7 +46,7 @@ export default async function VistaAlumnoPage({
             Aún no tienes grupos con fechas. Cuando la organización cree uno para tus cursos, podrás
             ver su aula tal como la ve el alumno.
           </p>
-          <Link href="/docente" className={buttonVariants({ variant: "secondary" })}>
+          <Link href="/panel" className={buttonVariants({ variant: "secondary" })}>
             Volver al panel
           </Link>
         </div>
@@ -86,12 +86,12 @@ export default async function VistaAlumnoPage({
         groups={groups}
         groupId={group.id}
         day={new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(at)}
-        exitHref={`/docente/cursos/${group.courseSlug}/contenido`}
+        exitHref={`/panel/cursos/${group.courseSlug}/contenido`}
       />
       <ClassroomView
         key={`${group.id}-${sp.fecha ?? ""}`}
         initialData={preview}
-        backHref={`/docente/cursos/${group.courseSlug}/contenido`}
+        backHref={`/panel/cursos/${group.courseSlug}/contenido`}
         stickyTopClass="top-[52px]"
         previewLabel="Vista de alumno"
       />

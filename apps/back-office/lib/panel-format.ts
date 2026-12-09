@@ -110,3 +110,54 @@ export function maskedDni(documentType: string | null | undefined, n: string | n
   const label = documentType === "CE" ? "CE" : "DNI";
   return `${label} ••••${n.trim().slice(-4)}`;
 }
+
+/** «S/ 540.00» (soles, dos decimales, coma de miles). */
+export function soles(n: number): string {
+  return `S/ ${new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
+}
+
+/** «Yape, Plin y transferencia»: une con comas y «y»; desde el segundo, en minúscula. */
+export function joinSpanish(items: string[]): string {
+  const xs = items.map((s, i) => (i === 0 ? s : s.charAt(0).toLowerCase() + s.slice(1)));
+  if (xs.length <= 1) return xs.join("");
+  return `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`;
+}
+
+/**
+ * Cuándo vence o venció algo, para una tabla: «hoy 6:00 p. m.», «mañana 9:14 a. m.», «ayer»,
+ * «el jueves 7:00 p. m.», «hace 3 días».
+ */
+export function whenText(d: Date, now: Date): string {
+  const days = calendarDaysBetween(now, d);
+  if (days === 0) return `hoy ${clock12(d)}`;
+  if (days === 1) return `mañana ${clock12(d)}`;
+  if (days === -1) return "ayer";
+  if (days > 1 && days < 7) return `el ${weekdayName(d)} ${clock12(d)}`;
+  if (days < -1) return ago(d, now);
+  return dayTitle(d);
+}
+
+/** «6 dic» en Lima. */
+export function shortDate(d: Date): string {
+  return new Intl.DateTimeFormat("es-PE", { timeZone: TZ, day: "numeric", month: "short" })
+    .format(d)
+    .replace(".", "");
+}
+
+/** «diciembre» en Lima. */
+export function monthName(d: Date): string {
+  return new Intl.DateTimeFormat("es-PE", { timeZone: TZ, month: "long" }).format(d);
+}
+
+/** Primer instante del mes de `d` en Lima (UTC-5, sin horario de verano). */
+export function startOfLimaMonth(d: Date): Date {
+  const [y, m] = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+  })
+    .format(d)
+    .split("-")
+    .map(Number);
+  return new Date(Date.UTC(y, m - 1, 1, 5));
+}

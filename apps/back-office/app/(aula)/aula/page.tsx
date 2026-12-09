@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { getSession } from "@/server/auth";
 import { getActivePanelKind } from "@/server/org-access";
 import { getStudentHome } from "@/server/services/student-aula.service";
-import { TeacherDashboardView } from "@/features/campus/components/teacher-dashboard-view";
 import {
   Eyebrow,
   ListCard,
@@ -32,9 +31,8 @@ export default async function CampusPage() {
   if (!session) redirect("/ingresar?from=/aula");
 
   const panel = await getActivePanelKind(session);
-  // El docente tiene su propio panel (plan 004 §4, Figma 07).
-  if (panel === "teacher") redirect("/docente");
-  if (panel === "organization") return <TeacherDashboardView />;
+  // Docente y organización comparten el panel (plan 004 §3, Figma 07); el menú cambia por rol.
+  if (panel !== "student") redirect("/panel");
 
   const now = new Date();
   const home = await getStudentHome(session, now);

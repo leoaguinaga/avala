@@ -49,7 +49,7 @@ export default async function GruposPage({
     (s) => (!filter.states || filter.states.includes(s.state)) && matches(s),
   );
 
-  const base = `/docente/cursos/${course.slug}/grupos`;
+  const base = `/panel/cursos/${course.slug}/grupos`;
   const href = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const merged = { grupo: data.selected?.id, estado: sp.estado, q: sp.q, ...over };

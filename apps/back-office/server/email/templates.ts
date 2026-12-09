@@ -79,6 +79,25 @@ const linkFallback = (href: string) =>
 
 const FOOTER_AVALA = "Enviado por Avala, la plataforma de cursos y certificados verificables.";
 
+/** Recibo interno de un pago confirmado (memoria de pagos: no reemplaza una boleta SUNAT). */
+export interface ReceiptLine {
+  number: string;
+  /** «S/ 180.00». */
+  amount: string;
+  /** «9 de diciembre de 2026». */
+  date: string;
+}
+
+function receiptHtml(r: ReceiptLine): string {
+  return small(
+    `Recibo <b style="color:${C.ink}">${esc(r.number)}</b> · ${esc(r.amount)} · ${esc(r.date)}. Es un comprobante interno; no reemplaza una boleta.`,
+  );
+}
+
+function receiptText(r: ReceiptLine): string {
+  return `Recibo ${r.number} · ${r.amount} · ${r.date}. Es un comprobante interno; no reemplaza una boleta.`;
+}
+
 /** Pago confirmado y alumno sin contraseña: crear la cuenta desde la invitación. */
 export function invitationEmail(d: {
   firstName: string;
@@ -86,6 +105,8 @@ export function invitationEmail(d: {
   courseTitle: string | null;
   url: string;
   expiresInDays: number;
+  /** Recibo interno del pago confirmado (no reemplaza una boleta). */
+  receipt?: ReceiptLine | null;
 }): RenderedEmail {
   const intro = d.courseTitle
     ? `${esc(d.org.name)} confirmó tu pago de <b style="color:${C.ink}">${esc(d.courseTitle)}</b>. Crea tu contraseña para entrar a tu aula.`
@@ -100,6 +121,7 @@ export function invitationEmail(d: {
       body: [
         h1(`Hola, ${esc(d.firstName)}`),
         p(intro),
+        ...(d.receipt ? [receiptHtml(d.receipt)] : []),
         button(d.url, "Crear mi contraseña"),
         small(
           `El enlace vence en ${d.expiresInDays} días. Si no esperabas este correo, puedes ignorarlo.`,
@@ -117,6 +139,7 @@ export function invitationEmail(d: {
       d.url,
       "",
       `El enlace vence en ${d.expiresInDays} días.`,
+      ...(d.receipt ? ["", receiptText(d.receipt)] : []),
     ].join("\n"),
   };
 }
@@ -127,6 +150,7 @@ export function accessEnabledEmail(d: {
   org: EmailOrg;
   courseTitle: string;
   url: string;
+  receipt?: ReceiptLine | null;
 }): RenderedEmail {
   return {
     subject: `Tu acceso a ${d.courseTitle} está listo`,
@@ -138,6 +162,7 @@ export function accessEnabledEmail(d: {
         p(
           `${esc(d.org.name)} confirmó tu pago de <b style="color:${C.ink}">${esc(d.courseTitle)}</b>. El curso ya aparece en tu aula.`,
         ),
+        ...(d.receipt ? [receiptHtml(d.receipt)] : []),
         button(d.url, "Ir a mi aula"),
         small("Ingresa con tu correo y la contraseña que ya usas en Avala."),
       ].join(""),
@@ -148,6 +173,7 @@ export function accessEnabledEmail(d: {
       "",
       `${d.org.name} confirmó tu pago de ${d.courseTitle}. El curso ya aparece en tu aula:`,
       d.url,
+      ...(d.receipt ? ["", receiptText(d.receipt)] : []),
     ].join("\n"),
   };
 }
@@ -249,6 +275,76 @@ export function signupCodeEmail(d: {
       d.code,
       "",
       `Vence en ${d.expiresInMinutes} minutos. Si no estás creando una cuenta, ignora este correo.`,
+    ].join("\n"),
+  };
+}
+
+/** La organización observó el pago: qué no cuadró y cómo corregirlo. */
+export function paymentObservedEmail(d: {
+  firstName: string;
+  org: EmailOrg;
+  courseTitle: string;
+  message: string;
+  url: string;
+}): RenderedEmail {
+  return {
+    subject: `Revisa tu pago de ${d.courseTitle}`,
+    html: layout({
+      preheader: "Tu cupo sigue reservado mientras corriges el pago.",
+      org: d.org,
+      body: [
+        h1(`Hola, ${esc(d.firstName)}`),
+        p(
+          `${esc(d.org.name)} revisó tu pago de <b style="color:${C.ink}">${esc(d.courseTitle)}</b>:`,
+        ),
+        p(`«${esc(d.message)}»`),
+        button(d.url, "Enviar nuevo comprobante"),
+        small("Tu cupo sigue reservado mientras lo corriges."),
+        linkFallback(d.url),
+      ].join(""),
+      footer: FOOTER_AVALA,
+    }),
+    text: [
+      `Hola, ${d.firstName}.`,
+      "",
+      `${d.org.name} revisó tu pago de ${d.courseTitle}:`,
+      `«${d.message}»`,
+      "",
+      "Envía el nuevo comprobante aquí:",
+      d.url,
+    ].join("\n"),
+  };
+}
+
+/** Recordatorio de una reserva sin comprobante. */
+export function reservationReminderEmail(d: {
+  firstName: string;
+  org: EmailOrg;
+  courseTitle: string;
+  /** «hoy 6:00 p. m.». */
+  dueText: string;
+  url: string;
+}): RenderedEmail {
+  return {
+    subject: `Tu cupo en ${d.courseTitle} vence ${d.dueText}`,
+    html: layout({
+      preheader: "Envía tu comprobante para no perder el cupo.",
+      org: d.org,
+      body: [
+        h1(`Hola, ${esc(d.firstName)}`),
+        p(
+          `Tu cupo en <b style="color:${C.ink}">${esc(d.courseTitle)}</b> está reservado hasta ${esc(d.dueText)}. Envía la captura o el número de operación de tu pago para que ${esc(d.org.name)} lo confirme.`,
+        ),
+        button(d.url, "Enviar comprobante"),
+        linkFallback(d.url),
+      ].join(""),
+      footer: FOOTER_AVALA,
+    }),
+    text: [
+      `Hola, ${d.firstName}.`,
+      "",
+      `Tu cupo en ${d.courseTitle} está reservado hasta ${d.dueText}. Envía tu comprobante aquí:`,
+      d.url,
     ].join("\n"),
   };
 }

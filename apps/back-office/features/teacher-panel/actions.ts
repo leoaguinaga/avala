@@ -26,6 +26,12 @@ import {
   type ExamSettingsInput,
 } from "@/server/services/course-builder.service";
 import { gradeAssignment } from "@/server/services/assignment.service";
+import {
+  confirmEnrollmentPayment,
+  extendEnrollmentReservation,
+  observeEnrollmentPayment,
+  remindEnrollmentReservation,
+} from "@/server/services/enrollment.service";
 import type { BlockLabel } from "@/lib/block-schedule";
 
 export type ActionResult = { success: true } | { success: false; error: string };
@@ -35,7 +41,7 @@ async function run(fn: () => Promise<unknown>, paths: string[] = []): Promise<Ac
     const session = await getSession();
     if (!session) return { success: false, error: "Tu sesión terminó. Vuelve a ingresar." };
     await fn();
-    revalidatePath("/docente", "layout");
+    revalidatePath("/panel", "layout");
     for (const p of paths) revalidatePath(p);
     return { success: true };
   } catch (err) {
@@ -139,4 +145,61 @@ export async function observeSubmissionAction(submissionId: string, feedback: st
 // P17d · Ayuda
 export async function answerTicketAction(ticketId: string, answer: string) {
   return run(async () => answerTicket(await session(), ticketId, answer), ["/aula/mesa-de-ayuda"]);
+}
+
+// P1 · Pagos por confirmar (solo la organización; el servicio lo exige por matrícula)
+export type BatchResult = { done: number; failed: { id: string; error: string }[] };
+
+async function batch(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BatchResult> {
+  const result: BatchResult = { done: 0, failed: [] };
+  const unique = [...new Set(ids)].slice(0, 50);
+  // Uno por uno: cada confirmación manda su correo y deja su AuditLog.
+  for (const id of unique) {
+    try {
+      await fn(id);
+      result.done++;
+    } catch (err) {
+      result.failed.push({ id, error: err instanceof Error ? err.message : "No se pudo guardar" });
+    }
+  }
+  if (result.done > 0) {
+    revalidatePath("/panel", "layout");
+    revalidatePath("/aula/estudiantes");
+  }
+  return result;
+}
+
+/** Confirma uno o varios pagos. `amountReceived` solo cuando es uno (P11 «Monto recibido»). */
+export async function confirmPaymentsAction(
+  enrollmentIds: string[],
+  amountReceived?: number,
+): Promise<BatchResult> {
+  const s = await session();
+  const amount = enrollmentIds.length === 1 ? amountReceived : undefined;
+  return batch(enrollmentIds, (id) => confirmEnrollmentPayment(s, id, undefined, amount));
+}
+
+/** Observa uno o varios pagos con el mismo mensaje (P12). */
+export async function observePaymentsAction(
+  enrollmentIds: string[],
+  reason: string,
+  amountReceived?: number,
+): Promise<BatchResult> {
+  const s = await session();
+  const amount = enrollmentIds.length === 1 ? amountReceived : undefined;
+  return batch(enrollmentIds, (id) =>
+    observeEnrollmentPayment(s, { enrollmentId: id, reason, amountReceivedPen: amount }),
+  );
+}
+
+// P10 · Reservas sin comprobante
+export async function extendReservationAction(enrollmentId: string) {
+  return run(
+    async () => extendEnrollmentReservation(await session(), enrollmentId),
+    ["/panel/pagos"],
+  );
+}
+
+export async function remindReservationAction(enrollmentId: string) {
+  return run(async () => remindEnrollmentReservation(await session(), enrollmentId));
 }

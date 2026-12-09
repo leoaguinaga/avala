@@ -77,6 +77,15 @@ de archivos de Drive.
 - Dos menús laterales (Figma: componentes «Propietario/Admin» y «Docente»), elegidos por el rol en la
   organización activa. Contadores de pendientes por rol.
 - `/elegir-espacio` sin cambios de diseño; la organización activa sigue en la cookie.
+- **Hecho (9 dic 2026):** el panel es uno solo en `/panel` (antes `/docente`, que redirige con 308).
+  `/aula` manda ahí a docente, dueño y admin; los datos ya salen por rol (`isOrgAdmin`). Mientras no
+  estén las pantallas de la organización, su menú lleva dos puentes a las vistas legacy:
+  «Matrículas y pagos» (`/aula/estudiantes`) y «Certificados» (`/aula/certificados`).
+- **Hecho (9 dic 2026):** P1 Pendientes de la organización y Pagos en `/panel/pagos` (Figma P10–P13:
+  por confirmar con «Revisar pago» y «Observar pago», observados, confirmados del mes con recibo y
+  vencidos con «Extender 48 h»). Al confirmar se toma el recibo `R-000001…` por organización en una
+  transacción serializable y va en el correo de acceso. Falta: P14 recibo en PDF, «Datos de cobro»
+  (P9p) y aviso por WhatsApp.
 
 ## 4. Pantallas (orden de Figma)
 

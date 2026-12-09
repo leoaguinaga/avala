@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** Rutas con datos personales: nunca en CDN ni en cachés intermedias (AC-21). */
-const PRIVATE_ROUTES = ["/aula/:path*", "/cuenta/:path*", "/invitacion/:path*"];
+const PRIVATE_ROUTES = ["/aula/:path*", "/panel/:path*", "/cuenta/:path*", "/invitacion/:path*"];
 const NO_STORE = [
   { key: "Cache-Control", value: "private, no-store, no-cache, must-revalidate, max-age=0" },
   { key: "Pragma", value: "no-cache" },
@@ -20,6 +20,9 @@ const MOVED: Array<[string, string]> = [
   ["/mi-aprendizaje/ayuda", "/aula/mesa-de-ayuda"],
   ["/mis-certificados", "/aula/certificados"],
   ["/perfil", "/aula/perfil"],
+  // Plan 004 §3: el panel es uno solo para docente y organización.
+  ["/docente", "/panel"],
+  ["/docente/:path*", "/panel/:path*"],
   ["/mesa-de-ayuda", "/aula/mesa-de-ayuda"],
 ];
 
