@@ -21,6 +21,10 @@ export interface ClassroomModule {
   title: string;
   order: number;
   lessons: ClassroomLesson[];
+  /** ISO: fecha en que el bloque se abre para el grupo (vista «Ver como alumno»). */
+  opensAt?: string | null;
+  /** El bloque aún no se abre en la fecha que se está mirando. */
+  locked?: boolean;
 }
 
 export interface ClassroomAssessment {
@@ -63,4 +67,6 @@ export interface ClassroomData {
   completedLessonsCount: number;
   progressPercent: number;
   assessments: ClassroomAssessment[];
+  /** Nombre de los bloques: «Semana», «Unidad» o «Módulo». */
+  blockNoun?: string;
 }

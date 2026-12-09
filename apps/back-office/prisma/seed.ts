@@ -1,6 +1,5 @@
 import {
   PrismaClient,
-  Role,
   OrgRole,
   EnrollmentStatus,
   CertificateStatus,
@@ -9,6 +8,7 @@ import {
 } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { createHash } from "node:crypto";
+import { seedAulaDemo } from "./seed-aula";
 
 const prisma = new PrismaClient();
 
@@ -45,7 +45,7 @@ async function createCourse(data: {
   published: boolean;
   liveSessionUrl?: string;
   instructorId: string;
-  organizationId?: string;
+  organizationId: string;
   modules: ModuleSeed[];
   assessments?: { title: string; description: string; passingScore?: number }[];
 }) {
@@ -232,7 +232,6 @@ async function main() {
       name: "Ing. Marco Viteri Valdivia",
       email: "profe@avala.pe",
       emailVerified: true,
-      role: Role.INSTRUCTOR,
       institution: "Altura Segura SAC",
       avatarUrl: "/images/avatars/instructor.svg",
       publicSlug: "marco-viteri",
@@ -244,10 +243,20 @@ async function main() {
       name: "CPC Carmen Salas Rojas",
       email: "profe2@avala.pe",
       emailVerified: true,
-      role: Role.INSTRUCTOR,
       institution: "Instituto Contable del Norte",
       avatarUrl: "/images/avatars/instructor.svg",
       publicSlug: "carmen-salas",
+    },
+  });
+
+  // Docente puro (plan 004): solo es INSTRUCTOR en Altura Segura; no confirma pagos ni emite.
+  const docente = await prisma.user.create({
+    data: {
+      name: "Ing. Paola Ríos Cárdenas",
+      email: "docente@avala.pe",
+      emailVerified: true,
+      institution: "Altura Segura SAC",
+      avatarUrl: "/images/avatars/instructor.svg",
     },
   });
 
@@ -256,7 +265,6 @@ async function main() {
       name: "Rosa Quispe Huamán",
       email: "rosa.quispe@avala.pe",
       emailVerified: true,
-      role: Role.STUDENT,
       documentType: "DNI",
       documentNumber: "45895821",
       institution: "Altura Segura SAC",
@@ -278,7 +286,6 @@ async function main() {
       name: "María de los Ángeles Ñiquén Santisteban",
       email: "maria.niquen@avala.pe",
       emailVerified: true,
-      role: Role.STUDENT,
       documentType: "DNI",
       documentNumber: "47123984",
       institution: "Instituto Contable del Norte",
@@ -321,7 +328,6 @@ async function main() {
           name,
           email,
           emailVerified: true,
-          role: Role.STUDENT,
           documentType: "DNI",
           documentNumber,
           institution,
@@ -339,6 +345,7 @@ async function main() {
       { organizationId: alturaSegura.id, userId: instructor.id, role: OrgRole.OWNER },
       { organizationId: icn.id, userId: instructor2.id, role: OrgRole.OWNER },
       { organizationId: avalaDemoOrg.id, userId: instructor.id, role: OrgRole.INSTRUCTOR },
+      { organizationId: alturaSegura.id, userId: docente.id, role: OrgRole.INSTRUCTOR },
       { organizationId: alturaSegura.id, userId: rosaQuispe.id, role: OrgRole.STUDENT },
       { organizationId: icn.id, userId: rosaQuispe.id, role: OrgRole.STUDENT },
       { organizationId: icn.id, userId: mariaNiquen.id, role: OrgRole.STUDENT },
@@ -349,6 +356,7 @@ async function main() {
   for (const u of [
     instructor,
     instructor2,
+    docente,
     rosaQuispe,
     mariaNiquen,
     alejandro,
@@ -582,7 +590,7 @@ async function main() {
     pricePen: 240,
     coverUrl: "/images/courses/course-default.svg",
     published: false,
-    instructorId: instructor.id,
+    instructorId: docente.id,
     organizationId: alturaSegura.id,
     modules: [
       {
@@ -827,7 +835,7 @@ async function main() {
     data: {
       userId: alejandro.id,
       subject: "Consulta sobre descarga de certificado en PDF",
-      category: "Certificados",
+      category: "CERTIFICATE",
       message: "Necesito validar mi enlace público para enviarlo a mi supervisor.",
       status: TicketStatus.OPEN,
       createdAt: daysAgo(1),
@@ -927,6 +935,7 @@ async function main() {
   });
 
   void borrador;
+  await seedAulaDemo(prisma);
   console.log("✨ Seed de Avala completado. Contraseña de prueba:", PASSWORD);
 }
 

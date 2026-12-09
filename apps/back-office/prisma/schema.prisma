@@ -8,9 +8,18 @@ generator client {
   provider = "prisma-client-js"
 }
 
-enum Role {
-  STUDENT
-  INSTRUCTOR
+/// Cómo se llaman los bloques del curso (P3 «Organizar por»).
+enum BlockLabel {
+  WEEK
+  UNIT
+  MODULE
+}
+
+/// Examen final (uno por curso), quiz de un bloque o tarea con entrega.
+enum AssessmentKind {
+  EXAM
+  QUIZ
+  TASK
 }
 
 enum OrgRole {
@@ -45,36 +54,50 @@ enum TicketStatus {
   CLOSED
 }
 
+/// Ayuda: contenido va al docente del curso; pago y certificado, solo a la organización.
+enum TicketCategory {
+  CONTENT
+  PAYMENT
+  CERTIFICATE
+  OTHER
+}
+
 // -----------------------------------------------------------------------------
 // Organizaciones (Fase B + Público v2)
 // -----------------------------------------------------------------------------
 model Organization {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  name         String
-  legalName    String?
-  ruc          String?  @db.Char(11)
-  tagline      String?  @db.VarChar(90)
-  accentColor  String   @default("#2A2A28")
-  logoUrl      String?
-  initials     String?  @db.VarChar(4)
-  city         String?  @db.VarChar(60)
-  contactEmail String?
-  contactPhone String?
-  foundedYear  Int?
-  yapeNumber   String?
-  yapeHolder   String?
-  plinNumber   String?
-  bankName     String?
-  bankAccount  String?
-  bankCci      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  name              String
+  legalName         String?
+  ruc               String?  @db.Char(11)
+  tagline           String?  @db.VarChar(90)
+  accentColor       String   @default("#2A2A28")
+  logoUrl           String?
+  initials          String?  @db.VarChar(4)
+  city              String?  @db.VarChar(60)
+  contactEmail      String?
+  contactPhone      String?
+  foundedYear       Int?
+  yapeNumber        String?
+  yapeHolder        String?
+  plinNumber        String?
+  bankName          String?
+  bankAccount       String?
+  bankCci           String?
+  /// WhatsApp para pagos (Configuración · Pagos). Si es nulo se usa contactPhone.
+  paymentsWhatsapp  String?
+  /// Recibo interno (no es boleta SUNAT): serie y siguiente correlativo, que se toma en transacción.
+  receiptSeries     String   @default("R001") @db.VarChar(8)
+  nextReceiptNumber Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   memberships OrganizationMember[]
   courses     Course[]
   signers     OrgSigner[]
   invitations Invitation[]
+  tickets     Ticket[]
 
   @@map("organizations")
 }
@@ -116,10 +139,10 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  // Campos específicos de dominio Avala / Certifox
-  role           Role    @default(STUDENT)
+  // Campos de dominio Avala. El permiso no vive aquí: sale de OrganizationMember.role (plan 004 §1).
   documentType   String? // DNI, CE, Pasaporte
   documentNumber String? // Enmascarado en vistas públicas (Ley 29733)
+  phone          String? @db.VarChar(20) // Celular (WhatsApp) del registro
   institution    String?
   avatarUrl      String?
 
@@ -136,6 +159,10 @@ model User {
   dniVerifiedAt         DateTime?
   defaultOrganizationId String?
 
+  // Avisos del aula (modal Cuenta · General): plazos, clases en vivo y respuestas.
+  notifyEmail    Boolean @default(true)
+  notifyWhatsapp Boolean @default(true)
+
   // Relaciones Better Auth
   sessions Session[]
   accounts Account[]
@@ -145,6 +172,7 @@ model User {
   groupsInstructed    CourseGroup[]        @relation("GroupInstructor")
   enrollments         Enrollment[]
   tickets             Ticket[]
+  ticketsAnswered     Ticket[]             @relation("TicketAnswers")
   auditLogs           AuditLog[]           @relation("ActorAuditLogs")
   memberships         OrganizationMember[]
   passwordResetTokens PasswordResetToken[]
@@ -200,33 +228,43 @@ model Verification {
 // Cursos, Módulos y Lecciones
 // -----------------------------------------------------------------------------
 model Course {
-  id             String   @id @default(cuid())
-  slug           String   @unique
+  id             String     @id @default(cuid())
+  slug           String     @unique
   title          String
   summary        String
   category       String
   level          String // Básico, Intermedio, Avanzado
-  hours          Int      @default(0)
-  pricePen       Decimal? @db.Decimal(8, 2)
-  modality       String   @default("Asíncrono")
+  hours          Int        @default(0)
+  pricePen       Decimal?   @db.Decimal(8, 2)
+  modality       String     @default("Asíncrono")
   badge          String? // "Nuevo", "Últimos cupos", etc.
   coverUrl       String?
   liveSessionUrl String?
-  published      Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  published      Boolean    @default(false)
+  /// Archivado: deja de listarse en «Publicados» y en el catálogo.
+  archivedAt     DateTime?
+  blockLabel     BlockLabel @default(WEEK)
+
+  /// Regla del certificado (P4). Se emite cuando se cumplen todas las marcadas.
+  certRequireLessons Boolean  @default(true)
+  certRequireQuizzes Boolean  @default(true)
+  certRequireTasks   Boolean  @default(true)
+  certRequireExam    Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   instructorId String
   instructor   User   @relation("InstructorCourses", fields: [instructorId], references: [id])
 
-  organizationId String?
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   modules     Module[]
   groups      CourseGroup[]
   enrollments Enrollment[]
   assessments Assessment[]
   invitations Invitation[]
+  tickets     Ticket[]
 
   @@map("courses")
 }
@@ -271,7 +309,8 @@ model Module {
   courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
-  lessons Lesson[]
+  lessons     Lesson[]
+  assessments Assessment[]
 
   @@map("modules")
 }
@@ -283,6 +322,7 @@ enum LessonKind {
   DOCUMENT // Material de estudio: PDF, Drive, Docs, diapositivas
   LINK // Cualquier otro enlace de lectura o práctica
   LIVE // Clase en vivo por Zoom / Meet / Teams, con fecha y hora
+  RECORDING // Grabación de una clase en vivo, agregada después como recurso
 }
 
 model Lesson {
@@ -320,6 +360,8 @@ model Enrollment {
   paymentAmountReceived Decimal?         @db.Decimal(8, 2)
   observedReason        String?
   reservedUntil         DateTime?
+  /// Última vez que el alumno abrió el aula de este curso.
+  lastAccessAt          DateTime?
   receiptNumber         String?
   accessToken           String?          @unique
   createdAt             DateTime         @default(now())
@@ -362,15 +404,29 @@ model LessonProgress {
 // Tareas y Evaluaciones
 // -----------------------------------------------------------------------------
 model Assessment {
-  id           String   @id @default(cuid())
-  title        String
-  description  String?
-  passingScore Int      @default(14) // Escala 0-20 común en Perú
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                  String         @id @default(cuid())
+  title               String
+  description         String?
+  passingScore        Int            @default(14) // Escala 0-20 común en Perú
+  kind                AssessmentKind @default(TASK)
+  /// Obligatoria para certificar (tareas y quizzes).
+  required            Boolean        @default(true)
+  /// Examen: intentos, minutos, horas de espera entre intentos y preguntas por intento.
+  maxAttempts         Int?
+  timeLimitMin        Int?
+  cooldownHours       Int?
+  questionsPerAttempt Int?
+  /// Tarea: días de plazo desde que se abre su bloque.
+  dueDays             Int?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 
   courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  /// Bloque donde aparece (quiz o tarea). Nulo: examen final o evaluación del curso.
+  moduleId String?
+  module   Module? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
 
   submissions Submission[]
 
@@ -438,17 +494,32 @@ model CertificateVerification {
 // Soporte y Auditoría
 // -----------------------------------------------------------------------------
 model Ticket {
-  id        String       @id @default(cuid())
+  id        String         @id @default(cuid())
   subject   String
-  category  String
+  category  TicketCategory @default(OTHER)
   message   String
-  status    TicketStatus @default(OPEN)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  status    TicketStatus   @default(OPEN)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Organización que atiende la consulta. Nulo = Soporte de Avala.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  /// Respuesta del equipo (P17r / P17d).
+  answer       String?
+  answeredAt   DateTime?
+  answeredById String?
+  answeredBy   User?     @relation("TicketAnswers", fields: [answeredById], references: [id], onDelete: SetNull)
+
+  /// Curso al que se refiere (las preguntas de contenido las ve su docente).
+  courseId String?
+  course   Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
   @@map("tickets")
 }
 

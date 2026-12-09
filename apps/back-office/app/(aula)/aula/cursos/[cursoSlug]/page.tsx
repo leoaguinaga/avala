@@ -5,6 +5,8 @@ import { getClassroomData } from "@/server/services/classroom.service";
 import { ClassroomView } from "@/features/classroom/components/classroom-view";
 import { Clock, ArrowLeft, MessageCircle, BookOpen } from "lucide-react";
 import { siteHref } from "@/lib/site-url";
+import { isStudentView, loadCourseAula } from "@/features/aula/load";
+import { CourseContent } from "@/features/aula/components/course-content";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,15 @@ interface PageProps {
 
 export default async function CampusClassroomPage({ params }: PageProps) {
   const { cursoSlug } = await params;
+
+  // Alumno (plan 005): el layout ya resolvió el acceso; aquí solo va el contenido por bloques.
+  if (await isStudentView()) {
+    const access = await loadCourseAula(cursoSlug);
+    if (access?.kind !== "granted") return null;
+    return <CourseContent course={access.course} />;
+  }
+
+  // Equipo: vista legacy del aula (se reemplaza por «Ver como alumno», plan 004 §5).
   const session = await getSession();
 
   if (!session) {

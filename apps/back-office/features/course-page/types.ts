@@ -14,7 +14,7 @@ export interface CoursePageGroup {
   open: boolean;
 }
 
-export type CoursePageLessonKind = "VIDEO" | "DOCUMENT" | "LINK" | "LIVE";
+export type CoursePageLessonKind = "VIDEO" | "DOCUMENT" | "LINK" | "LIVE" | "RECORDING";
 
 export interface CoursePageData {
   org: {

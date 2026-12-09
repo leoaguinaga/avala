@@ -2,7 +2,7 @@
  * @avala/tokens · paleta del aula y los paneles (Back-Office). «Dirección D · Calma cálida», con modo oscuro.
  * Traída tal cual de legacy/front-office/app/globals.css para que el trasplante de la Fase 2 no cambie nada visual.
  * Requiere en la app, antes de este import: @import "tw-animate-css"; @import "shadcn/tailwind.css";
- * Los alias «heredados» y las utilidades font-* se retiran cuando el aula se rehaga desde Figma (Fase 6).
+ * Los alias «heredados» y las utilidades font-* se retiran cuando el aula se rehaga desde Figma (Fase 7).
  */
 
 @custom-variant dark (&:is(.dark *));

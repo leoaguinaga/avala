@@ -1,7 +1,15 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
-import { SessionContext, requireAuth, AuthorizationError } from "@/server/policies";
+import {
+  SessionContext,
+  requireAuth,
+  AuthorizationError,
+  isOrgAdmin,
+  isOrgStaff,
+} from "@/server/policies";
+import { loadOrgAccess } from "@/server/org-access";
+import { certificateProgress, isApproved } from "@/lib/aula-rules";
 import {
   AccessStatus,
   ClassroomLesson,
@@ -15,7 +23,8 @@ export type { AccessStatus, ClassroomLesson, ClassroomModule, ClassroomAssessmen
 /**
  * Consulta integral para el Aula Virtual (Classroom).
  * Aplica políticas de acceso:
- * - Si es docente del curso -> INSTRUCTOR_PREVIEW con todas las lecciones visibles.
+ * - Si es la organización, el docente del curso o el de alguno de sus grupos -> INSTRUCTOR_PREVIEW
+ *   con todas las lecciones visibles (plan 004 §5 lo reemplaza por «Ver como alumno»).
  * - Si el estudiante no está matriculado -> NOT_ENROLLED.
  * - Si la matrícula está PENDING -> PENDING_PAYMENT (AC-11: no permite reproducir).
  * - Si la matrícula está ACTIVE o COMPLETED -> GRANTED con progreso real (AC-13).
@@ -48,6 +57,7 @@ export async function getClassroomData(
       assessments: {
         orderBy: { createdAt: "asc" },
       },
+      groups: { select: { instructorId: true } },
     },
   });
 
@@ -55,8 +65,14 @@ export async function getClassroomData(
     return null;
   }
 
-  // 1. Acceso de instructor (propietario o docente del campus)
-  if (user.role === "INSTRUCTOR") {
+  // 1. Acceso del equipo: la organización, el dueño del contenido o un docente de grupo
+  const access = await loadOrgAccess(session, course.organizationId);
+  const canPreview =
+    isOrgStaff(access) &&
+    (isOrgAdmin(access) ||
+      course.instructorId === user.id ||
+      course.groups.some((g) => g.instructorId === user.id));
+  if (canPreview) {
     const modules: ClassroomModule[] = course.modules.map((m) => ({
       id: m.id,
       title: m.title,
@@ -172,6 +188,14 @@ export async function getClassroomData(
   }
 
   // 3. Matrícula ACTIVE o COMPLETED -> Acceso total
+  // Último acceso (panel docente: «Último acceso», «Alumnos sin avance»). Como mucho una escritura
+  // cada 10 minutos por alumno.
+  if (!enrollment.lastAccessAt || Date.now() - enrollment.lastAccessAt.getTime() > 10 * 60_000) {
+    await prisma.enrollment
+      .update({ where: { id: enrollment.id }, data: { lastAccessAt: new Date() } })
+      .catch(() => undefined);
+  }
+
   const completedLessonIdSet = new Set(enrollment.progress.map((p) => p.lessonId));
 
   const modules: ClassroomModule[] = course.modules.map((m) => ({
@@ -244,9 +268,9 @@ export async function getClassroomData(
 }
 
 /**
- * Verifica si se cumplen las condiciones para completar el curso (AC-14):
- * 1. Todas las lecciones marcadas como completadas en LessonProgress.
- * 2. Todas las evaluaciones del curso aprobadas (score >= passingScore o APPROVED).
+ * Verifica si se cumplen las condiciones para completar el curso (AC-14) con la regla del
+ * certificado del curso (`lib/aula-rules.ts`): recursos revisados, quizzes, tareas obligatorias y
+ * examen, según lo que la organización marcó.
  */
 export async function checkAndCompleteCourse(enrollmentId: string): Promise<boolean> {
   const enrollment = await prisma.enrollment.findUnique({
@@ -267,25 +291,35 @@ export async function checkAndCompleteCourse(enrollmentId: string): Promise<bool
     return false;
   }
 
-  // 1. Total de lecciones
-  const totalLessons = enrollment.course.modules.flatMap((m) => m.lessons).length;
-  const completedLessons = enrollment.progress.length;
+  // Regla del certificado del curso (P4). Los recursos que cuentan son los que no son clase en vivo.
+  const course = enrollment.course;
+  const resources = course.modules.flatMap((m) => m.lessons).filter((l) => l.kind !== "LIVE");
+  const reviewedIds = new Set(enrollment.progress.map((p) => p.lessonId));
+  const progress = certificateProgress({
+    rule: {
+      lessons: course.certRequireLessons ?? true,
+      quizzes: course.certRequireQuizzes ?? true,
+      tasks: course.certRequireTasks ?? true,
+      exam: course.certRequireExam ?? true,
+    },
+    lessons: {
+      total: resources.length,
+      reviewed: resources.filter((l) => reviewedIds.has(l.id)).length,
+    },
+    assessments: course.assessments.map((a) => ({
+      id: a.id,
+      title: a.title,
+      kind: a.kind ?? "TASK",
+      required: a.required ?? true,
+      approved: enrollment.submissions.some(
+        (s) => s.assessmentId === a.id && isApproved(s, a.passingScore),
+      ),
+    })),
+  });
 
-  if (totalLessons === 0 || completedLessons < totalLessons) {
+  // Sin nada que exigir no se completa solo (un curso vacío no certifica).
+  if (progress.items.length === 0 || !progress.met) {
     return false;
-  }
-
-  // 2. Evaluaciones del curso (si existen, todas deben estar aprobadas)
-  const assessments = enrollment.course.assessments;
-  if (assessments.length > 0) {
-    for (const assessment of assessments) {
-      const submission = enrollment.submissions.find((s) => s.assessmentId === assessment.id);
-      if (!submission) return false;
-      const isApproved =
-        submission.status === "APPROVED" ||
-        (submission.score !== null && submission.score >= assessment.passingScore);
-      if (!isApproved) return false;
-    }
   }
 
   // Ambas condiciones cumplidas -> Transición a COMPLETED

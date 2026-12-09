@@ -7,6 +7,8 @@ import {
 } from "../server/services/classroom.service";
 import { gradeAssignment } from "../server/services/assignment.service";
 import { prisma } from "../server/db";
+import { AuthorizationError } from "../server/policies";
+import { membershipLookup } from "./mocks/memberships";
 
 // Mock de Prisma db / prisma
 vi.mock("@/server/db", () => {
@@ -42,6 +44,9 @@ vi.mock("@/server/db", () => {
     auditLog: {
       create: vi.fn(),
     },
+    organizationMember: {
+      findUnique: vi.fn(),
+    },
   };
 
   return {
@@ -55,7 +60,6 @@ describe("Fase 4: Aula, Progreso y Tareas (AC-11, AC-13, AC-14)", () => {
     user: {
       id: "student-123",
       email: "alumno@certifox.pe",
-      role: "STUDENT" as const,
       name: "Carlos Estudiante",
     },
   };
@@ -64,13 +68,18 @@ describe("Fase 4: Aula, Progreso y Tareas (AC-11, AC-13, AC-14)", () => {
     user: {
       id: "instructor-456",
       email: "profe@certifox.pe",
-      role: "INSTRUCTOR" as const,
       name: "Ing. Docente Titular",
     },
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.organizationMember.findUnique).mockImplementation(
+      membershipLookup({
+        "org-1:instructor-456": "INSTRUCTOR",
+        "org-1:instructor-789": "INSTRUCTOR",
+      }) as never,
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -283,12 +292,14 @@ describe("Fase 4: Aula, Progreso y Tareas (AC-11, AC-13, AC-14)", () => {
         passingScore: 14,
         course: {
           id: "course-1",
+          organizationId: "org-1",
           instructorId: instructorSession.user.id, // Es el instructor dueño
         },
       },
       enrollment: {
         id: "enr-1",
         userId: studentSession.user.id,
+        group: null, // Sin grupo propio: califica el dueño del contenido
       },
     } as any);
 
@@ -322,5 +333,28 @@ describe("Fase 4: Aula, Progreso y Tareas (AC-11, AC-13, AC-14)", () => {
     expect(result.score).toBe(18);
     expect(result.status).toBe("APPROVED");
     expect(result.courseJustCompleted).toBe(true);
+  });
+
+  it("plan 004: el docente de otro grupo no califica entregas ajenas", async () => {
+    vi.mocked(prisma.submission.findUnique).mockResolvedValueOnce({
+      id: "sub-2",
+      enrollmentId: "enr-2",
+      assessment: {
+        id: "ass-1",
+        passingScore: 14,
+        course: { id: "course-1", organizationId: "org-1", instructorId: "instructor-456" },
+      },
+      enrollment: {
+        id: "enr-2",
+        userId: studentSession.user.id,
+        group: { instructorId: "instructor-456" },
+      },
+    } as any);
+
+    const otherTeacher = { user: { id: "instructor-789", email: "otro@avala.pe" } };
+    await expect(
+      gradeAssignment(otherTeacher, { submissionId: "sub-2", score: 18 }),
+    ).rejects.toThrow(AuthorizationError);
+    expect(prisma.submission.update).not.toHaveBeenCalled();
   });
 });

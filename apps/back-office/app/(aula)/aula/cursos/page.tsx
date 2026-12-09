@@ -1,19 +1,20 @@
 import { getSession } from "@/server/auth";
+import { getActiveOrgAccess } from "@/server/org-access";
+import { isOrgStaff, staffCourseScope } from "@/server/policies";
 import { redirect } from "next/navigation";
-import { BookOpen } from "lucide-react";
-import { getStudentEnrolledCourses } from "@/server/services/student.service";
-import { ActiveCoursesGrid } from "@/features/learning/components/active-courses-grid";
-import { CompletedCoursesSection } from "@/features/learning/components/completed-courses-section";
-import { StudentSupportSection } from "@/features/learning/components/student-support-section";
+import { listStudentCourses } from "@/server/services/student-aula.service";
+import { PageTitle, PanelGroup } from "@/features/teacher-panel/components/panel-ui";
+import { CourseCardView, EmptyState } from "@/features/aula/components/aula-ui";
+import { buttonVariants } from "@/components/ui/button";
 import {
   InstructorCoursesView,
   InstructorCourseItem,
 } from "@/features/courses-management/components/instructor-courses-view";
 import { prisma } from "@/server/db";
-import Link from "next/link";
 import { siteHref } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Mis cursos" };
 
 export default async function CampusCursosPage() {
   const session = await getSession();
@@ -22,60 +23,60 @@ export default async function CampusCursosPage() {
     redirect("/ingresar?from=/aula/cursos");
   }
 
-  const role = session.user.role;
+  const access = await getActiveOrgAccess(session);
 
-  // 1. Vista de Estudiante (AC-13: progreso real calculado desde PostgreSQL)
-  if (role === "STUDENT") {
-    const enrolledCourses = await getStudentEnrolledCourses(session);
-    const activeCourses = enrolledCourses.filter((c) => c.status !== "completed");
-    const completedCourses = enrolledCourses.filter((c) => c.status === "completed");
-
+  // 1. Alumno (plan 005): tarjetas por matrícula, con la marca de cada organización
+  if (!access || !isOrgStaff(access)) {
+    const cards = await listStudentCourses(session);
+    const current = cards.filter((c) => c.state !== "finished");
+    const finished = cards.filter((c) => c.state === "finished");
     return (
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-xl font-bold text-stone-900 sm:text-2xl dark:text-white">
-            Mis Cursos & Rutas Formativas
-          </h1>
-          <p className="mt-1 text-xs text-stone-500 sm:text-sm dark:text-stone-400">
-            Gestiona tu avance curricular, lecciones interactivas y programas finalizados.
-          </p>
-        </div>
-
-        {activeCourses.length === 0 && completedCourses.length === 0 ? (
-          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-8 text-center dark:border-stone-800 dark:bg-stone-900">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-orange-100 text-[#FD761A] dark:bg-orange-950/60">
-              <BookOpen className="size-7" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-stone-900 dark:text-white">
-                Aún no tienes cursos inscritos
-              </h3>
-              <p className="mx-auto mt-1 max-w-sm text-xs text-stone-500">
-                Explora nuestro catálogo de programas técnicos y solicita tu matrícula.
-              </p>
-            </div>
-            <Link
+      <>
+        <PageTitle
+          actions={
+            <a
               href={siteHref("/cursos")}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#FD761A] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#e05d04]"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
-              <span>Explorar catálogo de certificaciones</span>
-            </Link>
-          </div>
+              Ver más cursos
+            </a>
+          }
+        >
+          Mis cursos
+        </PageTitle>
+        {cards.length === 0 ? (
+          <EmptyState title="Aún no tienes cursos">
+            Cuando te matricules y la organización confirme tu pago, tu curso aparecerá aquí.
+          </EmptyState>
         ) : (
           <>
-            <ActiveCoursesGrid courses={activeCourses} />
-            <CompletedCoursesSection courses={completedCourses} />
+            {current.length > 0 && (
+              <PanelGroup title="En curso" aside={`${current.length}`}>
+                <div className="grid gap-[5px] md:grid-cols-2 2xl:grid-cols-3">
+                  {current.map((c) => (
+                    <CourseCardView key={c.slug} card={c} />
+                  ))}
+                </div>
+              </PanelGroup>
+            )}
+            {finished.length > 0 && (
+              <PanelGroup title="Finalizados" aside={`${finished.length}`}>
+                <div className="grid gap-[5px] md:grid-cols-2 2xl:grid-cols-3">
+                  {finished.map((c) => (
+                    <CourseCardView key={c.slug} card={c} />
+                  ))}
+                </div>
+              </PanelGroup>
+            )}
           </>
         )}
-
-        <StudentSupportSection />
-      </div>
+      </>
     );
   }
 
-  // 2. Vista de Docente / Instructor (AC-18: Gestión completa y publicación)
+  // 2. Equipo: la organización ve todos sus cursos; el docente, los suyos y los de sus grupos
   const instructorCourses = await prisma.course.findMany({
-    where: { instructorId: session.user.id },
+    where: staffCourseScope(access),
     include: {
       modules: {
         orderBy: { order: "asc" },

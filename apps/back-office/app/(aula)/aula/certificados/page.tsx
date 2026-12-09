@@ -1,9 +1,13 @@
 import { getSession } from "@/server/auth";
+import { getActivePanelKind } from "@/server/org-access";
 import { redirect } from "next/navigation";
 import {
   getStudentCertificatesCollection,
-  getInstructorCertificatesDashboard,
+  getOrgCertificatesDashboard,
 } from "@/server/services/certificate-management.service";
+import { isStudentView } from "@/features/aula/load";
+import { StudentCertificates } from "@/features/aula/components/student-certificates";
+import { getStudentCertificates } from "@/server/services/student-aula.service";
 import { CertificatesManagementView } from "@/features/certificates-management/components/certificates-management-view";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
 import {
@@ -12,6 +16,7 @@ import {
 } from "@/features/certificates-management/types";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Certificados" };
 
 export default async function CampusCertificadosPage() {
   const session = await getSession();
@@ -20,9 +25,14 @@ export default async function CampusCertificadosPage() {
     redirect("/ingresar?from=/aula/certificados");
   }
 
-  const role = session.user.role;
+  // Alumno (plan 005): sus certificados y lo que le falta en los cursos en curso.
+  if (await isStudentView()) {
+    const data = await getStudentCertificates(session);
+    return <StudentCertificates data={data} />;
+  }
 
-  if (role === "STUDENT") {
+  // Emitir y revocar es solo de la organización; el docente ve sus propios certificados como alumno.
+  if ((await getActivePanelKind(session)) !== "organization") {
     const rawCerts = await getStudentCertificatesCollection(session);
     const studentCertificates: StudentCertificateItem[] = rawCerts.map((c) => ({
       id: c.id,
@@ -51,8 +61,8 @@ export default async function CampusCertificadosPage() {
     );
   }
 
-  // Instructor
-  const rawEnrollments = await getInstructorCertificatesDashboard(session);
+  // Organización
+  const rawEnrollments = await getOrgCertificatesDashboard(session);
   const eligibleEnrollments: EligibleEnrollmentItem[] = rawEnrollments.map((enr) => ({
     enrollmentId: enr.id,
     studentId: enr.user.id,

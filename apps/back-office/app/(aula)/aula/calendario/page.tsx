@@ -1,43 +1,77 @@
-"use client";
+import { redirect } from "next/navigation";
+import { getSession } from "@/server/auth";
+import { getStudentAgenda } from "@/server/services/student-aula.service";
+import { isStudentView } from "@/features/aula/load";
+import { ListCard, PageTitle, PanelGroup } from "@/features/teacher-panel/components/panel-ui";
+import { AgendaRowView, EmptyState, capitalize } from "@/features/aula/components/aula-ui";
+import { relativeDay } from "@/lib/aula-format";
+import { longDayTitle } from "@/lib/panel-format";
+import type { AgendaItem } from "@/features/aula/types";
 
-import { useCampusRole } from "@/features/campus/context/campus-role-context";
-import { Calendar as CalendarIcon } from "lucide-react";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Calendario" };
 
-export default function CampusCalendarioPage() {
-  const { role } = useCampusRole();
+const limaDay = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(d);
+
+/** Agenda de las próximas 4 semanas: clases en vivo, plazos de tareas y apertura de bloques. */
+export default async function CampusCalendarioPage() {
+  const session = await getSession();
+  if (!session) redirect("/ingresar?from=/aula/calendario");
+  if (!(await isStudentView())) redirect("/aula");
+
+  const now = new Date();
+  const items = await getStudentAgenda(session, { now, days: 28 });
+
+  // Plazos vencidos sin entregar van arriba; el resto, por día.
+  const overdue = items.filter((i) => i.kind === "due" && new Date(i.at) < now);
+  const upcoming = items.filter((i) => !overdue.includes(i));
+  const days = new Map<string, AgendaItem[]>();
+  for (const i of upcoming) {
+    const key = limaDay(new Date(i.at));
+    days.set(key, [...(days.get(key) ?? []), i]);
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl font-bold text-stone-900 sm:text-2xl dark:text-white">
-              Calendario de Clases & Eventos
-            </h1>
-            <span className="rounded-full border border-orange-200 bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#FD761A] dark:border-orange-900/60 dark:bg-orange-950/60">
-              Próximamente
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-stone-500 sm:text-sm dark:text-stone-400">
-            {role === "student"
-              ? "Cronograma de sesiones síncronas en vivo, talleres de simulador y fechas de entrega."
-              : "Programación de clases magistrales, sesiones de consulta y aperturas de evaluación."}
-          </p>
-        </div>
-      </div>
+    <>
+      <PageTitle>Calendario</PageTitle>
+      <p className="text-muted-foreground -mt-2 text-[14px]">
+        Clases en vivo, plazos de tareas y bloques que se abren en las próximas cuatro semanas.
+      </p>
 
-      <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-8 text-center dark:border-stone-800 dark:bg-stone-900">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-orange-100 text-[#FD761A] dark:bg-orange-950/60">
-          <CalendarIcon className="size-6" />
-        </div>
-        <h3 className="text-base font-bold text-stone-900 dark:text-white">
-          Agenda Sincrónica (En desarrollo)
-        </h3>
-        <p className="mx-auto max-w-md text-xs text-stone-500 dark:text-stone-400">
-          Las sesiones en vivo de tus cursos activos se enlazan directamente desde el panel
-          principal y el aula de cada curso.
-        </p>
-      </div>
-    </div>
+      {items.length === 0 && (
+        <EmptyState title="Nada en el calendario">
+          No tienes clases en vivo ni plazos en las próximas cuatro semanas.
+        </EmptyState>
+      )}
+
+      {overdue.length > 0 && (
+        <PanelGroup title="Plazos vencidos sin entregar" aside={`${overdue.length}`}>
+          <ListCard className="divide-border divide-y">
+            {overdue.map((i) => (
+              <AgendaRowView key={i.id} item={i} now={now} />
+            ))}
+          </ListCard>
+        </PanelGroup>
+      )}
+
+      {[...days.entries()].map(([key, list]) => {
+        const d = new Date(`${key}T12:00:00-05:00`);
+        const rel = relativeDay(d, now);
+        const title =
+          rel === "hoy" || rel === "mañana"
+            ? `${capitalize(rel)} · ${longDayTitle(d)}`
+            : longDayTitle(d);
+        return (
+          <PanelGroup key={key} title={title} aside={`${list.length}`}>
+            <ListCard className="divide-border divide-y">
+              {list.map((i) => (
+                <AgendaRowView key={i.id} item={i} now={now} showDay={false} />
+              ))}
+            </ListCard>
+          </PanelGroup>
+        );
+      })}
+    </>
   );
 }

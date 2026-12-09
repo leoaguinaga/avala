@@ -33,6 +33,12 @@ import { cn } from "@/lib/utils";
 
 interface ClassroomViewProps {
   initialData: ClassroomData;
+  /** A dónde vuelve la flecha de la cabecera. */
+  backHref?: string;
+  /** Posición fija de la cabecera (debajo de la barra del aula o del aviso de vista previa). */
+  stickyTopClass?: string;
+  /** Texto del distintivo en modo vista previa. */
+  previewLabel?: string;
 }
 
 const KIND_ICON: Record<ResourceKind, typeof Video> = {
@@ -40,6 +46,7 @@ const KIND_ICON: Record<ResourceKind, typeof Video> = {
   DOCUMENT: FileText,
   LINK: Link2,
   LIVE: Video,
+  RECORDING: PlayCircle,
 };
 
 /**
@@ -47,7 +54,12 @@ const KIND_ICON: Record<ResourceKind, typeof Video> = {
  * (YouTube, Drive, PDF, Zoom/Meet). El alumno abre el recurso, lo revisa
  * y lo marca; el avance del curso cuenta recursos revisados.
  */
-export function ClassroomView({ initialData }: ClassroomViewProps) {
+export function ClassroomView({
+  initialData,
+  backHref = "/aula/cursos",
+  stickyTopClass = "top-16",
+  previewLabel = "Vista del docente",
+}: ClassroomViewProps) {
   const [data, setData] = useState<ClassroomData>(initialData);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const isPreview = data.accessStatus === "INSTRUCTOR_PREVIEW";
@@ -56,8 +68,9 @@ export function ClassroomView({ initialData }: ClassroomViewProps) {
 
   // Semana abierta por defecto: la que contiene el primer recurso sin revisar.
   const [openWeeks, setOpenWeeks] = useState<Set<string>>(() => {
-    const firstPending = initialData.modules.find((m) => m.lessons.some((l) => !l.isCompleted));
-    const target = firstPending ?? initialData.modules[0];
+    const unlocked = initialData.modules.filter((m) => !m.locked);
+    const firstPending = unlocked.find((m) => m.lessons.some((l) => !l.isCompleted));
+    const target = firstPending ?? unlocked[unlocked.length - 1];
     return new Set(target ? [target.id] : []);
   });
   const [openResource, setOpenResource] = useState<string | null>(null);
@@ -126,12 +139,17 @@ export function ClassroomView({ initialData }: ClassroomViewProps) {
   return (
     <div className="bg-background flex min-h-screen flex-col pb-16">
       {/* Cabecera del curso */}
-      <div className="border-border bg-background/85 [@media(prefers-reduced-transparency:reduce)]:bg-background sticky top-16 z-20 border-b px-4 py-3 backdrop-blur-xl sm:px-6">
+      <div
+        className={cn(
+          "border-border bg-background/85 [@media(prefers-reduced-transparency:reduce)]:bg-background sticky z-20 border-b px-4 py-3 backdrop-blur-xl sm:px-6",
+          stickyTopClass,
+        )}
+      >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              href="/aula/cursos"
-              aria-label="Volver a mis cursos"
+              href={backHref}
+              aria-label="Volver"
               className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-colors active:scale-95"
             >
               <ChevronLeft className="size-5" />
@@ -167,7 +185,7 @@ export function ClassroomView({ initialData }: ClassroomViewProps) {
               </div>
             </div>
           ) : (
-            <StatusBadge label="Vista del docente" tone="info" />
+            <StatusBadge label={previewLabel} tone="info" />
           )}
         </div>
       </div>
@@ -197,6 +215,7 @@ export function ClassroomView({ initialData }: ClassroomViewProps) {
               onToggleComplete={handleToggleComplete}
               pendingIds={pendingIds}
               isPreview={isPreview}
+              noun={data.blockNoun ?? "Semana"}
             />
           ))}
         </section>
@@ -278,7 +297,15 @@ interface WeekSectionProps {
   onToggleComplete: (lesson: ClassroomLesson) => void;
   pendingIds: Set<string>;
   isPreview: boolean;
+  noun: string;
 }
+
+const opensFmt = new Intl.DateTimeFormat("es-PE", {
+  timeZone: "America/Lima",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 function WeekSection({
   index,
@@ -290,7 +317,26 @@ function WeekSection({
   onToggleComplete,
   pendingIds,
   isPreview,
+  noun,
 }: WeekSectionProps) {
+  if (module.locked) {
+    return (
+      <div className="border-border bg-muted/60 flex items-center gap-4 rounded-[var(--radius-xl)] border px-4 py-3.5 sm:px-5">
+        <span className="text-muted-foreground w-[68px] shrink-0 font-mono text-[12px]">
+          {noun} {String(index + 1).padStart(2, "0")}
+        </span>
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-[15px] font-medium">
+          {module.title}
+        </span>
+        <span className="text-muted-foreground shrink-0 text-[12px]">
+          {module.opensAt
+            ? `Se abre el ${opensFmt.format(new Date(module.opensAt))}`
+            : "Aún no se abre"}
+        </span>
+      </div>
+    );
+  }
+
   const done = module.lessons.filter((l) => l.isCompleted).length;
   const total = module.lessons.length;
   const panelId = `semana-${module.id}`;
@@ -305,7 +351,7 @@ function WeekSection({
         className="hover:bg-muted/60 active:bg-muted flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors sm:px-5"
       >
         <span className="text-muted-foreground w-[68px] shrink-0 font-mono text-[12px]">
-          Semana {String(index + 1).padStart(2, "0")}
+          {noun} {String(index + 1).padStart(2, "0")}
         </span>
         <span className="text-foreground min-w-0 flex-1 truncate text-[15px] font-medium">
           {module.title}
