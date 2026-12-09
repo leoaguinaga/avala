@@ -12,7 +12,7 @@ export type AllowedMimeType = (typeof ALLOWED_MIME_TYPES)[number];
 export const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB (AC-20)
 
 export interface PresignedUploadRequest {
-  type: "cover" | "avatar" | "receipt" | "support";
+  type: "cover" | "avatar" | "receipt" | "support" | "logo" | "signature";
   mimeType: string;
   sizeBytes: number;
 }
@@ -93,7 +93,11 @@ export async function generatePresignedUploadUrl(
         ? "avatars"
         : request.type === "support"
           ? "support"
-          : "receipts";
+          : request.type === "logo"
+            ? "logos"
+            : request.type === "signature"
+              ? "signatures"
+              : "receipts";
   const fileKey = `${folder}/${randomUUID()}.${ext}`;
   const expiresInSeconds = 300; // 5 minutos
 
@@ -131,7 +135,7 @@ export async function generatePresignedUploadUrl(
   // en el Front-Office (otro origen). /api/upload/local guarda el archivo en .uploads/.
   const localUploadUrl = `${appOrigin()}/api/upload/local?key=${encodeURIComponent(fileKey)}`;
   const publicUrl =
-    folder === "receipts" || folder === "support"
+    folder === "receipts" || folder === "support" || folder === "logos" || folder === "signatures"
       ? localUploadUrl
       : `/images/${folder === "covers" ? "courses/course-default.svg" : "avatars/default.svg"}`;
 
@@ -141,4 +145,10 @@ export async function generatePresignedUploadUrl(
     publicUrl,
     expiresInSeconds,
   };
+}
+
+/** URL pública de un archivo subido por su clave (R2 o, en desarrollo, el almacenamiento local). */
+export function mediaUrlForKey(fileKey: string): string {
+  if (getR2Client()) return `${env.NEXT_PUBLIC_MEDIA_URL.replace(/\/$/, "")}/${fileKey}`;
+  return `${appOrigin()}/api/upload/local?key=${encodeURIComponent(fileKey)}`;
 }

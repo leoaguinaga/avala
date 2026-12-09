@@ -17,6 +17,7 @@ import {
   Menu as MenuIcon,
   Play,
   Search,
+  ShieldCheck,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -349,6 +350,21 @@ function SidebarBody({
             </>
           )}
         </Section>
+
+        {isOrgAdmin && (
+          <>
+            <div className="bg-border h-px w-full shrink-0" />
+            <Section title="Organización">
+              <NavItem
+                href="/panel/configuracion"
+                icon={ShieldCheck}
+                label="Configuración"
+                active={is("/panel/configuracion")}
+                onNavigate={onNavigate}
+              />
+            </Section>
+          </>
+        )}
 
         {loading && (
           <>

@@ -19,6 +19,10 @@ export interface PanelHints {
   reservations: number;
   /** Certificados por emitir, emitidos y revocados (solo org). */
   certificates: { toIssue: number; issued: number; revoked: number };
+  /** Propietario y número de firmantes (Configuración). */
+  isOwner: boolean;
+  signers: number;
+  accentColor: string;
 }
 
 const Ctx = createContext<PanelHints | null>(null);

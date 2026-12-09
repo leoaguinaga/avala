@@ -32,6 +32,7 @@ import {
   OrgPendientesSkeleton,
   PagosSkeleton,
   CertificadosSkeleton,
+  ConfiguracionSkeleton,
   PendientesSkeleton,
 } from "@/features/teacher-panel/skeletons";
 import { AuthShell } from "@/features/access/components/auth-shell";
@@ -187,6 +188,17 @@ function panelPage(
         <OrgPendientesSkeleton payments={hints.payments} toGrade={hints.toGrade} />
       ) : (
         <PendientesSkeleton toGrade={hints?.toGrade} />
+      );
+    case "configuracion":
+      return (
+        <ConfiguracionSkeleton
+          seccion={param("seccion")}
+          hints={
+            hints
+              ? { isOwner: hints.isOwner, signers: hints.signers, accentColor: hints.accentColor }
+              : undefined
+          }
+        />
       );
     case "certificados":
       return <CertificadosSkeleton estado={param("estado")} counts={hints?.certificates} />;

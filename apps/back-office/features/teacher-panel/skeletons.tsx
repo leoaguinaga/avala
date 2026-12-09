@@ -64,6 +64,8 @@ import {
   ReadyHead,
 } from "./components/certificates-panel";
 import { ExportButton } from "./components/export-button";
+import { OrgSettingsView, type SettingsHints } from "./components/org-settings";
+import { settingsTab } from "./settings-tabs";
 import { certificatesTab, certificatesTabItems, issuedTitle } from "./certificates-tabs";
 import {
   Breadcrumb,
@@ -1332,6 +1334,22 @@ export function CertificadosSkeleton({
           </DataTable>
         </PanelGroup>
       )}
+    </>
+  );
+}
+
+/** /panel/configuracion (P9g, P9, P9p, P9c): el mismo componente sin datos. */
+export function ConfiguracionSkeleton({
+  seccion,
+  hints,
+}: {
+  seccion: string | null;
+  hints?: SettingsHints;
+}) {
+  return (
+    <>
+      <LoadingStatus />
+      <OrgSettingsView tab={settingsTab(seccion)} settings={null} hints={hints} />
     </>
   );
 }

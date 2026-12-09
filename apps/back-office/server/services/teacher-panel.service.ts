@@ -43,6 +43,10 @@ export interface PanelShellData {
   reservationsCount: number;
   /** Solo la organización: certificados emitidos y revocados (filas del skeleton de Certificados). */
   certificates: { toIssue: number; issued: number; revoked: number };
+  /** Propietario de la organización (Configuración muestra «Solo el propietario»). */
+  isOwner: boolean;
+  /** Solo la organización: firmantes (filas del skeleton de Configuración · Certificados). */
+  signersCount: number;
   /**
    * canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha).
    * teaches: lo dicta quien entra (la organización solo lista esos en «Mis cursos · también enseña»).
@@ -69,6 +73,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     reservationsCount,
     issuedCount,
     revokedCount,
+    signersCount,
   ] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: access.organizationId },
@@ -115,6 +120,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
           },
         })
       : 0,
+    admin ? db.orgSigner.count({ where: { organizationId: access.organizationId } }) : 0,
   ]);
 
   return {
@@ -132,6 +138,8 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     toGradeCount,
     reservationsCount,
     certificates: { toIssue: certificatesCount, issued: issuedCount, revoked: revokedCount },
+    isOwner: access.role === "OWNER",
+    signersCount,
     courses: courses.map((c) => ({
       slug: c.slug,
       title: c.title,

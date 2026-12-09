@@ -1,5 +1,5 @@
 export interface UploadOptions {
-  type: "cover" | "avatar" | "support";
+  type: "cover" | "avatar" | "support" | "logo" | "signature";
   file: File;
 }
 

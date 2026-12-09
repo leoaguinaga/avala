@@ -9,7 +9,7 @@ import { MAX_FILE_SIZE_BYTES } from "@/server/services/storage.service";
  * En producción no existe: ahí las subidas van firmadas directo a R2.
  */
 const ROOT = path.join(process.cwd(), ".uploads");
-const KEY = /^(receipts|covers|avatars|support)\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
+const KEY = /^(receipts|covers|avatars|support|logos|signatures)\/[0-9a-f-]{36}\.(png|jpg|webp)$/;
 const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
 
 /** El navegador sube desde el Front-Office (otro origen): se le permite solo a ese origen. */

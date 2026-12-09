@@ -76,12 +76,15 @@ model Organization {
   logoUrl           String?
   initials          String?  @db.VarChar(4)
   city              String?  @db.VarChar(60)
+  /// Sede (Configuración · General).
+  address           String?  @db.VarChar(160)
   contactEmail      String?
   contactPhone      String?
   foundedYear       Int?
   yapeNumber        String?
   yapeHolder        String?
   plinNumber        String?
+  plinHolder        String?
   bankName          String?
   bankAccount       String?
   bankCci           String?
