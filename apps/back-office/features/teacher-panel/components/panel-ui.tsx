@@ -54,10 +54,10 @@ export function PageTitle({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-wrap items-end gap-2">
+    <div className="flex w-full flex-wrap items-end gap-x-2 gap-y-3">
       <h1
         className={cn(
-          "text-foreground min-w-0 flex-1 font-light",
+          "text-foreground min-w-[min(100%,240px)] flex-1 font-light",
           size === "xl"
             ? "text-[36px] leading-[1.05] tracking-[-0.03em] sm:text-[48px]"
             : "text-[30px] leading-[1.08] tracking-[-0.025em] sm:text-[38px]",

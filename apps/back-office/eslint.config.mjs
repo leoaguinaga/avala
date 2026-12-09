@@ -14,6 +14,12 @@ const eslintConfig = defineConfig([
       // Clases desconocidas, en conflicto o concatenadas. El orden lo decide Prettier.
       ...betterTailwind.configs["correctness-error"].rules,
       "better-tailwindcss/no-duplicate-classes": "error",
+      // Documento enriquecido (components/rich): sus estilos van en globals.css porque pintan el
+      // HTML que genera Tiptap, que no lleva clases de Tailwind.
+      "better-tailwindcss/no-unknown-classes": [
+        "error",
+        { ignore: ["^rich-(doc|editor)$", "^ProseMirror$", "^is-empty$"] },
+      ],
     },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),

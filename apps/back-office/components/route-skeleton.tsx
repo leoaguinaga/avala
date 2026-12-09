@@ -35,6 +35,7 @@ import {
   ConfiguracionSkeleton,
   EquipoSkeleton,
   PendientesSkeleton,
+  RecursoSkeleton,
 } from "@/features/teacher-panel/skeletons";
 import { AuthShell } from "@/features/access/components/auth-shell";
 import { LoginFlow } from "@/features/access/components/login-flow";
@@ -221,6 +222,8 @@ function panelPage(
       return <PanelHelpSkeleton vista={param("vista")} />;
     case "cursos": {
       if (!slug) return <CursosSkeleton estado={param("estado")} />;
+      // P3r · /panel/cursos/[slug]/recursos/[id]: página propia, sin la cabecera de la ficha.
+      if (tab === "recursos") return <RecursoSkeleton slug={slug} />;
       // /panel/cursos/[slug] redirige a Contenido.
       const body =
         tab === undefined || tab === "contenido" ? (

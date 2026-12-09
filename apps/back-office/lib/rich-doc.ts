@@ -150,7 +150,9 @@ export function richDocFromText(text: string | null | undefined): RichDoc | null
     content: t
       .split(/\n/)
       .map((line) =>
-        line.trim() ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" },
+        line.trim()
+          ? { type: "paragraph", content: [{ type: "text", text: line }] }
+          : { type: "paragraph" },
       ),
   };
 }

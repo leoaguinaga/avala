@@ -5,6 +5,7 @@ import type {
   CertificateProgress,
 } from "@/lib/aula-rules";
 import type { LiveState, ResourceKind } from "@/lib/resource-links";
+import type { RichDoc } from "@/lib/rich-doc";
 
 /** Tipos del aula del alumno (plan 005). Las fechas viajan como ISO. */
 
@@ -45,11 +46,33 @@ export interface CourseCard {
   hasCertificate: boolean;
 }
 
+export interface AulaAttachment {
+  id: string;
+  title: string;
+  url: string;
+  provider: string | null;
+}
+
+export interface AulaReviewQuestion {
+  id: string;
+  kind: "SINGLE" | "TRUE_FALSE";
+  prompt: string;
+  options: string[];
+  correct: number;
+  explanation: string | null;
+}
+
 export interface AulaResource {
   id: string;
   title: string;
   kind: ResourceKind;
   description: string | null;
+  /** Descripción enriquecida del docente (P3r). */
+  body: RichDoc | null;
+  /** Material adjunto: más enlaces (PDF, diapositivas…). */
+  attachments: AulaAttachment[];
+  /** Preguntas de repaso: no cuentan para la nota; la respuesta correcta viaja al navegador. */
+  questions: AulaReviewQuestion[];
   url: string | null;
   startsAt: string | null;
   durationMin: number;

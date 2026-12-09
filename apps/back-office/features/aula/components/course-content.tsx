@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Paperclip,
   Check,
   ChevronDown,
   ClipboardList,
@@ -19,7 +20,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { RESOURCE_KIND_LABEL, type ResourceKind } from "@/lib/resource-links";
 import { shortRange } from "@/lib/dates-es";
 import { cn } from "@/lib/utils";
+import { RichView } from "@/components/rich/rich-view";
 import { reportResourceAction, setReviewedAction } from "../actions";
+import { ReviewQuiz } from "./review-quiz";
 import { ASSESSMENT_KIND_LABEL, ASSESSMENT_STATE_BADGE } from "../labels";
 import type { AulaAssessment, AulaBlock, AulaCourse, AulaResource } from "../types";
 
@@ -273,7 +276,7 @@ function ResourceRow({
   onToggleReviewed: () => void;
 }) {
   const Icon = KIND_ICON[r.kind];
-  const expandable = Boolean(r.embed || r.description);
+  const expandable = Boolean(r.embed || r.body || r.attachments.length || r.questions.length);
   const meta = [
     RESOURCE_KIND_LABEL[r.kind],
     r.provider,
@@ -346,9 +349,6 @@ function ResourceRow({
         >
           <div className="min-h-0 overflow-hidden" inert={!expanded}>
             <div className="flex flex-col gap-3 px-4 pb-4 sm:px-5 sm:pl-[68px]">
-              {r.description && (
-                <p className="text-muted-foreground text-[14px] leading-[1.55]">{r.description}</p>
-              )}
               {expanded && r.embed && (
                 <div
                   className={cn(
@@ -382,6 +382,45 @@ function ResourceRow({
                 )}
                 {r.mayBePrivate && <ReportButton slug={slug} lessonId={r.id} />}
               </div>
+              {r.body && <RichView doc={r.body} className="max-w-[68ch]" />}
+              {r.attachments.length > 0 && (
+                <section aria-label="Material adjunto" className="flex flex-col gap-1.5">
+                  <h3 className="text-muted-foreground text-[12px] font-medium tracking-[0.01em]">
+                    Material adjunto
+                  </h3>
+                  <ul className="border-border divide-border divide-y overflow-hidden rounded-[var(--radius-md)] border">
+                    {r.attachments.map((a) => (
+                      <li key={a.id}>
+                        <a
+                          href={a.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:bg-muted/60 flex items-center gap-3 px-3 py-2.5 transition-colors"
+                        >
+                          <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-[8px]">
+                            <Paperclip aria-hidden className="text-foreground size-4" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="text-foreground block truncate text-[14px]">
+                              {a.title}
+                            </span>
+                            {a.provider && (
+                              <span className="text-muted-foreground block truncate text-[12px]">
+                                {a.provider}
+                              </span>
+                            )}
+                          </span>
+                          <ArrowUpRight
+                            aria-hidden
+                            className="text-muted-foreground size-4 shrink-0"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {r.questions.length > 0 && <ReviewQuiz lessonId={r.id} questions={r.questions} />}
             </div>
           </div>
         </div>

@@ -13,6 +13,7 @@ import {
   taskDueAt,
 } from "@/lib/aula-rules";
 import { detectProvider, embedUrl, liveState, providerLabel } from "@/lib/resource-links";
+import { cleanRichDoc, richDocFromText } from "@/lib/rich-doc";
 import { dayMonth } from "@/lib/dates-es";
 import { firstNameOf } from "@/lib/first-name";
 import { orgInitials } from "@/lib/org-initials";
@@ -57,7 +58,15 @@ const enrollmentInclude = {
       instructor: { select: { name: true } },
       modules: {
         orderBy: { order: "asc" },
-        include: { lessons: { orderBy: { order: "asc" } } },
+        include: {
+          lessons: {
+            orderBy: { order: "asc" },
+            include: {
+              attachments: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
+              questions: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
+            },
+          },
+        },
       },
       assessments: { orderBy: { createdAt: "asc" } },
     },
@@ -188,6 +197,21 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
               title: l.title,
               kind: l.kind,
               description: l.description,
+              body: cleanRichDoc(l.body) ?? richDocFromText(l.description),
+              attachments: l.attachments.map((a) => ({
+                id: a.id,
+                title: a.title,
+                url: a.url,
+                provider: providerLabel(a.url),
+              })),
+              questions: l.questions.map((q) => ({
+                id: q.id,
+                kind: q.kind,
+                prompt: q.prompt,
+                options: q.options,
+                correct: q.correct,
+                explanation: q.explanation,
+              })),
               url: l.url,
               startsAt: l.startsAt?.toISOString() ?? null,
               durationMin: l.durationMin,

@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cleanRichDoc, type RichDoc } from "@/lib/rich-doc";
+import { RichView } from "./rich-view";
 import { cn } from "@/lib/utils";
 
 type Command = {
@@ -33,21 +34,65 @@ type Command = {
 };
 
 const COMMANDS: Command[] = [
-  { key: "texto", label: "Texto", hint: "Párrafo normal", icon: Pilcrow, run: (e) => e.chain().focus().setParagraph().run() },
-  { key: "titulo", label: "Título", hint: "Título grande · «#»", icon: Heading1, run: (e) => e.chain().focus().setHeading({ level: 1 }).run() },
-  { key: "subtitulo", label: "Subtítulo", hint: "Título de sección · «##»", icon: Heading2, run: (e) => e.chain().focus().setHeading({ level: 2 }).run() },
-  { key: "apartado", label: "Apartado", hint: "Título pequeño · «###»", icon: Heading3, run: (e) => e.chain().focus().setHeading({ level: 3 }).run() },
-  { key: "lista", label: "Lista", hint: "Con viñetas · «-»", icon: List, run: (e) => e.chain().focus().toggleBulletList().run() },
-  { key: "numerada", label: "Lista numerada", hint: "1, 2, 3… · «1.»", icon: ListOrdered, run: (e) => e.chain().focus().toggleOrderedList().run() },
-  { key: "nota", label: "Nota destacada", hint: "Texto resaltado · «>»", icon: Quote, run: (e) => e.chain().focus().toggleBlockquote().run() },
-  { key: "separador", label: "Separador", hint: "Línea horizontal · «---»", icon: Minus, run: (e) => e.chain().focus().setHorizontalRule().run() },
+  {
+    key: "texto",
+    label: "Texto",
+    hint: "Párrafo normal",
+    icon: Pilcrow,
+    run: (e) => e.chain().focus().setParagraph().run(),
+  },
+  {
+    key: "titulo",
+    label: "Título",
+    hint: "Título grande · «#»",
+    icon: Heading1,
+    run: (e) => e.chain().focus().setHeading({ level: 1 }).run(),
+  },
+  {
+    key: "subtitulo",
+    label: "Subtítulo",
+    hint: "Título de sección · «##»",
+    icon: Heading2,
+    run: (e) => e.chain().focus().setHeading({ level: 2 }).run(),
+  },
+  {
+    key: "apartado",
+    label: "Apartado",
+    hint: "Título pequeño · «###»",
+    icon: Heading3,
+    run: (e) => e.chain().focus().setHeading({ level: 3 }).run(),
+  },
+  {
+    key: "lista",
+    label: "Lista",
+    hint: "Con viñetas · «-»",
+    icon: List,
+    run: (e) => e.chain().focus().toggleBulletList().run(),
+  },
+  {
+    key: "numerada",
+    label: "Lista numerada",
+    hint: "1, 2, 3… · «1.»",
+    icon: ListOrdered,
+    run: (e) => e.chain().focus().toggleOrderedList().run(),
+  },
+  {
+    key: "nota",
+    label: "Nota destacada",
+    hint: "Texto resaltado · «>»",
+    icon: Quote,
+    run: (e) => e.chain().focus().toggleBlockquote().run(),
+  },
+  {
+    key: "separador",
+    label: "Separador",
+    hint: "Línea horizontal · «---»",
+    icon: Minus,
+    run: (e) => e.chain().focus().setHorizontalRule().run(),
+  },
 ];
 
-const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 const BTN =
   "text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground grid size-8 place-items-center rounded-[6px] transition-colors";
@@ -63,18 +108,26 @@ export function RichEditor({
   label,
   placeholder = "Escribe, o pulsa «/» para insertar un bloque",
   className,
+  editable = true,
 }: {
   initial: RichDoc | null;
   onChange: (doc: RichDoc | null) => void;
+  editable?: boolean;
   label: string;
   placeholder?: string;
   className?: string;
 }) {
-  const [slash, setSlash] = useState<{ query: string; from: number; top: number; left: number } | null>(null);
+  const [slash, setSlash] = useState<{
+    query: string;
+    from: number;
+    top: number;
+    left: number;
+  } | null>(null);
   const [active, setActive] = useState(0);
 
   const editor = useEditor({
     immediatelyRender: false,
+    editable,
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
@@ -153,7 +206,8 @@ export function RichEditor({
     const url = window.prompt("Enlace (https://…)", prev ?? "https://");
     if (url === null) return;
     const href = url.trim();
-    if (!href || href === "https://") editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    if (!href || href === "https://")
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
     else editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
   };
 
@@ -165,31 +219,75 @@ export function RichEditor({
           shouldShow={({ state }) => !state.selection.empty}
           className="bg-popover border-border z-30 flex items-center gap-0.5 rounded-[10px] border p-1 shadow-lg"
         >
-          <button type="button" className={BTN} aria-label="Negrita" aria-pressed={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <button
+            type="button"
+            className={BTN}
+            aria-label="Negrita"
+            aria-pressed={editor.isActive("bold")}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
             <Bold className="size-4" />
           </button>
-          <button type="button" className={BTN} aria-label="Cursiva" aria-pressed={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <button
+            type="button"
+            className={BTN}
+            aria-label="Cursiva"
+            aria-pressed={editor.isActive("italic")}
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+          >
             <Italic className="size-4" />
           </button>
-          <button type="button" className={BTN} aria-label="Subrayado" aria-pressed={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()}>
+          <button
+            type="button"
+            className={BTN}
+            aria-label="Subrayado"
+            aria-pressed={editor.isActive("underline")}
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          >
             <UnderlineIcon className="size-4" />
           </button>
-          <button type="button" className={BTN} aria-label="Tachado" aria-pressed={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()}>
+          <button
+            type="button"
+            className={BTN}
+            aria-label="Tachado"
+            aria-pressed={editor.isActive("strike")}
+            onClick={() => editor.chain().focus().toggleStrike().run()}
+          >
             <Strikethrough className="size-4" />
           </button>
           <span className="bg-border mx-0.5 h-5 w-px" />
-          <button type="button" className={BTN} aria-label="Enlace" aria-pressed={editor.isActive("link")} onClick={setLink}>
+          <button
+            type="button"
+            className={BTN}
+            aria-label="Enlace"
+            aria-pressed={editor.isActive("link")}
+            onClick={setLink}
+          >
             <Link2 className="size-4" />
           </button>
         </BubbleMenu>
       )}
-      <EditorContent editor={editor} />
+      {editor ? (
+        <EditorContent editor={editor} />
+      ) : (
+        // Hasta que Tiptap monta (después de hidratar), el mismo documento estático: sin saltos.
+        <div className="ProseMirror">
+          {initial ? (
+            <RichView doc={initial} />
+          ) : (
+            <p className="is-empty" data-placeholder={placeholder} />
+          )}
+        </div>
+      )}
       {slash && matches.length > 0 && (
         <div
           role="listbox"
           aria-label="Insertar bloque"
-          className="bg-popover border-border absolute top-(--slash-top) left-(--slash-left) z-40 w-62 overflow-hidden rounded-[12px] border p-1 shadow-xl"
-          style={{ "--slash-top": `${slash.top}px`, "--slash-left": `${Math.max(0, slash.left)}px` } as React.CSSProperties}
+          className="bg-popover border-border top-(--slash-top) left-(--slash-left) w-62 absolute z-40 overflow-hidden rounded-[12px] border p-1 shadow-xl"
+          style={{
+            "--slash-top": `${slash.top}px`,
+            "--slash-left": `${Math.max(0, slash.left)}px`,
+          }}
         >
           {matches.map((c, i) => (
             <button

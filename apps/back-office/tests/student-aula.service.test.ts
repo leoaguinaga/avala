@@ -65,6 +65,8 @@ function enrollment(over: Partial<any> = {}): any {
               description: null,
               startsAt: null,
               durationMin: 10,
+              attachments: [],
+              questions: [],
             },
             {
               id: "l2",
@@ -74,6 +76,8 @@ function enrollment(over: Partial<any> = {}): any {
               description: null,
               startsAt: null,
               durationMin: 0,
+              attachments: [],
+              questions: [],
             },
             {
               id: "live1",
@@ -83,6 +87,8 @@ function enrollment(over: Partial<any> = {}): any {
               description: null,
               startsAt: new Date("2026-01-07T19:00:00-05:00"),
               durationMin: 90,
+              attachments: [],
+              questions: [],
             },
           ],
         },
@@ -98,6 +104,8 @@ function enrollment(over: Partial<any> = {}): any {
               description: null,
               startsAt: null,
               durationMin: 8,
+              attachments: [],
+              questions: [],
             },
             {
               id: "live2",
@@ -107,6 +115,8 @@ function enrollment(over: Partial<any> = {}): any {
               description: null,
               startsAt: new Date("2026-01-14T19:00:00-05:00"),
               durationMin: 90,
+              attachments: [],
+              questions: [],
             },
           ],
         },
@@ -160,6 +170,53 @@ describe("Plan 005 · aula del curso desde la matrícula", () => {
     const drive = c.blocks[0].resources.find((r) => r.id === "l2")!;
     expect(drive.embed).toContain("/preview");
     expect(drive.mayBePrivate).toBe(true);
+  });
+
+  it("P3r: descripción enriquecida, material adjunto y preguntas de repaso", () => {
+    const e = enrollment();
+    const l1 = e.course.modules[0].lessons[0];
+    Object.assign(l1, {
+      description: "viejo",
+      body: {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Antes" }] },
+          { type: "script", content: [] },
+        ],
+      },
+      attachments: [{ id: "at1", title: "Guía", url: "https://drive.google.com/file/d/G/view" }],
+      questions: [
+        {
+          id: "q1",
+          kind: "TRUE_FALSE",
+          prompt: "¿Anclaje en la cintura?",
+          options: ["Verdadero", "Falso"],
+          correct: 1,
+          explanation: null,
+        },
+      ],
+    });
+    const r = buildCourse(e, new Date("2026-01-07T10:00:00-05:00")).blocks[0].resources[0];
+    // El nodo desconocido se descarta; el texto plano viejo no reemplaza al documento.
+    expect(r.body?.content).toEqual([
+      { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Antes" }] },
+    ]);
+    expect(r.attachments).toEqual([
+      {
+        id: "at1",
+        title: "Guía",
+        url: "https://drive.google.com/file/d/G/view",
+        provider: "Google Drive",
+      },
+    ]);
+    expect(r.questions[0]).toMatchObject({ kind: "TRUE_FALSE", correct: 1 });
+  });
+
+  it("sin documento, la descripción de texto plano se muestra como párrafos", () => {
+    const e = enrollment();
+    Object.assign(e.course.modules[0].lessons[0], { description: "Línea 1\nLínea 2" });
+    const r = buildCourse(e, new Date("2026-01-07T10:00:00-05:00")).blocks[0].resources[0];
+    expect(r.body?.content).toHaveLength(2);
   });
 
   it("estados de tareas y lo que falta para el certificado", () => {

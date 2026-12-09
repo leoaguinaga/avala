@@ -18,6 +18,8 @@ import {
   observeSubmission,
   renameBlock,
   renameResource,
+  saveResource,
+  type ResourceInput,
   saveExamSettings,
   setBlockLabel,
   setCertificateRule,
@@ -102,6 +104,10 @@ export async function moveResourceAction(lessonId: string, direction: "up" | "do
 
 export async function renameResourceAction(lessonId: string, title: string) {
   return run(async () => renameResource(await session(), lessonId, title));
+}
+
+export async function saveResourceAction(lessonId: string, input: ResourceInput) {
+  return run(async () => saveResource(await session(), lessonId, input));
 }
 
 export async function updateSummaryAction(courseId: string, summary: string) {

@@ -1,6 +1,8 @@
 import "server-only";
 
+import { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import { cleanRichDoc, richDocText } from "@/lib/rich-doc";
 import { requireOrgRole } from "@/server/org-access";
 import {
   AuthorizationError,
@@ -142,6 +144,127 @@ export async function renameResource(
   await db.lesson.update({ where: { id: lessonId }, data: { title: cleanTitle(title) } });
   return course;
 }
+
+export interface ResourceInput {
+  title: string;
+  kind: string;
+  url: string;
+  /** Documento de Tiptap tal como llega del editor; se limpia aquí. */
+  body: unknown;
+  attachments: { title: string; url: string }[];
+  questions: {
+    kind: "SINGLE" | "TRUE_FALSE";
+    prompt: string;
+    options: string[];
+    correct: number;
+    explanation?: string | null;
+  }[];
+}
+
+const EDITABLE_KINDS = ["VIDEO", "DOCUMENT", "LINK", "RECORDING"] as const;
+export const TRUE_FALSE_OPTIONS = ["Verdadero", "Falso"];
+const MAX_ATTACHMENTS = 20;
+const MAX_QUESTIONS = 30;
+const MAX_OPTIONS = 6;
+
+function httpUrl(raw: string, what: string) {
+  const url = raw.trim();
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+  } catch {
+    throw new AuthorizationError(`${what} no es válido. Debe empezar con https://`, 400);
+  }
+  if (url.length > 2000) throw new AuthorizationError(`${what} es demasiado largo`, 400);
+  return url;
+}
+
+function cleanText(raw: string | null | undefined, max: number, what: string, min = 1) {
+  const t = (raw ?? "").trim().replace(/[ \t]+/g, " ");
+  if (t.length < min) throw new AuthorizationError(`${what} no puede quedar vacío`, 400);
+  if (t.length > max) throw new AuthorizationError(`${what} es demasiado largo`, 400);
+  return t;
+}
+
+/**
+ * P3r · Guarda un recurso completo: título, enlace, tipo, descripción enriquecida, material adjunto
+ * y preguntas de repaso (estas no cuentan para la nota). Adjuntos y preguntas se reemplazan enteros:
+ * nadie guarda respuestas de repaso, así que no hay nada que conservar por id.
+ */
+export async function saveResource(
+  session: SessionContext | null | undefined,
+  lessonId: string,
+  input: ResourceInput,
+) {
+  const lesson = await db.lesson.findUnique({
+    where: { id: lessonId },
+    select: { moduleId: true, kind: true },
+  });
+  if (!lesson) throw new AuthorizationError("Recurso no encontrado", 404);
+  const { course } = await editableModule(session, lesson.moduleId);
+
+  const title = cleanTitle(input.title);
+  const kind =
+    lesson.kind === "LIVE"
+      ? "LIVE"
+      : (EDITABLE_KINDS as readonly string[]).includes(input.kind)
+        ? (input.kind as (typeof EDITABLE_KINDS)[number])
+        : null;
+  if (!kind) throw new AuthorizationError("Tipo de recurso no válido", 400);
+  const url = httpUrl(input.url, "El enlace");
+  const body = cleanRichDoc(input.body);
+
+  if (input.attachments.length > MAX_ATTACHMENTS)
+    throw new AuthorizationError(`Puedes adjuntar hasta ${MAX_ATTACHMENTS} enlaces`, 400);
+  const attachments = input.attachments.map((a, i) => ({
+    title: cleanText(a.title, 140, `El nombre del adjunto ${i + 1}`),
+    url: httpUrl(a.url, `El enlace del adjunto ${i + 1}`),
+    order: i + 1,
+  }));
+
+  if (input.questions.length > MAX_QUESTIONS)
+    throw new AuthorizationError(`Puedes agregar hasta ${MAX_QUESTIONS} preguntas`, 400);
+  const questions = input.questions.map((q, i) => {
+    const n = i + 1;
+    const prompt = cleanText(q.prompt, 500, `La pregunta ${n}`);
+    let options: string[];
+    if (q.kind === "TRUE_FALSE") options = TRUE_FALSE_OPTIONS;
+    else if (q.kind === "SINGLE") {
+      options = q.options.map((o, j) =>
+        cleanText(o, 200, `La opción ${j + 1} de la pregunta ${n}`),
+      );
+      if (options.length < 2 || options.length > MAX_OPTIONS)
+        throw new AuthorizationError(
+          `La pregunta ${n} necesita de 2 a ${MAX_OPTIONS} opciones`,
+          400,
+        );
+    } else throw new AuthorizationError(`Tipo de pregunta no válido (${n})`, 400);
+    const correct = Math.round(q.correct);
+    if (!(correct >= 0 && correct < options.length))
+      throw new AuthorizationError(`Marca la respuesta correcta de la pregunta ${n}`, 400);
+    const explanation = (q.explanation ?? "").trim().slice(0, 1000) || null;
+    return { kind: q.kind, prompt, options, correct, explanation, order: n };
+  });
+
+  await db.$transaction([
+    db.lesson.update({
+      where: { id: lessonId },
+      data: {
+        title,
+        kind,
+        url,
+        body: body ?? Prisma.DbNull,
+        description: body ? richDocText(body).slice(0, 2000) : null,
+      },
+    }),
+    db.lessonAttachment.deleteMany({ where: { lessonId } }),
+    db.lessonAttachment.createMany({ data: attachments.map((a) => ({ ...a, lessonId })) }),
+    db.reviewQuestion.deleteMany({ where: { lessonId } }),
+    db.reviewQuestion.createMany({ data: questions.map((q) => ({ ...q, lessonId })) }),
+  ]);
+  return course;
+}
+
 
 /** Descripción corta: la única parte de Información que el docente edita (decisión 8 dic). */
 export async function updateCourseSummary(

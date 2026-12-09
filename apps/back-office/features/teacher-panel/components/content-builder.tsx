@@ -194,6 +194,7 @@ export function ContentBuilder({
             onCompose={() => openComposer(b.id)}
             onCloseComposer={() => setComposerFor(null)}
             canEdit={canEdit}
+            slug={slug}
           />
         ))}
 
@@ -248,7 +249,9 @@ function BlockCard({
   onCompose,
   onCloseComposer,
   canEdit,
+  slug,
 }: {
+  slug: string;
   block: BuilderBlock;
   index: number;
   noun: string;
@@ -369,6 +372,7 @@ function BlockCard({
               first={i === 0}
               last={i === block.resources.length - 1}
               canEdit={canEdit}
+              slug={slug}
             />
           ))}
           {block.assessments.map((a) => (
@@ -386,7 +390,9 @@ function ResourceRow({
   first,
   last,
   canEdit,
+  slug,
 }: {
+  slug: string;
   resource: BuilderResource;
   first: boolean;
   last: boolean;
@@ -434,12 +440,17 @@ function ResourceRow({
           </Button>
         </form>
       ) : (
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]">
-          <span className="text-foreground truncate text-[14px]">{r.title}</span>
+        <Link
+          href={`/panel/cursos/${slug}/recursos/${r.id}`}
+          className="group/recurso flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]"
+        >
+          <span className="text-foreground truncate text-[14px] underline-offset-4 group-hover/recurso:underline">
+            {r.title}
+          </span>
           <span className="text-muted-foreground truncate text-[12px] tracking-[0.01em]">
             {resourceSub(r)}
           </span>
-        </div>
+        </Link>
       )}
       {!renaming && (
         <span className="text-muted-foreground hidden shrink-0 text-[12px] tracking-[0.01em] md:inline">
@@ -455,6 +466,7 @@ function ResourceRow({
             : []),
           ...(canEdit
             ? [
+                { label: "Editar", href: `/panel/cursos/${slug}/recursos/${r.id}` },
                 { label: "Renombrar", onSelect: () => setRenaming(true) },
                 {
                   label: "Subir",

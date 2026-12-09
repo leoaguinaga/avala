@@ -27,6 +27,7 @@ import { BLOCK_NOUN } from "@/lib/block-schedule";
 import { longDayTitle } from "@/lib/panel-format";
 import { useKnownCourse } from "@/components/known-courses";
 import { CourseTabs } from "./components/course-tabs";
+import { ResourceEditor } from "./components/resource-editor";
 import {
   ACTION_HEADER,
   Checkbox,
@@ -1338,6 +1339,11 @@ export function CertificadosSkeleton({
       )}
     </>
   );
+}
+
+/** P3r · Editar recurso: la misma página con `data = null` (huesos donde va el dato). */
+export function RecursoSkeleton({ slug }: { slug: string }) {
+  return <ResourceEditor slug={slug} data={null} />;
 }
 
 /** /panel/configuracion (P9g, P9, P9p, P9c): el mismo componente sin datos. */
