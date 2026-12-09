@@ -9,6 +9,7 @@ import { AVALA_API_URL, AVALA_SERVICE_KEY } from "astro:env/server";
 import {
   apiError,
   CLIENT_IP_HEADER,
+  ME_API,
   PUBLIC_API,
   SERVICE_KEY_HEADER,
   type ApiErrorCode,
@@ -35,23 +36,31 @@ interface CallOptions {
   clientIp?: string;
   method?: "GET" | "POST";
   body?: unknown;
+  /**
+   * Cookie del visitante, solo para /api/v1/me (sesión del alumno). Se reenvía tal cual al
+   * Back-Office desde el servidor; nunca se guarda ni se cachea.
+   */
+  cookie?: string | null;
+  /** Prefijo de la API: la pública (por defecto) o la de la cuenta con sesión. */
+  base?: typeof PUBLIC_API | typeof ME_API;
 }
 
-function headers({ clientIp, body }: CallOptions): HeadersInit {
+function headers({ clientIp, body, cookie }: CallOptions): HeadersInit {
   const h: Record<string, string> = { accept: "application/json" };
   if (AVALA_SERVICE_KEY) h[SERVICE_KEY_HEADER] = AVALA_SERVICE_KEY;
   if (clientIp) h[CLIENT_IP_HEADER] = clientIp;
+  if (cookie) h.cookie = cookie;
   if (body !== undefined) h["content-type"] = "application/json";
   return h;
 }
 
-/** Llama a /api/v1/public{path} y valida la respuesta con el esquema del contrato. */
+/** Llama a /api/v1/public{path} (o /api/v1/me{path} con `base: ME_API`) y valida la respuesta con el esquema del contrato. */
 export async function callApi<S extends z.ZodType>(
   path: string,
   schema: S,
   opts: CallOptions = {},
 ): Promise<ApiResult<z.output<S>>> {
-  const url = `${AVALA_API_URL.replace(/\/$/, "")}${PUBLIC_API}${path}`;
+  const url = `${AVALA_API_URL.replace(/\/$/, "")}${opts.base ?? PUBLIC_API}${path}`;
   let res: Response;
   try {
     res = await fetch(url, {

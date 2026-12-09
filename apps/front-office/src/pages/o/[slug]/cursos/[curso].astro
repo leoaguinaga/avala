@@ -108,6 +108,7 @@ const KIND: Record<
   VIDEO: { icon: "play", prefix: "" },
   DOCUMENT: { icon: "doc", prefix: "" },
   LINK: { icon: "link", prefix: "" },
+  RECORDING: { icon: "play", prefix: "Grabación: " },
 };
 
 const faqs = [
@@ -236,7 +237,6 @@ const card = "rounded-[20px] border border-line-2 bg-white p-5";
         included={included}
         payMethods={payMethods}
         askHref={askHref}
-        demoHint={import.meta.env.DEV}
       />
 
       <div class="col-start-1">

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
   requestEnrollment,
   confirmEnrollmentPayment,
@@ -6,6 +6,8 @@ import {
 } from "../server/services/enrollment.service";
 import { db } from "../server/db";
 import { AuthorizationError } from "../server/policies";
+import { notifyEnrollmentActivated } from "../server/services/access-email.service";
+import { membershipLookup } from "./mocks/memberships";
 
 // Mock de Prisma db
 vi.mock("@/server/db", () => {
@@ -26,16 +28,32 @@ vi.mock("@/server/db", () => {
       auditLog: {
         create: vi.fn(),
       },
+      organizationMember: {
+        findUnique: vi.fn(),
+      },
     },
   };
 });
 
+vi.mock("@/server/services/access-email.service", () => ({
+  notifyEnrollmentActivated: vi.fn().mockResolvedValue("invitation"),
+}));
+
 describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollment.service.ts)", () => {
+  // instructor-1 es ADMIN de org-1 (confirma pagos); instructor-2 es solo docente allí.
+  beforeEach(() => {
+    vi.mocked(db.organizationMember.findUnique).mockImplementation(
+      membershipLookup({
+        "org-1:instructor-1": "ADMIN",
+        "org-1:instructor-2": "INSTRUCTOR",
+      }) as never,
+    );
+  });
+
   const instructorSession = {
     user: {
       id: "instructor-1",
       email: "profe@certifox.pe",
-      role: "INSTRUCTOR" as const,
       name: "Prof. Miguel Grau",
     },
   };
@@ -44,7 +62,6 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
     user: {
       id: "instructor-2",
       email: "otro_profe@certifox.pe",
-      role: "INSTRUCTOR" as const,
       name: "Prof. Francisco Bolognesi",
     },
   };
@@ -98,7 +115,8 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
       course: {
         id: "course-1",
         title: "Seguridad Operativa",
-        instructorId: "instructor-1", // El instructor de la sesión es dueño
+        organizationId: "org-1",
+        instructorId: "instructor-1", // instructor-1 es ADMIN de org-1
       },
       user: {
         name: "Carlos Mendoza",
@@ -125,6 +143,8 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
     const result = await confirmEnrollmentPayment(instructorSession, "enr-10", "Abono verificado");
 
     expect(result.status).toBe("ACTIVE");
+    expect(result.accessEmail).toBe("invitation");
+    expect(notifyEnrollmentActivated).toHaveBeenCalledWith("enr-10");
     expect(db.enrollment.update).toHaveBeenCalledWith({
       where: { id: "enr-10" },
       data: expect.objectContaining({ status: "ACTIVE" }),
@@ -137,13 +157,14 @@ describe("Flujo de Matrícula y Confirmación de Pagos (server/services/enrollme
     });
   });
 
-  it("AC-12 / R2: Otro instructor NO puede confirmar el pago de un curso ajeno (lanza 403)", async () => {
+  it("AC-12 / R2 · plan 004: un docente NO confirma pagos, ni de su organización (lanza 403)", async () => {
     const mockEnrollmentOtherCourse = {
       id: "enr-20",
       status: "PENDING",
       course: {
         id: "course-99",
         title: "Curso Ajeno",
+        organizationId: "org-1",
         instructorId: "instructor-1", // Pertenece a instructor-1
       },
       user: {

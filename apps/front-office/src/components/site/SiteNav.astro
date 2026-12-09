@@ -4,6 +4,20 @@ import { appHref } from "../../lib/links";
 import { button } from "../../lib/ui";
 
 /** Navegación global: idéntica en todas las páginas públicas (decisión de producto, dic 2026). */
+/**
+ * Páginas que ya conocen la sesión en el servidor (Mi perfil) la pasan aquí y el menú de cuenta sale
+ * pintado desde el inicio; en las demás lo llena el script con /api/me.
+ */
+interface Props {
+  me?: {
+    firstName: string;
+    fullName: string;
+    email: string;
+    initials: string;
+    courses: number;
+  } | null;
+}
+const { me = null } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const LINKS = [
   {
@@ -46,7 +60,7 @@ const LINKS = [
         ))
       }
     </ul>
-    <div class="ml-auto flex items-center gap-4">
+    <div id="nav-out" class="ml-auto flex items-center gap-4" hidden={!!me}>
       <a
         id="nav-signin"
         href={appHref("/ingresar")}
@@ -56,28 +70,128 @@ const LINKS = [
       </a>
       <a class={button({ size: "sm" })} href="/para-organizaciones#demo">Pedir una demo</a>
     </div>
+    {/* Con sesión de alumno (Fase 6): menú de cuenta. Lo llena el script con /api/me. */}
+    <div id="nav-in" class="relative ml-auto" hidden={!me} data-ssr={me ? "" : undefined}>
+      <button
+        id="me-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="me-menu"
+        class="text-ink hover:bg-bg-2 flex h-10 cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent py-1 pl-1 pr-2.5 text-sm font-medium"
+      >
+        <span
+          id="me-av"
+          aria-hidden="true"
+          class="bg-ink grid size-[30px] place-items-center rounded-full text-xs font-semibold text-white"
+          >{me?.initials}</span
+        >
+        <span id="me-first" class="max-[420px]:sr-only">{me?.firstName}</span>
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="size-4 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+        >
+          <path d="m6 9 6 6 6-6"></path>
+        </svg>
+      </button>
+      <div
+        id="me-menu"
+        hidden
+        class="border-line-2 animate-pop [&_a]:text-ink [&_a:hover]:bg-bg-2 [&_svg]:stroke-ink-2 absolute right-0 top-[calc(100%+10px)] w-[270px] origin-top-right rounded-[18px] border bg-white p-2 shadow-[0_24px_50px_-20px_rgba(16,24,40,.35)] [&_a]:flex [&_a]:w-full [&_a]:items-center [&_a]:gap-2.5 [&_a]:rounded-[10px] [&_a]:px-3 [&_a]:py-2.5 [&_a]:text-sm [&_a]:no-underline [&_svg]:size-4 [&_svg]:fill-none [&_svg]:stroke-[1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"
+      >
+        <div class="border-line-2 mb-1.5 border-b px-3 pb-3 pt-2.5">
+          <b id="me-name" class="block truncate text-[15px] font-medium">{me?.fullName}</b>
+          <small id="me-mail" class="text-muted block truncate text-[13px]">{me?.email}</small>
+        </div>
+        <a href="/mi-perfil">
+          <svg viewBox="0 0 24 24" aria-hidden="true"
+            ><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"
+            ></path></svg
+          >
+          Mi perfil
+        </a>
+        <a href={appHref("/aula")} id="me-aula" hidden={me ? me.courses === 0 : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="m12 3 9 5-9 5-9-5 9-5z"></path><path d="m3 13 9 5 9-5"></path></svg
+          >
+          Mi aula
+          <small id="me-aula-n" class="text-muted ml-auto text-xs"
+            >{
+              me && me.courses ? `${me.courses} ${me.courses === 1 ? "curso" : "cursos"}` : ""
+            }</small
+          >
+        </a>
+        <hr class="border-line-2 my-1.5 border-0 border-t" />
+        <form method="post" action="/api/salir" class="m-0">
+          <button
+            type="submit"
+            class="text-ink hover:bg-bg-2 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 bg-transparent px-3 py-2.5 text-left text-sm"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"
+              ><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"></path><path d="m10 17-5-5 5-5"
+              ></path><path d="M5 12h11"></path></svg
+            >
+            Cerrar sesión
+          </button>
+        </form>
+      </div>
+    </div>
   </div>
 </nav>
 
 <script>
-  import { PUBLIC_APP_URL } from "astro:env/client";
-
   const nav = document.getElementById("site-nav");
   const onScroll = () => nav?.toggleAttribute("data-scrolled", window.scrollY > 24);
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
-  // «Ir a mi aula» si hay sesión. Se pregunta al Back-Office cuando el navegador está libre.
-  const signIn = document.getElementById("nav-signin") as HTMLAnchorElement | null;
-  const app = PUBLIC_APP_URL.replace(/\/$/, "");
-  const ask = () =>
-    fetch(`${app}/api/v1/me`, { credentials: "include" })
+  // Sesión de alumno: menú de cuenta en lugar de «Ingresar». Mismo origen (/api/me): el servidor
+  // de Astro reenvía la cookie a la API; el navegador nunca la llama.
+  type Me = {
+    firstName: string;
+    fullName: string;
+    email: string;
+    initials: string;
+    enrollmentCount: number;
+  };
+  const $ = (id: string) => document.getElementById(id);
+  const fill = (me: Me) => {
+    const out = $("nav-out");
+    const inn = $("nav-in");
+    if (!out || !inn) return;
+    $("me-av")!.textContent = me.initials;
+    $("me-first")!.textContent = me.firstName;
+    $("me-name")!.textContent = me.fullName;
+    $("me-mail")!.textContent = me.email;
+    const n = me.enrollmentCount;
+    $("me-aula-n")!.textContent = n ? `${n} ${n === 1 ? "curso" : "cursos"}` : "";
+    if (!n) $("me-aula")?.setAttribute("hidden", "");
+    out.hidden = true;
+    inn.hidden = false;
+    document.dispatchEvent(new CustomEvent("avala:me", { detail: me }));
+  };
+
+  const btn = $("me-btn");
+  const menu = $("me-menu");
+  const setOpen = (open: boolean) => {
+    if (!btn || !menu) return;
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  btn?.addEventListener("click", () => setOpen(menu?.hidden ?? false));
+  document.addEventListener("click", (e) => {
+    if (menu && !menu.hidden && !$("nav-in")?.contains(e.target as Node)) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu && !menu.hidden) {
+      setOpen(false);
+      btn?.focus();
+    }
+  });
+
+  if (!$("nav-in")?.hasAttribute("data-ssr"))
+    fetch("/api/me", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((me: { user: { firstName: string } | null } | null) => {
-        if (!signIn || !me?.user) return;
-        signIn.textContent = "Ir a mi aula";
-        signIn.href = `${app}/aula`;
-      })
+      .then((r: { user: Me | null } | null) => r?.user && fill(r.user))
       .catch(() => {});
-  ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(ask);
 </script>

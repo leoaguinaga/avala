@@ -9,10 +9,10 @@ import {
   CLIENT_IP_HEADER,
   coursePageResponse,
   createEnrollmentResponse,
-  dniLookupResponse,
   enrollmentCheckoutResponse,
   listCoursesResponse,
   meResponse,
+  myProfileResponse,
   organizationPageResponse,
   profilePageResponse,
   receiptUploadResponse,
@@ -46,12 +46,15 @@ vi.mock("@/server/services/profile-page.service", () => ({ getProfilePageData: v
 vi.mock("@/server/services/enrollment.service", () => ({
   getEnrollmentCheckoutByToken: vi.fn(),
   submitEnrollmentPaymentReceipt: vi.fn(),
+  requestEnrollmentForUser: vi.fn(),
 }));
 vi.mock("@/server/services/public-enrollment.service", () => ({
-  requestPublicEnrollment: vi.fn(),
   createReceiptUploadUrl: vi.fn(),
 }));
-vi.mock("@/server/services/identity.service", () => ({ lookupDni: vi.fn() }));
+vi.mock("@/server/services/my-account.service", () => ({
+  getMe: vi.fn(),
+  getMyProfile: vi.fn(),
+}));
 vi.mock("@/server/services/demo-request.service", () => ({ createDemoRequest: vi.fn() }));
 vi.mock("@/server/services/organization.service", () => ({
   listPublicOrganizationsAndCoursesForSitemap: vi.fn(),
@@ -65,7 +68,7 @@ import * as verification from "@/server/services/verification.service";
 import { getProfilePageData } from "@/server/services/profile-page.service";
 import * as enrollment from "@/server/services/enrollment.service";
 import * as publicEnrollment from "@/server/services/public-enrollment.service";
-import { lookupDni } from "@/server/services/identity.service";
+import * as myAccount from "@/server/services/my-account.service";
 import { createDemoRequest } from "@/server/services/demo-request.service";
 import { listPublicOrganizationsAndCoursesForSitemap } from "@/server/services/organization.service";
 
@@ -74,14 +77,14 @@ import * as orgRoute from "@/app/api/v1/public/orgs/[org]/route";
 import * as courseRoute from "@/app/api/v1/public/orgs/[org]/courses/[course]/route";
 import * as certificateRoute from "@/app/api/v1/public/certificates/[code]/route";
 import * as profileRoute from "@/app/api/v1/public/profiles/[user]/route";
-import * as enrollmentsRoute from "@/app/api/v1/public/enrollments/route";
 import * as checkoutRoute from "@/app/api/v1/public/enrollments/[token]/route";
 import * as receiptRoute from "@/app/api/v1/public/enrollments/[token]/receipt/route";
 import * as uploadRoute from "@/app/api/v1/public/enrollments/[token]/receipt-upload/route";
-import * as dniRoute from "@/app/api/v1/public/identity/dni/route";
 import * as demoRoute from "@/app/api/v1/public/demo-requests/route";
 import * as sitemapRoute from "@/app/api/v1/public/sitemap/route";
 import * as meRoute from "@/app/api/v1/me/route";
+import * as meEnrollmentsRoute from "@/app/api/v1/me/enrollments/route";
+import * as meProfileRoute from "@/app/api/v1/me/profile/route";
 
 // ---------------------------------------------------------------------------
 // Utilidades
@@ -348,15 +351,7 @@ const checkout: EnrollmentCheckoutResponse = {
   whatsappUrl: "https://wa.me/51999999999",
 };
 
-const enrollmentBody = {
-  courseId: "c1",
-  groupId: "g1",
-  fullName: "Rosa Quispe",
-  documentNumber: "45874521",
-  email: "Rosa@Example.com",
-  phone: "999888777",
-  acceptedTerms: true,
-};
+const enrollmentBody = { courseId: "c1", groupId: "g1" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -527,27 +522,34 @@ describe("GET /api/v1/public/profiles/:user", () => {
 
 describe("Clave de servicio (X-Avala-Service-Key)", () => {
   it("sin clave → 401", async () => {
-    const r = await call(enrollmentsRoute.POST, { method: "POST", body: enrollmentBody });
+    const r = await call(meEnrollmentsRoute.POST, { method: "POST", body: enrollmentBody });
     expectError(r, 401, "unauthorized");
-    expect(publicEnrollment.requestPublicEnrollment).not.toHaveBeenCalled();
+    expect(enrollment.requestEnrollmentForUser).not.toHaveBeenCalled();
   });
   it("clave equivocada → 401", async () => {
-    const r = await call(dniRoute.POST, {
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
-      body: { dni: "45874521" },
+      body: enrollmentBody,
       headers: { [SERVICE_KEY_HEADER]: "otra-clave-de-servicio-de-prueba" },
     });
     expectError(r, 401, "unauthorized");
   });
   it("servidor sin AVALA_SERVICE_KEY → cerrado (500), nunca abierto", async () => {
     vi.stubEnv("AVALA_SERVICE_KEY", "");
-    const r = await call(dniRoute.POST, {
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
-      body: { dni: "45874521" },
+      body: enrollmentBody,
       service: true,
     });
     expectError(r, 500, "internal");
-    expect(lookupDni).not.toHaveBeenCalled();
+    expect(enrollment.requestEnrollmentForUser).not.toHaveBeenCalled();
+  });
+  it("sin clave, la IP reenviada se ignora (no sirve para saltarse el límite)", async () => {
+    const { clientIp } = await import("@/server/api/client");
+    const req = new Request("http://localhost/", {
+      headers: { [CLIENT_IP_HEADER]: "1.1.1.1", "x-forwarded-for": "203.0.113.9" },
+    });
+    expect(clientIp(req)).toBe("203.0.113.9");
   });
 });
 
@@ -555,67 +557,89 @@ describe("Clave de servicio (X-Avala-Service-Key)", () => {
 // Matrícula
 // ---------------------------------------------------------------------------
 
-describe("POST /api/v1/public/enrollments", () => {
-  it("201 con la forma del contrato; normaliza el correo", async () => {
-    vi.mocked(publicEnrollment.requestPublicEnrollment).mockResolvedValue({
+describe("POST /api/v1/me/enrollments", () => {
+  const withSession = () =>
+    vi.mocked(auth.api.getSession).mockResolvedValue({ user: { id: "u-rosa" } } as never);
+
+  it("201 a nombre de la cuenta de la sesión (no del cuerpo)", async () => {
+    withSession();
+    vi.mocked(enrollment.requestEnrollmentForUser).mockResolvedValue({
       accessToken: "tok_1234567890",
       enrollmentId: "e1",
       status: "PENDING",
       reservedUntilIso: "2026-12-10T13:00:00.000Z",
     });
-    const r = await call(enrollmentsRoute.POST, {
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
-      body: enrollmentBody,
+      body: { ...enrollmentBody, userId: "otra-persona" },
       service: true,
     });
     expectBody(r, createEnrollmentResponse, 201);
-    expect(publicEnrollment.requestPublicEnrollment).toHaveBeenCalledWith(
-      expect.objectContaining({ email: "rosa@example.com", documentType: "DNI" }),
-    );
+    expect(enrollment.requestEnrollmentForUser).toHaveBeenCalledWith({
+      userId: "u-rosa",
+      courseId: enrollmentBody.courseId,
+      groupId: enrollmentBody.groupId,
+    });
   });
-  it("400 sin aceptar términos", async () => {
-    const r = await call(enrollmentsRoute.POST, {
+  it("sin sesión → 401 y no se matricula", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
-      body: { ...enrollmentBody, acceptedTerms: false },
+      body: enrollmentBody,
       service: true,
     });
-    expectError(r, 400, "bad_request");
-  });
-  it("400 con DNI de 7 dígitos", async () => {
-    const r = await call(enrollmentsRoute.POST, {
-      method: "POST",
-      body: { ...enrollmentBody, documentNumber: "1234567" },
-      service: true,
-    });
-    expectError(r, 400, "bad_request");
+    expectError(r, 401, "unauthorized");
+    expect(enrollment.requestEnrollmentForUser).not.toHaveBeenCalled();
   });
   it("400 si el cuerpo no es JSON", async () => {
-    const r = await call(enrollmentsRoute.POST, { method: "POST", body: "{nope", service: true });
+    withSession();
+    const r = await call(meEnrollmentsRoute.POST, { method: "POST", body: "{nope", service: true });
     expectError(r, 400, "bad_request");
   });
   it("error de negocio del servicio → 400 con su mensaje", async () => {
-    vi.mocked(publicEnrollment.requestPublicEnrollment).mockRejectedValue(
-      new Error("Este grupo ya no tiene cupos."),
+    withSession();
+    vi.mocked(enrollment.requestEnrollmentForUser).mockRejectedValue(
+      new Error("Confirma tu correo antes de matricularte."),
     );
-    const r = await call(enrollmentsRoute.POST, {
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
       body: enrollmentBody,
       service: true,
     });
     expectError(r, 400, "bad_request");
-    expect(r.json.error.message).toBe("Este grupo ya no tiene cupos.");
+    expect(r.json.error.message).toBe("Confirma tu correo antes de matricularte.");
   });
   it("fallo inesperado → 500 sin filtrar el mensaje interno", async () => {
-    vi.mocked(publicEnrollment.requestPublicEnrollment).mockRejectedValue(
+    withSession();
+    vi.mocked(enrollment.requestEnrollmentForUser).mockRejectedValue(
       new TypeError("Cannot read properties of undefined"),
     );
-    const r = await call(enrollmentsRoute.POST, {
+    const r = await call(meEnrollmentsRoute.POST, {
       method: "POST",
       body: enrollmentBody,
       service: true,
     });
     expectError(r, 500, "internal");
     expect(r.json.error.message).not.toContain("undefined");
+  });
+  it("límite por visitante usando la IP que reenvía el Front-Office", async () => {
+    withSession();
+    vi.mocked(enrollment.requestEnrollmentForUser).mockResolvedValue({
+      accessToken: "tok_1234567890",
+      enrollmentId: "e1",
+      status: "PENDING",
+      reservedUntilIso: "2026-12-10T13:00:00.000Z",
+    });
+    const from = (ip: string) =>
+      call(meEnrollmentsRoute.POST, {
+        method: "POST",
+        body: enrollmentBody,
+        service: true,
+        headers: { [CLIENT_IP_HEADER]: ip },
+      });
+    for (let i = 0; i < 10; i++) expect((await from("198.51.100.1")).res.status).toBe(201);
+    expectError(await from("198.51.100.1"), 429, "rate_limited");
+    expect((await from("198.51.100.2")).res.status).toBe(201);
   });
 });
 
@@ -733,59 +757,6 @@ describe("POST /api/v1/public/enrollments/:token/receipt-upload", () => {
 // DNI y demo
 // ---------------------------------------------------------------------------
 
-describe("POST /api/v1/public/identity/dni", () => {
-  it("200 encontrado", async () => {
-    vi.mocked(lookupDni).mockResolvedValue({
-      ok: true,
-      source: "simulado",
-      identity: {
-        dni: "45874521",
-        firstName: "Rosa",
-        firstLastName: "Quispe",
-        secondLastName: "Huamán",
-        fullName: "Rosa Quispe Huamán",
-      },
-    });
-    const r = await call(dniRoute.POST, {
-      method: "POST",
-      body: { dni: "45874521" },
-      service: true,
-    });
-    expect(expectBody(r, dniLookupResponse)).toEqual({
-      status: "found",
-      firstName: "Rosa",
-      lastNames: "Quispe Huamán",
-      fullName: "Rosa Quispe Huamán",
-      simulated: true,
-    });
-  });
-  it("400 con DNI mal formado (no se consulta RENIEC)", async () => {
-    const r = await call(dniRoute.POST, { method: "POST", body: { dni: "12ab" }, service: true });
-    expectError(r, 400, "bad_request");
-    expect(lookupDni).not.toHaveBeenCalled();
-  });
-  it("límite por visitante usando la IP que reenvía el Front-Office", async () => {
-    vi.mocked(lookupDni).mockResolvedValue({ ok: false, code: "not_found" });
-    const from = (ip: string) =>
-      call(dniRoute.POST, {
-        method: "POST",
-        body: { dni: "45874521" },
-        service: true,
-        headers: { [CLIENT_IP_HEADER]: ip },
-      });
-    for (let i = 0; i < 8; i++) expect((await from("198.51.100.1")).res.status).toBe(200);
-    expectError(await from("198.51.100.1"), 429, "rate_limited");
-    expect((await from("198.51.100.2")).res.status).toBe(200);
-  });
-  it("sin clave, la IP reenviada se ignora (no sirve para saltarse el límite)", async () => {
-    const { clientIp } = await import("@/server/api/client");
-    const req = new Request("http://localhost/", {
-      headers: { [CLIENT_IP_HEADER]: "1.1.1.1", "x-forwarded-for": "203.0.113.9" },
-    });
-    expect(clientIp(req)).toBe("203.0.113.9");
-  });
-});
-
 describe("POST /api/v1/public/demo-requests", () => {
   const demo = {
     name: "Ana Pérez",
@@ -825,21 +796,62 @@ describe("POST /api/v1/public/demo-requests", () => {
 // ---------------------------------------------------------------------------
 
 describe("GET /api/v1/me", () => {
-  it("sin sesión → user null", async () => {
+  const me = {
+    firstName: "Rosa",
+    fullName: "Rosa Quispe Huamán",
+    email: "rosa@example.com",
+    initials: "RQ",
+    isStudent: true,
+    emailVerified: true,
+    documentMasked: "DNI •••• 4521",
+    enrollmentCount: 2,
+  };
+  it("sin sesión → user null, sin caché", async () => {
     vi.mocked(auth.api.getSession).mockResolvedValue(null);
-    expect(expectBody(await call(meRoute.GET), meResponse)).toEqual({ user: null });
-  });
-  it("con sesión → nombre e iniciales, CORS solo para el Front-Office", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue({
-      user: { name: "Rosa Quispe Huamán" },
-    } as never);
-    const r = await call(meRoute.GET, { headers: { origin: SITE } });
-    expect(expectBody(r, meResponse).user).toEqual({ firstName: "Rosa", initials: "RQ" });
-    expect(r.res.headers.get("access-control-allow-origin")).toBe(SITE);
-    expect(r.res.headers.get("access-control-allow-credentials")).toBe("true");
+    const r = await call(meRoute.GET, { service: true });
+    expect(expectBody(r, meResponse)).toEqual({ user: null });
     expect(r.res.headers.get("cache-control")).toBe("private, no-store");
+    expect(myAccount.getMe).not.toHaveBeenCalled();
+  });
+  it("con sesión → resumen de la cuenta", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue({ user: { id: "u-rosa" } } as never);
+    vi.mocked(myAccount.getMe).mockResolvedValue(me);
+    const r = await call(meRoute.GET, { service: true });
+    expect(expectBody(r, meResponse).user).toEqual(me);
+    expect(myAccount.getMe).toHaveBeenCalledWith("u-rosa");
+  });
+  it("el navegador no puede llamarla directo (sin clave → 401)", async () => {
+    expectError(await call(meRoute.GET), 401, "unauthorized");
+  });
+});
 
-    const other = await call(meRoute.GET, { headers: { origin: "https://evil.example" } });
-    expect(other.res.headers.get("access-control-allow-origin")).toBeNull();
+describe("GET /api/v1/me/profile", () => {
+  it("sin sesión → 401", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
+    expectError(await call(meProfileRoute.GET, { service: true }), 401, "unauthorized");
+  });
+  it("con sesión → la forma del contrato", async () => {
+    vi.mocked(auth.api.getSession).mockResolvedValue({ user: { id: "u-rosa" } } as never);
+    vi.mocked(myAccount.getMyProfile).mockResolvedValue({
+      user: {
+        fullName: "Rosa Quispe Huamán",
+        firstName: "Rosa",
+        initials: "RQ",
+        email: "rosa@example.com",
+        phone: "987654321",
+        documentType: "DNI",
+        documentMasked: "DNI •••• 4521",
+        dniVerified: true,
+        memberSinceIso: "2026-12-01T00:00:00.000Z",
+        publicSlug: null,
+        publicEnabled: false,
+      },
+      courses: [],
+      certificates: [],
+      suggestions: [],
+    });
+    const r = await call(meProfileRoute.GET, { service: true });
+    expect(expectBody(r, myProfileResponse).user.firstName).toBe("Rosa");
+    expect(r.res.headers.get("cache-control")).toBe("private, no-store");
   });
 });

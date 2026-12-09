@@ -5,13 +5,12 @@
  */
 import { ActionError, defineAction } from "astro:actions";
 import {
-  createEnrollmentBody,
   createEnrollmentResponse,
   demoRequestBody,
   demoRequestResponse,
-  dniLookupBody,
-  dniLookupResponse,
   enrollmentToken,
+  ME_API,
+  meEnrollmentBody,
   receiptUploadBody,
   receiptUploadResponse,
   submitReceiptBody,
@@ -19,6 +18,7 @@ import {
   type ApiErrorCode,
 } from "@avala/contracts";
 import { callApi, type ApiResult, clientIp } from "../lib/api";
+import { sessionCookie } from "../lib/session";
 
 type ActionCode = ConstructorParameters<typeof ActionError>[0]["code"];
 const CODE: Partial<Record<ApiErrorCode, ActionCode>> = {
@@ -37,33 +37,30 @@ function unwrap<T>(r: ApiResult<T>): T {
 }
 
 export const server = {
-  /** Nombre según RENIEC para un DNI (paso 1 de la matrícula). */
-  lookupDni: defineAction({
-    input: dniLookupBody,
+  /**
+   * «Matricularme» con sesión: reserva el cupo a nombre de la cuenta del alumno (Fase 6). Los datos
+   * personales ya están en su cuenta; aquí solo van el curso y el grupo.
+   */
+  enroll: defineAction({
+    input: meEnrollmentBody,
     handler: async (input, ctx) => {
-      const r = await callApi("/identity/dni", dniLookupResponse, {
-        method: "POST",
-        body: input,
-        clientIp: clientIp(ctx),
-      });
-      // Si RENIEC o el límite fallan, el formulario pasa a nombre manual: no es un error.
-      if (!r.ok)
-        return { status: r.status === 429 ? ("limited" as const) : ("unavailable" as const) };
-      return r.data;
-    },
-  }),
-
-  /** Reserva el cupo y crea la matrícula (PENDING). */
-  createEnrollment: defineAction({
-    input: createEnrollmentBody,
-    handler: async (input, ctx) =>
-      unwrap(
+      const cookie = sessionCookie(ctx.request);
+      if (!cookie) {
+        throw new ActionError({
+          code: "UNAUTHORIZED",
+          message: "Ingresa a tu cuenta para matricularte.",
+        });
+      }
+      return unwrap(
         await callApi("/enrollments", createEnrollmentResponse, {
+          base: ME_API,
           method: "POST",
           body: input,
+          cookie,
           clientIp: clientIp(ctx),
         }),
-      ),
+      );
+    },
   }),
 
   /** URL firmada para subir la captura del comprobante directo al almacenamiento. */

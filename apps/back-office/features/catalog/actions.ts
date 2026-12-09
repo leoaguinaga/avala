@@ -44,6 +44,7 @@ export async function confirmPaymentAction(input: { enrollmentId: string; note?:
         id: updated.id,
         status: updated.status,
       },
+      accessEmail: updated.accessEmail,
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "No autorizado o error al confirmar pago";

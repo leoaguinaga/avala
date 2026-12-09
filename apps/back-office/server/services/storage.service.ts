@@ -3,6 +3,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
 import { env } from "@/lib/env";
+import { appOrigin } from "@/lib/app-url";
 
 export const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
@@ -115,11 +116,17 @@ export async function generatePresignedUploadUrl(
     };
   }
 
-  // Modo local de desarrollo sin credenciales R2
-  const localUploadUrl = `/api/upload/local?key=${encodeURIComponent(fileKey)}`;
+  // Sin R2 solo se admite el modo local de desarrollo: en producción la subida se perdería.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("La subida de archivos no está disponible en este momento.");
+  }
+
+  // Modo local: URL absoluta al propio Back-Office, porque quien sube puede ser el navegador
+  // en el Front-Office (otro origen). /api/upload/local guarda el archivo en .uploads/.
+  const localUploadUrl = `${appOrigin()}/api/upload/local?key=${encodeURIComponent(fileKey)}`;
   const publicUrl =
     folder === "receipts"
-      ? `/api/upload/local?key=${encodeURIComponent(fileKey)}`
+      ? localUploadUrl
       : `/images/${folder === "covers" ? "courses/course-default.svg" : "avatars/default.svg"}`;
 
   return {

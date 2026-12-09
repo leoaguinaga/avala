@@ -29,6 +29,7 @@ export function ChooseSpaceView({
     if (pending) return;
     setPending(org.organizationId);
     setError(null);
+    if (org.href) return onEnter(org);
     const res = await selectOrganizationAction(org.organizationId, remember);
     if (!res.success) {
       setPending(null);
@@ -59,21 +60,35 @@ export function ChooseSpaceView({
             className="border-border bg-popover text-foreground hover:border-input group grid cursor-pointer grid-cols-[44px_minmax(0,1fr)_16px] items-center gap-3.5 rounded-[var(--radius-lg)] border p-4 text-left transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:shadow-[0_10px_24px_-16px_rgba(16,24,40,0.35)] active:scale-[0.99] disabled:opacity-60"
             disabled={pending !== null && pending !== org.organizationId}
           >
-            <span
-              aria-hidden="true"
-              className={`bg-org grid size-11 place-items-center text-[14px] font-semibold text-white ${org.isStaff ? "rounded-[var(--radius-md)]" : "rounded-full"}`}
-              style={{ "--org": org.accentColor }}
-            >
-              {org.initials}
-            </span>
+            {org.href ? (
+              <span
+                aria-hidden="true"
+                className="bg-muted text-foreground grid size-11 place-items-center rounded-full"
+              >
+                <svg viewBox="0 0 24 24" className="size-5" {...STROKE} strokeWidth={1.7}>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+                </svg>
+              </span>
+            ) : (
+              <span
+                aria-hidden="true"
+                className={`bg-org grid size-11 place-items-center text-[14px] font-semibold text-white ${org.isStaff ? "rounded-[var(--radius-md)]" : "rounded-full"}`}
+                style={{ "--org": org.accentColor }}
+              >
+                {org.initials}
+              </span>
+            )}
             <span className="min-w-0">
               <b className="block truncate text-[16px] font-medium tracking-[-0.01em]">
-                {org.isStaff ? org.name : `Mi aula · ${org.name}`}
+                {org.href ? org.name : org.isStaff ? org.name : `Mi aula · ${org.name}`}
               </b>
               <small className="text-muted-foreground mt-px block truncate text-[14px]">
-                {org.isStaff
-                  ? `Panel · ${org.roleLabel}`
-                  : org.summaryLine.replace(/^Estudiante( · )?/, "") || "Aula"}
+                {org.href
+                  ? org.summaryLine
+                  : org.isStaff
+                    ? `Panel · ${org.roleLabel}`
+                    : org.summaryLine.replace(/^Estudiante( · )?/, "") || "Aula"}
               </small>
             </span>
             {pending === org.organizationId ? (
@@ -119,10 +134,13 @@ export function EnteringView({
   const barRef = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
-    router.prefetch(to);
+    const external = /^https?:\/\//.test(to);
+    if (!external) router.prefetch(to);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bar = barRef.current;
     const go = () => {
+      // El sitio público es otra app: navegación completa, no del enrutador de Next.
+      if (external) return window.location.assign(to);
       router.push(to);
       router.refresh();
     };
@@ -174,8 +192,8 @@ export function ChooseSpacePage({
     return (
       <EnteringView
         firstName={firstName}
-        to="/aula"
-        lead={entering.isStaff ? `Entrando al panel de ${entering.name}…` : "Entrando a tu aula…"}
+        to={entering.href ?? "/aula"}
+        lead={enteringLead(entering)}
         note={entering.summaryLine || null}
       />
     );
@@ -188,4 +206,10 @@ export function ChooseSpacePage({
       onEnter={setEntering}
     />
   );
+}
+
+/** «Entrando al panel de …», «Entrando a tu aula…» o «Entrando a tu perfil…». */
+export function enteringLead(org: OrgSelectorItem): string {
+  if (org.href) return "Entrando a tu perfil…";
+  return org.isStaff ? `Entrando al panel de ${org.name}…` : "Entrando a tu aula…";
 }

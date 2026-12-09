@@ -10,7 +10,14 @@ const NAV = [
 ];
 
 /** Marco de las páginas de acceso: menú global, formulario a la izquierda e ilustración a la derecha. */
-export function AuthShell({ children }: { children: React.ReactNode }) {
+export function AuthShell({
+  children,
+  art = <AuthArt />,
+}: {
+  children: React.ReactNode;
+  /** Columna derecha. Por defecto, el certificado de ejemplo. */
+  art?: React.ReactNode;
+}) {
   return (
     <div className="bg-card text-foreground min-h-dvh font-sans antialiased">
       <nav
@@ -57,7 +64,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             {children}
           </div>
         </div>
-        <AuthArt />
+        {art}
       </main>
     </div>
   );

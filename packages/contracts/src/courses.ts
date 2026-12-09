@@ -28,7 +28,7 @@ export const listCoursesResponse = z.object({
 export type ListCoursesResponse = z.infer<typeof listCoursesResponse>;
 
 /** GET /api/v1/public/orgs/:org/courses/:course */
-export const coursePageLessonKind = z.enum(["VIDEO", "DOCUMENT", "LINK", "LIVE"]);
+export const coursePageLessonKind = z.enum(["VIDEO", "DOCUMENT", "LINK", "LIVE", "RECORDING"]);
 
 const paymentAccount = z.object({ number: z.string(), holder: z.string() });
 

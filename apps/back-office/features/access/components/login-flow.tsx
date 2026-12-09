@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signIn, signOut } from "@/lib/auth-client";
 import { siteHref } from "@/lib/site-url";
 import { getPostLoginStateAction, type PostLoginState } from "@/features/access/actions";
+import { resumeSignupAction } from "@/features/access/register-actions";
 import type { OrgSelectorItem } from "@/features/access/types";
 import {
   AuthAlert,
@@ -18,13 +19,15 @@ import {
   TextInput,
   isValidEmail,
 } from "./auth-ui";
-import { ChooseSpaceView, EnteringView } from "./spaces";
+import { CodeView, type Sent } from "./register-flow";
+import { ChooseSpaceView, EnteringView, enteringLead } from "./spaces";
 
 const MAX_FAILS = 3;
 const LOCK_SECONDS = 30;
 
 type View =
   | { name: "ingresar" }
+  | { name: "codigo"; sent: Sent }
   | { name: "elegir"; firstName: string; organizations: OrgSelectorItem[] }
   | { name: "entrando"; firstName: string; to: string; lead: string; note: string | null };
 
@@ -32,9 +35,12 @@ type View =
 export function LoginFlow({
   from,
   initialEmail = "",
+  devHint = false,
 }: {
   from?: string | null;
   initialEmail?: string;
+  /** Desarrollo sin correo real: el código sale en la consola del servidor. */
+  devHint?: boolean;
 }) {
   const [view, setView] = React.useState<View>({ name: "ingresar" });
 
@@ -65,11 +71,28 @@ export function LoginFlow({
           setView({
             name: "entrando",
             firstName: view.firstName,
-            to: "/aula",
-            lead: org.isStaff ? `Entrando al panel de ${org.name}…` : "Entrando a tu aula…",
+            to: org.href ?? "/aula",
+            lead: enteringLead(org),
             note: org.summaryLine || null,
           })
         }
+      />
+    );
+  }
+  if (view.name === "codigo") {
+    return (
+      <CodeView
+        sent={view.sent}
+        devHint={devHint}
+        backLabel="Volver a ingresar"
+        intro={
+          <>
+            Te falta confirmar tu correo para terminar de crear tu cuenta. Te enviamos un código de
+            6 números a <b>{view.sent.email}</b>.
+          </>
+        }
+        onBack={() => setView({ name: "ingresar" })}
+        onDone={async () => afterLogin(await getPostLoginStateAction(from))}
       />
     );
   }
@@ -78,17 +101,27 @@ export function LoginFlow({
       <EnteringView firstName={view.firstName} to={view.to} lead={view.lead} note={view.note} />
     );
   }
-  return <LoginForm from={from} initialEmail={initialEmail} onSuccess={afterLogin} />;
+  return (
+    <LoginForm
+      from={from}
+      initialEmail={initialEmail}
+      onSuccess={afterLogin}
+      onPendingSignup={(sent) => setView({ name: "codigo", sent })}
+    />
+  );
 }
 
 function LoginForm({
   from,
   initialEmail,
   onSuccess,
+  onPendingSignup,
 }: {
   from?: string | null;
   initialEmail: string;
   onSuccess: (state: PostLoginState) => void;
+  /** El correo tiene un registro sin confirmar con esta misma contraseña. */
+  onPendingSignup: (sent: Sent) => void;
 }) {
   const mailRef = React.useRef<HTMLInputElement>(null);
   const [email, setEmail] = React.useState(initialEmail);
@@ -135,6 +168,12 @@ function LoginForm({
       if (res.error) {
         if (res.error.status === 429) {
           lock();
+          return;
+        }
+        // ¿Llenó el registro y no escribió el código? Con la misma contraseña, retoma ahí.
+        const pending = await resumeSignupAction(email.trim(), password).catch(() => null);
+        if (pending?.pending) {
+          onPendingSignup({ email: pending.email, password, resendIn: pending.resendInSeconds });
           return;
         }
         const fails = failed + 1;
@@ -234,10 +273,10 @@ function LoginForm({
 
       <div className="border-border mt-8 border-t">
         <PathLink
-          href={siteHref("/cursos")}
+          href={from ? `/registrate?from=${encodeURIComponent(from)}` : "/registrate"}
           title="¿Primera vez en Avala?"
-          note="Tu cuenta se crea cuando te matriculas en un curso."
-          cta="Ver cursos"
+          note="Crear una cuenta es rápido, gratis y seguro."
+          cta="Regístrate"
           icon={
             <>
               <path d="m12 3 9 5-9 5-9-5 9-5z" />

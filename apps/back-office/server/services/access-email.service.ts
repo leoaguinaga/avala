@@ -1,0 +1,140 @@
+import "server-only";
+import crypto from "node:crypto";
+import { appUrl } from "@/lib/app-url";
+import { firstNameOf } from "@/lib/first-name";
+import { orgInitials } from "@/lib/org-initials";
+import { db } from "@/server/db";
+import { sendEmail } from "@/server/email/send";
+import {
+  accessEnabledEmail,
+  invitationEmail,
+  passwordResetEmail,
+  type EmailOrg,
+} from "@/server/email/templates";
+
+/** Días de vigencia de una invitación (crear contraseña). */
+export const INVITATION_DAYS = 7;
+
+export function generateSecureToken(): string {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+/**
+ * Qué pasó con el correo de acceso tras confirmar un pago:
+ * - `invitation`: el alumno no tenía contraseña; se le envió el enlace para crearla.
+ * - `access`: ya tenía cuenta; se le avisó que el curso está habilitado.
+ * - `failed`: el correo no salió (la confirmación del pago sigue en pie).
+ * - `skipped`: el curso no pertenece a una organización; no hay invitación posible.
+ */
+export type AccessEmailOutcome = "invitation" | "access" | "failed" | "skipped";
+
+function emailOrg(org: { name: string; accentColor: string; initials: string | null }): EmailOrg {
+  return {
+    name: org.name,
+    accentColor: org.accentColor,
+    initials: orgInitials(org.name, org.initials),
+  };
+}
+
+/** Envía el correo de una invitación existente (alta tras el pago o reenvío de una vencida). */
+export async function sendInvitationEmail(invitationId: string): Promise<boolean> {
+  const inv = await db.invitation.findUnique({
+    where: { id: invitationId },
+    include: { organization: true, course: { select: { title: true } } },
+  });
+  if (!inv || inv.acceptedAt) return false;
+  const days = Math.max(1, Math.round((inv.expiresAt.getTime() - Date.now()) / 86_400_000));
+  const mail = invitationEmail({
+    firstName: firstNameOf(inv.name, "hola"),
+    org: emailOrg(inv.organization),
+    courseTitle: inv.course?.title ?? null,
+    url: appUrl(`/invitacion/${inv.token}`),
+    expiresInDays: days,
+  });
+  const res = await sendEmail({
+    to: inv.email,
+    ...mail,
+    fromName: `${inv.organization.name} vía Avala`,
+    replyTo: inv.organization.contactEmail,
+  });
+  return res.sent;
+}
+
+/**
+ * Tras confirmar el pago de una matrícula, da acceso al alumno por correo. Nunca lanza: el pago
+ * ya quedó confirmado y un correo fallido no debe deshacerlo.
+ */
+export async function notifyEnrollmentActivated(
+  enrollmentId: string,
+  now = new Date(),
+): Promise<AccessEmailOutcome> {
+  try {
+    const enrollment = await db.enrollment.findUnique({
+      where: { id: enrollmentId },
+      include: {
+        user: { select: { id: true, name: true, email: true, documentNumber: true } },
+        course: { select: { id: true, title: true, organization: true } },
+      },
+    });
+    const org = enrollment?.course.organization;
+    if (!enrollment || !org) return "skipped";
+    const { user, course } = enrollment;
+
+    const hasPassword = await db.account.findFirst({
+      where: { userId: user.id, providerId: "credential", password: { not: null } },
+      select: { id: true },
+    });
+
+    if (hasPassword) {
+      const mail = accessEnabledEmail({
+        firstName: firstNameOf(user.name, "hola"),
+        org: emailOrg(org),
+        courseTitle: course.title,
+        url: appUrl("/aula"),
+      });
+      const res = await sendEmail({
+        to: user.email,
+        ...mail,
+        fromName: `${org.name} vía Avala`,
+        replyTo: org.contactEmail,
+      });
+      return res.sent ? "access" : "failed";
+    }
+
+    // Sin contraseña: se reutiliza la invitación pendiente de este curso (con enlace nuevo) o se crea.
+    const token = generateSecureToken();
+    const expiresAt = new Date(now.getTime() + INVITATION_DAYS * 86_400_000);
+    const pending = await db.invitation.findFirst({
+      where: { email: user.email, organizationId: org.id, courseId: course.id, acceptedAt: null },
+      select: { id: true },
+    });
+    const invitation = pending
+      ? await db.invitation.update({ where: { id: pending.id }, data: { token, expiresAt } })
+      : await db.invitation.create({
+          data: {
+            token,
+            email: user.email,
+            name: user.name,
+            documentNumber: user.documentNumber,
+            role: "STUDENT",
+            organizationId: org.id,
+            courseId: course.id,
+            expiresAt,
+          },
+        });
+
+    return (await sendInvitationEmail(invitation.id)) ? "invitation" : "failed";
+  } catch (err) {
+    console.error("[correo] No se pudo preparar el acceso del alumno:", err);
+    return "failed";
+  }
+}
+
+/** Correo con el enlace para restablecer la contraseña. */
+export async function sendPasswordResetEmail(to: string, token: string, minutes: number) {
+  const mail = passwordResetEmail({
+    url: appUrl(`/recuperar/${token}`),
+    expiresInMinutes: minutes,
+  });
+  return sendEmail({ to, ...mail });
+}

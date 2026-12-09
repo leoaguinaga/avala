@@ -425,7 +425,7 @@ describe("Avala Público v2", () => {
 
   it("updatePublicProfileSlug rechaza cambios antes de 30 días y rechaza duplicados", async () => {
     const session = {
-      user: { id: "u1", email: "rosa@avala.pe", role: "STUDENT" as const, name: "Rosa Quispe" },
+      user: { id: "u1", email: "rosa@avala.pe", name: "Rosa Quispe" },
     };
 
     const now = new Date("2026-11-22T12:00:00Z");

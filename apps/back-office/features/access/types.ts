@@ -36,4 +36,6 @@ export interface OrgSelectorItem {
   /** Propietario, administrador o docente: entra al panel. Estudiante: entra a su aula. */
   isStaff: boolean;
   summaryLine: string;
+  /** Solo en la opción «Mi perfil» del alumno: va al sitio público en vez de a un aula. */
+  href?: string;
 }

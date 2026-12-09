@@ -4,27 +4,7 @@ export const enrollmentStatus = z.enum(["PENDING", "OBSERVED", "ACTIVE", "COMPLE
 export const paymentMethod = z.enum(["YAPE", "PLIN", "TRANSFER"]);
 export const documentType = z.enum(["DNI", "CE"]);
 
-/** POST /api/v1/public/enrollments */
-export const createEnrollmentBody = z
-  .object({
-    courseId: z.string().min(1).max(64),
-    groupId: z.string().min(1).max(64).nullish(),
-    fullName: z.string().trim().min(3).max(120),
-    documentType: documentType.default("DNI"),
-    documentNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{8,12}$/, "Documento inválido"),
-    email: z.string().trim().toLowerCase().email().max(160),
-    phone: z.string().trim().min(6).max(20),
-    acceptedTerms: z.literal(true),
-  })
-  .refine((b) => (b.documentType === "DNI" ? b.documentNumber.length === 8 : true), {
-    message: "El DNI tiene 8 dígitos",
-    path: ["documentNumber"],
-  });
-export type CreateEnrollmentBody = z.input<typeof createEnrollmentBody>;
-
+/** Respuesta de POST /api/v1/me/enrollments (matrícula con sesión, ver me.ts). */
 export const createEnrollmentResponse = z.object({
   accessToken: z.string(),
   enrollmentId: z.string(),

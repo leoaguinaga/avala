@@ -161,7 +161,7 @@ Cada fase termina con: build verde, tests verdes, revisión en navegador a 1440 
 - Borrar `backend/` y la plantilla vieja de `back-office/` (te pido confirmación antes).
 
 ### Fase 2 · Back-Office: trasplante del servidor (sin UI nueva)
-> HECHA (8 dic 2026). Se movió lo que alcanza el grafo de imports desde aula, auth, API, `server/`, tests y scripts (143 archivos; `features/auth`, `for-orgs`, `landing` y los componentes públicos se quedan en legacy). Rutas: `(campus)/campus` → `(aula)/aula`, `/elegir-organizacion` → `/elegir-espacio`, `/cuenta` dentro de `(aula)`; 308 desde las viejas y `/mi-aprendizaje/*`. `/` redirige a `/aula`. Los 12 `style` con propiedades pasaron a variables CSS (`w-(--w)`, `bg-org`, `text-(--org-fg)`); `server/pdf` queda fuera de `check:styles` (es `@react-pdf`, no CSS). `cacheComponents` apagado hasta la Fase 6 (el código usa `dynamic = "force-dynamic"`). Verificado: `prisma migrate status` al día (6 migraciones, misma base), 72/72 tests, build con Turbopack, login con usuario del seed y las 12 páginas del aula en 200, a 1440 y 390 px. Los enlaces «Cursos / Verificar» del aula usan `NEXT_PUBLIC_SITE_URL`.
+> HECHA (8 dic 2026). Se movió lo que alcanza el grafo de imports desde aula, auth, API, `server/`, tests y scripts (143 archivos; `features/auth`, `for-orgs`, `landing` y los componentes públicos se quedan en legacy). Rutas: `(campus)/campus` → `(aula)/aula`, `/elegir-organizacion` → `/elegir-espacio`, `/cuenta` dentro de `(aula)`; 308 desde las viejas y `/mi-aprendizaje/*`. `/` redirige a `/aula`. Los 12 `style` con propiedades pasaron a variables CSS (`w-(--w)`, `bg-org`, `text-(--org-fg)`); `server/pdf` queda fuera de `check:styles` (es `@react-pdf`, no CSS). `cacheComponents` apagado hasta la Fase 7 (el código usa `dynamic = "force-dynamic"`). Verificado: `prisma migrate status` al día (6 migraciones, misma base), 72/72 tests, build con Turbopack, login con usuario del seed y las 12 páginas del aula en 200, a 1440 y 390 px. Los enlaces «Cursos / Verificar» del aula usan `NEXT_PUBLIC_SITE_URL`.
 Mover desde `front-office/` (el viejo) a `apps/back-office/`, tal cual:
 `prisma/` (con migraciones), `server/`, `lib/`, `features/` no públicas (`access`, `assignments`, `campus`, `classroom`, `courses-management`, `certificates-management`, `help-desk`, `learning`, `profile`, `public-profile` settings, `auth`), `components/ui`, `tests/`, `scripts/`, `app/api/*`, `app/(campus)`, rutas de auth, `proxy.ts`.
 - Renombrar rutas al nuevo mapa (`/campus` → `/aula`, etc.) con redirecciones 308 desde las viejas.
@@ -214,7 +214,7 @@ Por cada página: traducir su `_styles/*.css` a Tailwind, comparar con el protot
 >
 > Lighthouse móvil sobre el build de Vercel servido en local (sin compresión): `/` 89 · 97 · 100 · 100 con 4 KB de JS inicial (el catálogo es `client:visible`); `/cursos` 81 · 96 · 100 · 100 con 77 KB gz (React + catálogo, `client:load`); `/v/[codigo]` 96 · 96 · 100 · 63 (el 63 es el `noindex` intencional); `/o/[slug]` 97 · 100 · 100 · 100. El único aviso de accesibilidad es el contraste del cuadrado de marca (inicial blanca sobre el color de la organización): es un logotipo, exento en WCAG 1.4.3.
 >
-> Pendiente: dominio definitivo (`SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, cookie y CORS); restos de «Certifox» en el aula (se rehace en la Fase 6); `requestEnrollment` del servicio solo lo usan los tests.
+> Pendiente: dominio definitivo (`SITE_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, cookie y CORS); restos de «Certifox» en el aula (se rehace en la Fase 7); `requestEnrollment` del servicio solo lo usan los tests.
 
 - Redirecciones, `sitemap`, `robots` y `noindex` ya están (Fase 4); revisar que el dominio definitivo (`site`) quede bien en ambos.
 - Lighthouse en `/`, `/cursos` y `/v/[codigo]` (objetivo: JS inicial de `/` < 50 KB).
@@ -222,7 +222,41 @@ Por cada página: traducir su `_styles/*.css` a Tailwind, comparar con el protot
 - `check:styles` en verde en ambos proyectos.
 - Archivar el `front-office/` viejo (queda en git, tag `pre-migracion`).
 
-### Fase 6 · Desarrollo nuevo en el Back-Office
+### Fase 6 · Cuenta primero y sesión del alumno en el Front-Office — PRIORIDAD
+> Aprobada (8 dic 2026). Prototipo: `docs/propuestas/cuenta.html` (estados en la barra inferior). La pantalla de ingreso ya está hecha en `features/access/components/login-flow.tsx` y es la referencia: no se rediseña.
+
+**Qué cambia.** Hoy la cuenta nace dentro de la matrícula. Pasa a ser al revés: el alumno crea su cuenta (una vez, con DNI) y después se matricula en los cursos que quiera. La matrícula deja de pedir datos.
+
+Flujos:
+1. **Crear cuenta** (`app.*/registro`, junto a `/ingresar`): DNI → nombre de RENIEC (Decolecta, ya existe `identity/dni`), «No tengo DNI» → carné de extranjería + nombres y apellidos a mano, mismo aviso si RENIEC no responde; correo, celular, contraseña y aceptación. Después, **código de 6 números al correo** (reusar `server/email/` y `access-email.service`); la cuenta no puede matricularse hasta confirmarlo.
+2. **Ingresar** (`login-flow.tsx`): «¿Primera vez en Avala? → Regístrate». Tras ingresar:
+   - alumno sin cursos → su perfil en el Front-Office;
+   - alumno con cursos → `/elegir-espacio` con «Mi aula» y «Mi perfil» (+ «Recordar mi elección»);
+   - docente → `/elegir-espacio` con «Panel» y «Mi aula» como hoy. **Por ahora solo el alumno tiene sesión visible en el sitio público.**
+3. **Matricularme** en `/o/[slug]/cursos/[curso]`:
+   - sin sesión → `app.*/ingresar?from=<url del curso>&grupo=<id>` (con aviso del curso arriba; «Regístrate» conserva `from`). Al terminar vuelve al curso con la hoja abierta en el pago.
+   - con sesión → la hoja abre **directo en el pago**: 2 pasos (Pago · Comprobante) + Listo. Arriba: «Te matriculas como … · No soy yo». El consentimiento a la organización pasa a una línea informativa.
+4. **Mi perfil con sesión** (`/mi-perfil` o `/p/[usuario]` del dueño; SSR, `private, no-store`): pestañas *Mis cursos* (activos, pago en revisión, cursos sugeridos; vacío para cuentas nuevas), *Certificados* (público/privado y qué se muestra, lo de `perfil.html`) y *Mis datos* (nombre y DNI de RENIEC sin editar; correo con código, celular, titular, contraseña). «Ver como público» abre `/p/[usuario]`. Al terminar una matrícula se vuelve aquí.
+5. **Nav del sitio público:** sin sesión «Ingresar» + «Pedir una demo»; con sesión de alumno, menú con avatar (Mi perfil, Mi aula, Cerrar sesión).
+
+Trabajo técnico:
+- **Sesión en Astro:** cookie de Better Auth en el dominio padre (`.avala.pe`; en local, ambos en `localhost`). Las páginas cacheadas no la leen: el menú de cuenta y la caja de matrícula son islas que preguntan a un endpoint propio de Astro (`/api/me`), que reenvía la cookie a `GET /api/v1/me` del lado del servidor (se mantiene «el navegador nunca llama a la API»). `/api/v1/me` devuelve solo lo necesario: nombre, iniciales, si es alumno, número de cursos, `no-store`.
+- **Servicio de matrícula:** `createEnrollment` toma al alumno de la sesión (no del formulario); se retiran del checkout los campos DNI/nombre/celular/correo y la consulta de DNI se va al registro. Test: no se puede matricular sin sesión ni con correo sin confirmar; una matrícula por grupo y alumno.
+- **Registro:** modelo de usuario con DNI o carné, nombre según RENIEC y `emailVerified`; código con vencimiento e intentos limitados (`server/rate-limit.ts`). Migración para las matrículas antiguas: sus datos ya están en `User`.
+- **Redirecciones:** `from` solo acepta URLs del propio sitio (evitar redirección abierta).
+- `/m/[token]` sigue existiendo para quien tenga el enlace del correo, pero el seguimiento normal pasa a *Mis cursos*.
+
+Cierre: los flujos de `cuenta.html` funcionando de punta a punta en local (crear → código → perfil; curso sin sesión → ingresar → pago → comprobante → perfil; curso con sesión → pago), tests del servicio, revisión a 1440 y 390 px, `check:styles` limpio.
+
+**Avance (8 dic 2026).** Hecho y probado de punta a punta en local (Playwright, 1440 y 390 px):
+- Registro en `app.*/registrate` (`registration.service.ts`): DNI con RENIEC o carné con nombre a mano; los datos esperan en `verifications` (contraseña ya cifrada) hasta confirmar el código de 6 números (15 min, 5 intentos, reenvío cada 45 s). Nada se escribe en `users` antes de probar el correo. Un documento, una cuenta. `users.phone` nuevo (migración `20261208120000_cuenta_primero`).
+- Después de ingresar: alumno sin cursos → `/mi-perfil`; alumno con cursos → elegir entre sus aulas y «Mi perfil»; docente igual que antes. `from` validado con `lib/safe-return.ts`. Aviso del curso arriba de Ingresar y Regístrate (`return-context.tsx`).
+- API: `GET /api/v1/me`, `POST /api/v1/me/enrollments`, `GET /api/v1/me/profile` (clave de servicio + cookie). Se retiraron `POST /public/enrollments` y `POST /public/identity/dni`. `requestEnrollmentForUser` exige correo confirmado.
+- Front-Office: `/api/me` y `/api/salir` (mismo origen), menú de cuenta en el nav, hoja de matrícula sin formulario (sin sesión → Ingresar y vuelve con `?matricula=`; con sesión → Pago · Comprobante · Listo) y `/mi-perfil` (SSR, `private, no-store`).
+
+Pendiente de esta fase: editar celular/correo/contraseña desde *Mis datos* (hoy enlaza a `/aula/perfil`, que no edita el celular); interruptores de certificados dentro de *Mi perfil* (hoy enlaza a `/cuenta/perfil-publico`); «Recordar mi elección» no guarda la opción «Mi perfil»; en producción, `AUTH_COOKIE_DOMAIN=.avala.pe`.
+
+### Fase 7 · Desarrollo nuevo en el Back-Office
 Ya sobre la base limpia: aula estudiante y docente desde los diseños de Figma, panel de organización, y admin FoxCode al final.
 
 ---

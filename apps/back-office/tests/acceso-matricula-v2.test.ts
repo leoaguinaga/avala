@@ -3,9 +3,10 @@ import { validatePasswordRules, maskEmail } from "../lib/password-rules";
 import { acceptInvitationToken } from "../server/services/access.service";
 import {
   observeEnrollmentPayment,
-  requestCourseEnrollmentV2,
+  requestEnrollmentForUser,
   submitEnrollmentPaymentReceipt,
 } from "../server/services/enrollment.service";
+import { membershipLookup } from "./mocks/memberships";
 import { AuthorizationError, assertOrgRole } from "../server/policies";
 import { db } from "../server/db";
 
@@ -28,6 +29,7 @@ vi.mock("@/server/db", () => {
       },
       organizationMember: {
         upsert: vi.fn(),
+        findUnique: vi.fn(),
       },
       course: {
         findUnique: vi.fn(),
@@ -180,82 +182,9 @@ describe("Avala Acceso & Matrícula v2", () => {
     });
   });
 
-  describe("requestCourseEnrollmentV2", () => {
-    beforeEach(() => {
-      vi.mocked(db.courseGroup.findMany).mockResolvedValue([]);
-    });
-    it("rechaza DNI distinto de 8 dígitos", async () => {
-      await expect(
-        requestCourseEnrollmentV2({
-          courseId: "c1",
-          fullName: "Rosa Quispe Huamán",
-          documentNumber: "4589",
-          email: "rosa@avala.pe",
-          phone: "987654321",
-          acceptedTerms: true,
-        }),
-      ).rejects.toThrow("8 dígitos");
-    });
-
-    it("crea matrícula PENDING con reserva de 48h y accessToken", async () => {
-      const now = new Date("2026-11-22T15:00:00.000Z");
-      vi.mocked(db.course.findUnique).mockResolvedValue({
-        id: "c1",
-        slug: "trabajos-en-altura-nivel-1",
-        title: "Trabajos en Altura · Nivel 1",
-        published: true,
-        organization: { id: "org-1", name: "Altura Segura" },
-      } as never);
-      vi.mocked(db.user.findUnique).mockResolvedValue(null);
-      vi.mocked(db.user.create).mockResolvedValue({
-        id: "u-rosa",
-        email: "rosa.quispe@avala.pe",
-        name: "Rosa Quispe Huamán",
-      } as never);
-      vi.mocked(db.enrollment.findUnique).mockResolvedValue(null);
-      vi.mocked(db.enrollment.create).mockResolvedValue({
-        id: "enr-new",
-        accessToken: "mocked-token",
-      } as never);
-
-      const res = await requestCourseEnrollmentV2({
-        courseId: "c1",
-        fullName: "Rosa Quispe Huamán",
-        documentNumber: "45895821",
-        email: "rosa.quispe@avala.pe",
-        phone: "987 654 321",
-        acceptedTerms: true,
-        now,
-      });
-
-      expect(res.enrollmentId).toBe("enr-new");
-      expect(res.accessToken).toMatch(/^[a-f0-9]{32}$/);
-
-      const expectedReserve = new Date(now.getTime() + 48 * 60 * 60 * 1000);
-      expect(db.enrollment.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            userId: "u-rosa",
-            courseId: "c1",
-            status: "PENDING",
-            reservedUntil: expectedReserve,
-          }),
-        }),
-      );
-    });
-  });
-
-  describe("requestCourseEnrollmentV2 con grupos y carné", () => {
+  describe("requestEnrollmentForUser (cuenta primero)", () => {
     const now = new Date("2026-12-01T15:00:00.000Z");
-    const base = {
-      courseId: "c1",
-      fullName: "Rosa Quispe Huamán",
-      documentNumber: "45895821",
-      email: "rosa.quispe@avala.pe",
-      phone: "987654321",
-      acceptedTerms: true,
-      now,
-    };
+    const base = { userId: "u-rosa", courseId: "c1", now };
     const group = (over: Record<string, unknown> = {}) => ({
       id: "g-dic",
       seats: 20,
@@ -266,13 +195,16 @@ describe("Avala Acceso & Matrícula v2", () => {
     });
 
     beforeEach(() => {
+      vi.mocked(db.user.findUnique).mockResolvedValue({
+        id: "u-rosa",
+        emailVerified: true,
+      } as never);
       vi.mocked(db.course.findUnique).mockResolvedValue({
         id: "c1",
         published: true,
         organization: null,
       } as never);
-      vi.mocked(db.user.findUnique).mockResolvedValue(null);
-      vi.mocked(db.user.create).mockResolvedValue({ id: "u-rosa" } as never);
+      vi.mocked(db.courseGroup.findMany).mockResolvedValue([]);
       vi.mocked(db.enrollment.findUnique).mockResolvedValue(null);
       vi.mocked(db.enrollment.create).mockResolvedValue({
         id: "enr-new",
@@ -280,14 +212,64 @@ describe("Avala Acceso & Matrícula v2", () => {
       } as never);
     });
 
+    it("no matricula sin cuenta", async () => {
+      vi.mocked(db.user.findUnique).mockResolvedValue(null);
+      await expect(requestEnrollmentForUser(base)).rejects.toThrow("Ingresa a tu cuenta");
+      expect(db.enrollment.create).not.toHaveBeenCalled();
+    });
+
+    it("no matricula con el correo sin confirmar", async () => {
+      vi.mocked(db.user.findUnique).mockResolvedValue({
+        id: "u-rosa",
+        emailVerified: false,
+      } as never);
+      await expect(requestEnrollmentForUser(base)).rejects.toThrow("Confirma tu correo");
+      expect(db.enrollment.create).not.toHaveBeenCalled();
+    });
+
+    it("crea matrícula PENDING a nombre de la sesión, con reserva de 48 h y accessToken", async () => {
+      const res = await requestEnrollmentForUser(base);
+      expect(res.enrollmentId).toBe("enr-new");
+      expect(res.accessToken).toMatch(/^[a-f0-9]{32}$/);
+      expect(db.user.create).not.toHaveBeenCalled();
+      expect(db.enrollment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            userId: "u-rosa",
+            courseId: "c1",
+            status: "PENDING",
+            reservedUntil: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+          }),
+        }),
+      );
+    });
+
+    it("una matrícula por curso y alumno: si ya existe, devuelve la misma", async () => {
+      vi.mocked(db.enrollment.findUnique).mockResolvedValue({
+        id: "enr-old",
+        status: "PENDING",
+        groupId: null,
+        accessToken: "tok-existente",
+        reservedUntil: new Date("2026-12-02T15:00:00.000Z"),
+      } as never);
+      const res = await requestEnrollmentForUser(base);
+      expect(res).toMatchObject({ enrollmentId: "enr-old", accessToken: "tok-existente" });
+      expect(db.enrollment.create).not.toHaveBeenCalled();
+    });
+
+    it("rechaza un curso no publicado", async () => {
+      vi.mocked(db.course.findUnique).mockResolvedValue({ id: "c1", published: false } as never);
+      await expect(requestEnrollmentForUser(base)).rejects.toThrow("no está disponible");
+    });
+
     it("exige elegir grupo si el curso tiene grupos publicados", async () => {
       vi.mocked(db.courseGroup.findMany).mockResolvedValue([group()] as never);
-      await expect(requestCourseEnrollmentV2(base)).rejects.toThrow("Elige un grupo");
+      await expect(requestEnrollmentForUser(base)).rejects.toThrow("Elige un grupo");
     });
 
     it("guarda el grupo elegido en la matrícula", async () => {
       vi.mocked(db.courseGroup.findMany).mockResolvedValue([group()] as never);
-      const res = await requestCourseEnrollmentV2({ ...base, groupId: "g-dic" });
+      const res = await requestEnrollmentForUser({ ...base, groupId: "g-dic" });
       expect(res.status).toBe("PENDING");
       expect(db.enrollment.create).toHaveBeenCalledWith(
         expect.objectContaining({ data: expect.objectContaining({ groupId: "g-dic" }) }),
@@ -296,14 +278,14 @@ describe("Avala Acceso & Matrícula v2", () => {
 
     it("rechaza un grupo sin cupos o con la matrícula cerrada", async () => {
       vi.mocked(db.courseGroup.findMany).mockResolvedValue([group({ seats: 3 })] as never);
-      await expect(requestCourseEnrollmentV2({ ...base, groupId: "g-dic" })).rejects.toThrow(
+      await expect(requestEnrollmentForUser({ ...base, groupId: "g-dic" })).rejects.toThrow(
         "no tiene cupos",
       );
 
       vi.mocked(db.courseGroup.findMany).mockResolvedValue([
         group({ enrollmentClosesAt: new Date("2026-11-30T00:00:00.000Z") }),
       ] as never);
-      await expect(requestCourseEnrollmentV2({ ...base, groupId: "g-dic" })).rejects.toThrow(
+      await expect(requestEnrollmentForUser({ ...base, groupId: "g-dic" })).rejects.toThrow(
         "ya cerró",
       );
     });
@@ -317,38 +299,26 @@ describe("Avala Acceso & Matrícula v2", () => {
         accessToken: "tok",
         reservedUntil: new Date("2026-12-02T15:00:00.000Z"),
       } as never);
-      const res = await requestCourseEnrollmentV2({ ...base, groupId: "g-dic" });
+      const res = await requestEnrollmentForUser({ ...base, groupId: "g-dic" });
       expect(res.enrollmentId).toBe("enr-old");
-    });
-
-    it("acepta carné de extranjería de 9 a 12 dígitos", async () => {
-      vi.mocked(db.courseGroup.findMany).mockResolvedValue([]);
-      await expect(
-        requestCourseEnrollmentV2({ ...base, documentType: "CE", documentNumber: "12345" }),
-      ).rejects.toThrow("carné");
-      await requestCourseEnrollmentV2({ ...base, documentType: "CE", documentNumber: "001234567" });
-      expect(db.user.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ documentType: "CE", documentNumber: "001234567" }),
-        }),
-      );
     });
   });
 
   describe("observeEnrollmentPayment y submitEnrollmentPaymentReceipt", () => {
-    const ownerSession = {
-      user: { id: "inst-1", email: "docente@avala.pe", role: "INSTRUCTOR" },
-    };
-    const alienSession = {
-      user: { id: "inst-other", email: "otro@avala.pe", role: "INSTRUCTOR" },
-    };
+    // Plan 004: observar pagos es de la organización. inst-1 es ADMIN de org-1; inst-other es
+    // docente del curso pero no puede observar.
+    const ownerSession = { user: { id: "inst-1", email: "admin@avala.pe" } };
+    const alienSession = { user: { id: "inst-other", email: "docente@avala.pe" } };
 
-    it("exige autorización del docente dueño y motivo mínimo de 10 caracteres al observar", async () => {
+    it("exige autorización de la organización y motivo mínimo de 10 caracteres al observar", async () => {
+      vi.mocked(db.organizationMember.findUnique).mockImplementation(
+        membershipLookup({ "org-1:inst-1": "ADMIN", "org-1:inst-other": "INSTRUCTOR" }) as never,
+      );
       vi.mocked(db.enrollment.findUnique).mockResolvedValue({
         id: "enr-1",
         status: "PENDING",
         user: { email: "diego@avala.pe", name: "Diego Paredes" },
-        course: { title: "SSOMA", instructorId: "inst-1" },
+        course: { title: "SSOMA", organizationId: "org-1", instructorId: "inst-other" },
       } as never);
 
       await expect(

@@ -21,7 +21,7 @@ export function orgInitials(name: string, initials?: string | null): string {
 export async function listPublicCourseCards(organizationId?: string): Promise<PublicCourseCard[]> {
   const now = new Date();
   const courses = await db.course.findMany({
-    where: { published: true, organizationId: organizationId ?? { not: null } },
+    where: { published: true, ...(organizationId ? { organizationId } : {}) },
     orderBy: { createdAt: "desc" },
     include: {
       organization: { select: { slug: true, name: true, initials: true, accentColor: true } },
@@ -34,39 +34,32 @@ export async function listPublicCourseCards(organizationId?: string): Promise<Pu
     },
   });
 
-  return courses
-    .filter((c) => c.organization)
-    .map((c) => {
-      const g = c.groups[0];
-      const seatsLeft = g?.seats != null ? Math.max(0, g.seats - g._count.enrollments) : null;
-      const isNew =
-        /nuevo/i.test(c.badge ?? "") ||
-        now.getTime() - c.createdAt.getTime() < NEW_DAYS * 86_400_000;
-      const price = g?.pricePen ?? c.pricePen;
-      return {
-        id: c.id,
-        slug: c.slug,
-        title: c.title,
-        category: c.category,
-        hours: c.hours,
-        modality: g?.modality ?? c.modality,
-        pricePen: price != null ? Number(price) : null,
-        tag:
-          seatsLeft != null && seatsLeft > 0 && seatsLeft <= FEW_SEATS
-            ? "few"
-            : isNew
-              ? "new"
-              : null,
-        seatsLeft,
-        nextStart: g ? g.startsAt.toISOString() : null,
-        org: {
-          slug: c.organization!.slug,
-          name: c.organization!.name,
-          initials: orgInitials(c.organization!.name, c.organization!.initials),
-          color: c.organization!.accentColor || "#2A2A28",
-        },
-      } satisfies PublicCourseCard;
-    });
+  return courses.map((c) => {
+    const g = c.groups[0];
+    const seatsLeft = g?.seats != null ? Math.max(0, g.seats - g._count.enrollments) : null;
+    const isNew =
+      /nuevo/i.test(c.badge ?? "") || now.getTime() - c.createdAt.getTime() < NEW_DAYS * 86_400_000;
+    const price = g?.pricePen ?? c.pricePen;
+    return {
+      id: c.id,
+      slug: c.slug,
+      title: c.title,
+      category: c.category,
+      hours: c.hours,
+      modality: g?.modality ?? c.modality,
+      pricePen: price != null ? Number(price) : null,
+      tag:
+        seatsLeft != null && seatsLeft > 0 && seatsLeft <= FEW_SEATS ? "few" : isNew ? "new" : null,
+      seatsLeft,
+      nextStart: g ? g.startsAt.toISOString() : null,
+      org: {
+        slug: c.organization.slug,
+        name: c.organization.name,
+        initials: orgInitials(c.organization.name, c.organization.initials),
+        color: c.organization.accentColor || "#2A2A28",
+      },
+    } satisfies PublicCourseCard;
+  });
 }
 
 /** Catálogo de una organización por su slug. `null` si la organización no existe. */

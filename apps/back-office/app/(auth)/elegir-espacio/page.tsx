@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/auth";
-import { getUserOrganizationsForSelector } from "@/server/services/access.service";
+import { getUserOrganizationsForSelector, spacesFor } from "@/server/services/access.service";
 import { AuthShell } from "@/features/access/components/auth-shell";
 import { ChooseSpacePage } from "@/features/access/components/spaces";
 
@@ -18,11 +18,13 @@ export default async function ElegirOrganizacionPage() {
   if (!session?.user) redirect("/ingresar?from=/elegir-espacio");
 
   const data = await getUserOrganizationsForSelector(session);
-  if (data.organizations.length <= 1) redirect("/aula");
+  const spaces = spacesFor(data);
+  if (spaces.length === 1 && spaces[0]?.href) redirect(spaces[0].href);
+  if (spaces.length <= 1) redirect("/aula");
 
   return (
     <AuthShell>
-      <ChooseSpacePage firstName={data.firstName} organizations={data.organizations} />
+      <ChooseSpacePage firstName={data.firstName} organizations={spaces} />
     </AuthShell>
   );
 }

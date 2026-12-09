@@ -2,9 +2,13 @@
 
 import { getSession } from "@/server/auth";
 import { setActiveOrganizationCookie } from "@/server/org-context";
+import { safeReturnTo, isExternalReturn } from "@/lib/safe-return";
+import { siteHref } from "@/lib/site-url";
 import {
   acceptInvitationToken,
   getUserOrganizationsForSelector,
+  isStudentOnly,
+  spacesFor,
   requestPasswordReset,
   resendExpiredInvitation,
   resetPasswordWithToken,
@@ -81,13 +85,6 @@ export async function selectOrganizationAction(organizationId: string, rememberA
   }
 }
 
-/** Ruta interna segura (evita redirecciones abiertas como «//otro-sitio.com»). */
-function safeNext(requestedNext?: string | null): string | null {
-  return requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//")
-    ? requestedNext
-    : null;
-}
-
 /** Texto de la pantalla «Entrando» para un espacio. */
 function enteringCopy(org: OrgSelectorItem | undefined) {
   if (!org) return { lead: "Entrando a tu aula…", note: null };
@@ -102,13 +99,16 @@ export type PostLoginState =
   | { kind: "choose"; firstName: string; organizations: OrgSelectorItem[] };
 
 /**
- * Qué hacer justo después de iniciar sesión: elegir espacio (si hay dos o más y no hay uno
- * recordado) o entrar directo. Deja fijada la organización activa cuando se entra directo.
+ * Qué hacer justo después de iniciar sesión:
+ * - con `from` (p. ej. la página de un curso al pulsar «Matricularme») → volver ahí;
+ * - alumno sin cursos → su perfil en el sitio público;
+ * - dos o más espacios y ninguno recordado → elegir;
+ * - si no, entrar directo (deja fijada la organización activa).
  */
 export async function getPostLoginStateAction(
   requestedNext?: string | null,
 ): Promise<PostLoginState> {
-  const next = safeNext(requestedNext);
+  const next = safeReturnTo(requestedNext);
   const session = await getSession();
   if (!session) {
     return { kind: "enter", firstName: "", to: "/ingresar", lead: "", note: null };
@@ -116,8 +116,29 @@ export async function getPostLoginStateAction(
 
   try {
     const data = await getUserOrganizationsForSelector(session);
-    if (!next && data.organizations.length >= 2 && !data.defaultOrganizationId) {
-      return { kind: "choose", firstName: data.firstName, organizations: data.organizations };
+    const studentOnly = isStudentOnly(data.organizations);
+
+    if (next && isExternalReturn(next)) {
+      return {
+        kind: "enter",
+        firstName: data.firstName,
+        to: next,
+        lead: /\/cursos\//.test(next) ? "Volviendo a tu matrícula…" : "Volviendo a Avala…",
+        note: null,
+      };
+    }
+    if (!next && studentOnly && data.enrollmentCount === 0) {
+      return {
+        kind: "enter",
+        firstName: data.firstName,
+        to: siteHref("/mi-perfil"),
+        lead: "Entrando a tu perfil…",
+        note: null,
+      };
+    }
+    const spaces = spacesFor(data);
+    if (!next && spaces.length >= 2 && !data.defaultOrganizationId) {
+      return { kind: "choose", firstName: data.firstName, organizations: spaces };
     }
     const active =
       data.organizations.find((o) => o.organizationId === data.defaultOrganizationId) ??
@@ -143,9 +164,8 @@ export async function getPostLoginStateAction(
 export async function resolvePostLoginRedirectAction(
   requestedNext?: string | null,
 ): Promise<string> {
-  if (requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//")) {
-    return requestedNext;
-  }
+  const next = safeReturnTo(requestedNext);
+  if (next) return next;
 
   try {
     const session = await getSession();

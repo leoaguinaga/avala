@@ -1,9 +1,16 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db } from "@/server/db";
-import { assertCanManageCourse, SessionContext } from "@/server/policies";
+import {
+  ORG_ADMIN_ROLES,
+  assertOrgAdmin,
+  staffEnrollmentScope,
+  type SessionContext,
+} from "@/server/policies";
+import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import { env } from "@/lib/env";
 import { maskEmail } from "@/lib/password-rules";
+import { notifyEnrollmentActivated } from "@/server/services/access-email.service";
 import type {
   EnrollmentCheckoutDto,
   EnrollmentCheckoutStage,
@@ -85,7 +92,6 @@ export async function requestEnrollment(params: RequestEnrollmentParams) {
         data: {
           email: cleanEmail,
           name: studentName.trim(),
-          role: "STUDENT",
         },
       });
       userId = newUser.id;
@@ -126,7 +132,7 @@ export async function requestEnrollment(params: RequestEnrollmentParams) {
 
 /**
  * Confirma el pago de una matrícula pasando su estado a ACTIVE y registrando en AuditLog (RF-06 / R2 / AC-12).
- * Solo el docente propietario puede ejecutar esta confirmación.
+ * Solo la organización (OWNER/ADMIN) confirma pagos; el docente no (plan 004 §1).
  */
 export async function confirmEnrollmentPayment(
   session: SessionContext,
@@ -146,12 +152,15 @@ export async function confirmEnrollmentPayment(
     throw new Error("Matrícula no encontrada");
   }
 
-  // 2. Regla R2 / AC-12: Autorizar por policy que el instructor autenticado sea dueño del curso
-  assertCanManageCourse(session, enrollment.course.instructorId);
+  // 2. Regla R2 / AC-12: solo la organización dueña del curso
+  assertOrgAdmin(
+    await requireOrgRole(session, enrollment.course.organizationId, ORG_ADMIN_ROLES),
+    enrollment.course.organizationId,
+  );
 
-  // 3. Idempotencia: Si ya está ACTIVE o COMPLETED, simplemente retorna
+  // 3. Idempotencia: Si ya está ACTIVE o COMPLETED, simplemente retorna (sin reenviar correos)
   if (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") {
-    return enrollment;
+    return { ...enrollment, accessEmail: null };
   }
 
   // 4. Actualizar a ACTIVE
@@ -180,33 +189,29 @@ export async function confirmEnrollmentPayment(
     },
   });
 
-  return updatedEnrollment;
+  // 6. Acceso del alumno por correo: invitación para crear contraseña o aviso de curso habilitado.
+  const accessEmail = await notifyEnrollmentActivated(enrollment.id);
+
+  return { ...updatedEnrollment, accessEmail };
 }
 
 /**
- * Obtiene la lista de matrículas de los cursos del instructor autenticado (RF-11).
+ * Matrículas que ve el equipo en la organización activa (RF-11): la organización, todas; el docente,
+ * solo las de sus grupos (plan 004 §1).
  */
 export async function getInstructorEnrollments(
   session: SessionContext,
   statusFilter?: "ALL" | "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED",
 ) {
-  const instructorId = session.user.id;
-
-  const whereClause: {
-    course: { instructorId: string };
-    status?: "PENDING" | "OBSERVED" | "ACTIVE" | "COMPLETED";
-  } = {
-    course: {
-      instructorId,
-    },
-  };
-
-  if (statusFilter && statusFilter !== "ALL") {
-    whereClause.status = statusFilter;
-  }
+  const access = await requireActiveOrgRole(session);
 
   const enrollments = await db.enrollment.findMany({
-    where: whereClause,
+    where: {
+      AND: [
+        staffEnrollmentScope(access),
+        statusFilter && statusFilter !== "ALL" ? { status: statusFilter } : {},
+      ],
+    },
     include: {
       user: true,
       course: true,
@@ -273,102 +278,37 @@ function buildWhatsAppUrl(params: {
 }
 
 /**
- * Solicita una matrícula v2 (Figma 08 · Matrícula R2):
- * Valida DNI de 8 dígitos, crea/reutiliza usuario y genera reserva de 48h con accessToken único.
+ * Matrícula del alumno con sesión (Fase 6 · cuenta primero). La persona sale de la sesión, no de un
+ * formulario: nombre, documento, correo y celular ya están en su cuenta. Reserva el cupo 48 h y
+ * devuelve el token de /m/:token para el pago. Una matrícula por curso y alumno: si ya existe, la
+ * devuelve (y cambia de grupo si aún no está pagada).
  */
-export async function requestCourseEnrollmentV2(params: {
+export async function requestEnrollmentForUser(params: {
+  userId: string;
   courseId: string;
-  fullName: string;
-  documentNumber: string;
-  email: string;
-  phone: string;
-  acceptedTerms: boolean;
-  /** "DNI" (8 dígitos) o "CE" (carné de extranjería, 9 a 12 dígitos). */
-  documentType?: "DNI" | "CE";
   /** Grupo elegido. Obligatorio si el curso tiene grupos publicados. */
   groupId?: string | null;
-  currentUserId?: string;
   now?: Date;
 }): Promise<RequestEnrollmentV2Result> {
-  if (!params.acceptedTerms) {
-    throw new Error("Debes aceptar los términos y la política de privacidad.");
-  }
-
-  const cleanName = params.fullName.trim();
-  if (cleanName.length < 3) {
-    throw new Error("Ingresa tus nombres y apellidos completos.");
-  }
-
-  const docType = params.documentType === "CE" ? "CE" : "DNI";
-  const cleanDni = params.documentNumber.replace(/\D/g, "");
-  if (docType === "DNI" && !/^\d{8}$/.test(cleanDni)) {
-    throw new Error("Ingresa un DNI válido de 8 dígitos.");
-  }
-  if (docType === "CE" && !/^\d{9,12}$/.test(cleanDni)) {
-    throw new Error("Revisa el número de tu carné de extranjería.");
-  }
-
-  const cleanEmail = params.email.toLowerCase().trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    throw new Error("Ingresa un correo electrónico válido.");
-  }
-
-  const cleanPhoneDigits = params.phone.replace(/\D/g, "");
-  if (cleanPhoneDigits.length < 9) {
-    throw new Error("Ingresa un número de celular válido (mínimo 9 dígitos).");
+  const user = await db.user.findUnique({
+    where: { id: params.userId },
+    select: { id: true, emailVerified: true },
+  });
+  if (!user) throw new Error("Ingresa a tu cuenta para matricularte.");
+  if (!user.emailVerified) {
+    throw new Error("Confirma tu correo antes de matricularte. Revisa el código que te enviamos.");
   }
 
   const course = await db.course.findUnique({
     where: { id: params.courseId },
     include: { organization: true },
   });
-
   if (!course || !course.published) {
     throw new Error("El curso solicitado no está disponible para matrícula.");
   }
 
   const now = params.now ?? new Date();
-
-  let userId = params.currentUserId;
-
-  if (userId) {
-    const loggedUser = await db.user.findUnique({ where: { id: userId } });
-    if (!loggedUser) {
-      userId = undefined;
-    } else if (!loggedUser.documentNumber) {
-      await db.user.update({
-        where: { id: loggedUser.id },
-        data: { documentType: docType, documentNumber: cleanDni },
-      });
-    }
-  }
-
-  if (!userId) {
-    const existingUser = await db.user.findUnique({
-      where: { email: cleanEmail },
-    });
-
-    if (existingUser) {
-      userId = existingUser.id;
-      if (!existingUser.documentNumber) {
-        await db.user.update({
-          where: { id: existingUser.id },
-          data: { documentType: docType, documentNumber: cleanDni },
-        });
-      }
-    } else {
-      const createdUser = await db.user.create({
-        data: {
-          email: cleanEmail,
-          name: cleanName,
-          role: "STUDENT",
-          documentType: docType,
-          documentNumber: cleanDni,
-        },
-      });
-      userId = createdUser.id;
-    }
-  }
+  const userId = user.id;
 
   const reservedUntil = new Date(now.getTime() + 48 * 60 * 60 * 1000);
 
@@ -659,7 +599,7 @@ export async function submitEnrollmentPaymentReceipt(params: {
 
 /**
  * Marca una matrícula en estado OBSERVED con un motivo claro (Figma R5 / Plan Lanzamiento §4).
- * Solo el docente dueño del curso puede observar pagos.
+ * Solo la organización (OWNER/ADMIN) puede observar pagos.
  */
 export async function observeEnrollmentPayment(
   session: SessionContext,
@@ -681,7 +621,10 @@ export async function observeEnrollmentPayment(
     throw new Error("Matrícula no encontrada");
   }
 
-  assertCanManageCourse(session, enrollment.course.instructorId);
+  assertOrgAdmin(
+    await requireOrgRole(session, enrollment.course.organizationId, ORG_ADMIN_ROLES),
+    enrollment.course.organizationId,
+  );
 
   if (enrollment.status === "ACTIVE" || enrollment.status === "COMPLETED") {
     throw new Error("No puedes observar una matrícula ya confirmada.");

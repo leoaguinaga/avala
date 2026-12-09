@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu cuenta · Avala</title>
+<meta name="description" content="Crea tu cuenta en Avala, matricúlate en cursos y muestra tus certificados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbfd;--bg-2:#f5f5f7;--ink:#1d1d1f;--ink-2:#424245;--muted:#6e6e73;--line:#d2d2d7;--line-2:#e8e8ed;
+  --link:#0066cc;--ok:#1a7f37;--ok-bg:#e9f6ec;--warn:#9a5b00;--warn-bg:#fdf3e1;--risk:#b42318;--risk-bg:#fdecea;--paper:#fffffe;
+  --acc:#c2410c;
+  --sans:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1);
+  --pad:clamp(20px,5vw,64px);--maxw:1200px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"ss01"}
+::selection{background:#1d1d1f;color:#fff}
+a{color:var(--link);text-underline-offset:.2em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:8px}
+[tabindex="-1"]:focus{outline:0}
+img,svg{display:block}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);letter-spacing:0}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- Botones ---------- */
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:999px;font:500 16px/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;color:inherit;background:none;transition:background .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease),opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ink);color:#fff}.btn-primary:hover{background:#000}
+.btn-ghost{border-color:var(--line);color:var(--ink)}.btn-ghost:hover{border-color:var(--ink)}
+.btn-sm{height:34px;padding:0 14px;font-size:14px}
+.btn[disabled]{cursor:default;opacity:.5}
+.btn-block{width:100%;height:50px}
+.btn .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:rot .7s linear infinite}
+.btn .ico{width:16px;height:16px}
+.lnk{border:0;background:none;padding:0;font:inherit;color:var(--link);cursor:pointer;text-decoration:none}
+.lnk:hover{text-decoration:underline}
+.lnk[disabled]{color:var(--muted);cursor:default;text-decoration:none}
+
+/* ---------- Navegación ---------- */
+.nav{position:sticky;top:12px;z-index:50;margin-top:12px;padding:0 var(--pad);pointer-events:none}
+.nav .wrap{pointer-events:auto;display:flex;align-items:center;height:52px;gap:28px;max-width:1040px;padding:0 8px 0 18px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(0,0,0,.07);box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -14px rgba(16,24,40,.22)}
+@media (prefers-reduced-transparency:reduce){.nav .wrap{background:#fff;backdrop-filter:none}}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:600;font-size:18px;letter-spacing:-.02em}
+.brand-mark{width:22px;height:22px}
+.nav-links{display:flex;gap:26px;margin:0;padding:0;list-style:none}
+.nav-links a{color:var(--ink-2);text-decoration:none;font-size:14px;white-space:nowrap}
+.nav-links a:hover{color:var(--ink)}
+@media (max-width:820px){.nav-links{display:none}}
+.nav-actions{margin-left:auto;display:flex;align-items:center;gap:16px}
+.nav-actions .plain{color:var(--ink-2);text-decoration:none;font-size:14px;white-space:nowrap;border:0;background:none;cursor:pointer;font-family:inherit;padding:0}
+.nav-actions .plain:hover{color:var(--ink)}
+@media (max-width:560px){.nav-actions .plain{display:none}}
+/* Con sesión */
+.me{position:relative}
+.me-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 4px;border-radius:999px;border:1px solid var(--line-2);background:#fff;cursor:pointer;font:500 14px var(--sans);color:var(--ink)}
+.me-btn:hover{border-color:var(--line)}
+.me-btn .ico{width:14px;height:14px;color:var(--muted);transition:transform .25s var(--ease-out)}
+.me-btn[aria-expanded="true"] .ico{transform:rotate(180deg)}
+.av-s{width:30px;height:30px;border-radius:50%;background:var(--c,#0f5f5c);color:#fff;display:grid;place-items:center;font:600 12px var(--sans)}
+.menu{position:absolute;right:0;top:calc(100% + 10px);width:270px;padding:8px;border-radius:18px;background:#fff;border:1px solid var(--line-2);box-shadow:0 24px 50px -20px rgba(16,24,40,.35);transform-origin:top right;animation:pop .22s var(--ease-out)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+.menu .who-m{padding:10px 12px 12px;border-bottom:1px solid var(--line-2);margin-bottom:6px}
+.menu .who-m b{display:block;font-size:15px;font-weight:500}
+.menu .who-m small{display:block;font-size:13px;color:var(--muted)}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:0;background:none;font:400 14px var(--sans);color:var(--ink);text-decoration:none;cursor:pointer;text-align:left}
+.menu a:hover,.menu button:hover{background:var(--bg-2)}
+.menu .ico{width:16px;height:16px;color:var(--ink-2)}
+.menu small.r{margin-left:auto;font-size:12px;color:var(--muted)}
+.menu hr{border:0;border-top:1px solid var(--line-2);margin:6px 0}
+
+/* ---------- Vistas ---------- */
+.view{animation:vin .42s var(--ease-out) both}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}}
+
+/* Auth (crear, verificar, ingresar, elegir) */
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(88px,10vw,128px)}
+.side{max-width:440px;width:100%;justify-self:center}
+.side h1{margin:0;font-size:clamp(34px,4vw,44px);font-weight:500;letter-spacing:-.04em;line-height:1.05;text-wrap:balance}
+.side .lead{margin:12px 0 0;color:var(--muted);font-size:17px;max-width:38ch;text-wrap:pretty}
+.side .lead b{color:var(--ink);font-weight:500}
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:24px;font-size:14px;color:var(--muted);text-decoration:none;border:0;background:none;padding:0;cursor:pointer;font-family:inherit}
+.back:hover{color:var(--ink)}
+.back .ico{width:14px;height:14px;transition:transform .25s var(--ease-out)}
+.back:hover .ico{transform:translateX(-3px)}
+.ctx{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg-2);margin-bottom:28px;font-size:14px;color:var(--ink-2)}
+.ctx .lg{width:40px;height:40px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center;font:600 13px var(--sans)}
+.ctx b{display:block;color:var(--ink);font-weight:500}
+
+form.fm{margin-top:28px;display:grid;gap:18px}
+.f{display:flex;flex-direction:column;gap:7px;min-width:0}
+.f-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.f label{font-size:14px;font-weight:500}
+.f-top .lnk{font-size:14px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:480px){.row2{grid-template-columns:1fr}}
+.box{position:relative;display:flex;align-items:center}
+.inp{height:50px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;font:400 16px var(--sans);color:var(--ink);width:100%;min-width:0;transition:border-color .2s,box-shadow .2s}
+.inp:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgba(29,29,31,.08)}
+.inp.mono{font-family:var(--mono);letter-spacing:.04em}
+.box .inp.pw{padding-right:84px}
+.eye{position:absolute;right:6px;height:38px;padding:0 12px;border:0;border-radius:9px;background:none;font:500 13px var(--sans);color:var(--ink-2);cursor:pointer}
+.eye:hover{background:var(--bg-2)}
+.f .err{font-size:13px;color:var(--risk);display:none}
+.f .help{font-size:13px;color:var(--muted)}
+.f.bad .inp{border-color:var(--risk)}
+.f.bad .err{display:block}
+.f.bad .help{display:none}
+.dni-st{position:absolute;right:14px;width:18px;height:18px;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:opacity .2s var(--ease-out),transform .25s var(--ease-out);pointer-events:none}
+.dni-st.on{opacity:1;transform:none}
+.dni-st .sp{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ink);animation:rot .7s linear infinite}
+.dni-st .ck{width:18px;height:18px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.dni-st .ck svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.who{display:grid;gap:4px;padding:14px 16px;border-radius:16px;background:var(--ok-bg);border:1px solid #cfe8d5;animation:up .4s var(--ease-out) both}
+.who-k{font-size:12px;font-weight:500;color:var(--ok)}
+.who b{font-size:21px;font-weight:500;letter-spacing:-.025em;line-height:1.2}
+.who-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.who-src svg{width:14px;height:14px;fill:none;stroke:var(--ok);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.note{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:1.4;animation:up .4s var(--ease-out) both}
+.note svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.alert{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:12px 14px;border-radius:12px;background:var(--risk-bg);color:var(--risk);font-size:14px;line-height:1.4;animation:shake .4s var(--ease-out)}
+.alert svg{width:18px;height:18px;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.reqs{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.reqs li{display:flex;align-items:center;gap:6px;transition:color .2s}
+.reqs li i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;transition:background .25s var(--ease-out),border-color .25s var(--ease-out)}
+.reqs li i svg{width:8px;height:8px;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.reqs li.ok{color:var(--ink-2)}
+.reqs li.ok i{background:var(--ok);border-color:var(--ok)}
+.reqs li.ok i svg{opacity:1}
+.chk{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;color:var(--ink-2);cursor:pointer;user-select:none}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink)}
+.chk.bad span{color:var(--risk)}
+.demo{font-size:12px;color:#8e8e93;line-height:1.5}
+.demo .mono{color:var(--ink-2)}
+.alt{margin-top:28px;padding-top:22px;border-top:1px solid var(--line-2);font-size:15px;color:var(--muted)}
+.alt .lnk{font-weight:500}
+.hintbox{margin-top:20px;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.5}
+.hintbox .lnk{font-size:13px}
+
+/* Código de verificación */
+.badge-ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:28px;background:var(--bg-2)}
+.badge-ic svg{width:26px;height:26px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:28px}
+.otp input{height:60px;border-radius:12px;border:1px solid var(--line);background:#fff;text-align:center;font:500 24px var(--mono);color:var(--ink);width:100%;min-width:0;transition:border-color .2s,box-shadow .2s}
+.otp input:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgba(29,29,31,.08)}
+.otp.bad input{border-color:var(--risk)}
+.resend{margin-top:20px;font-size:14px;color:var(--muted)}
+
+/* Elegir espacio */
+.spaces{margin-top:32px;display:grid;gap:10px}
+.space{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;gap:14px;align-items:center;padding:16px;border-radius:16px;border:1px solid var(--line-2);background:#fff;text-decoration:none;color:inherit;cursor:pointer;font:inherit;text-align:left;width:100%;transition:border-color .2s var(--ease-out),box-shadow .2s var(--ease-out),transform .2s var(--ease-out)}
+.space:hover{border-color:var(--line);box-shadow:0 10px 24px -16px rgba(16,24,40,.35)}
+.space:active{transform:scale(.99)}
+.space .lg{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font:600 14px var(--sans);background:var(--c)}
+.space .lg.av{border-radius:50%}
+.space .lg.ic{background:var(--bg-2);color:var(--ink)}
+.space .lg .ico{width:20px;height:20px}
+.space b{display:block;font-size:16px;font-weight:500;letter-spacing:-.01em}
+.space small{display:block;font-size:14px;color:var(--muted);margin-top:1px}
+.space>svg{width:16px;height:16px;color:var(--muted);transition:transform .25s var(--ease-out)}
+.space:hover>svg{transform:translateX(3px);color:var(--ink)}
+.space .pill{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:500;vertical-align:1px}
+.spaces+.chk{margin-top:18px}
+.going{margin-top:32px}
+.going .bar{height:4px;border-radius:2px;background:var(--line-2);overflow:hidden}
+.going .bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+.going p{margin:14px 0 0;font-size:14px;color:var(--muted)}
+
+/* Visual lateral */
+.art{position:relative;border-radius:32px;background:var(--bg-2);min-height:620px;overflow:hidden;padding:48px;animation:up .8s .1s var(--ease-out) both;display:flex;flex-direction:column;justify-content:center}
+.art h2{margin:0;font-size:22px;font-weight:500;letter-spacing:-.02em}
+.art ol{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:0}
+.art li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;position:relative;padding-bottom:28px}
+.art li:not(:last-child)::before{content:"";position:absolute;left:17px;top:38px;bottom:4px;width:2px;background:var(--line-2)}
+.art li .d{width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid var(--line-2);display:grid;place-items:center;font:500 14px var(--mono);color:var(--muted)}
+.art li.on .d{background:var(--ink);color:#fff;border-color:var(--ink)}
+.art li.done .d{background:var(--ok);border-color:var(--ok);color:#fff}
+.art li.done .d svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.art li b{display:block;font-weight:500;font-size:16px;padding-top:6px}
+.art li span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.art-cap{margin-top:12px;font-size:14px;color:var(--muted)}
+/* Ingresar: caminos y certificado (igual que login-flow.tsx) */
+.paths{margin-top:32px;border-top:1px solid var(--line-2)}
+.path{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line-2);text-decoration:none;color:inherit}
+.p-ic{width:40px;height:40px;border-radius:12px;background:var(--bg-2);display:grid;place-items:center;transition:background .2s var(--ease-out)}
+.p-ic .ico{width:18px;height:18px;stroke-width:1.7}
+.path b{display:block;font-size:16px;font-weight:500;letter-spacing:-.01em;color:var(--ink)}
+.path small{display:block;font-size:14px;color:var(--muted);margin-top:2px;line-height:1.4}
+.p-go{display:inline-flex;align-items:center;gap:2px;font-size:14px;font-weight:500;color:var(--link);white-space:nowrap}
+.p-go .ico{width:14px;height:14px;stroke-width:2.2;transition:transform .25s var(--ease-out)}
+.path:hover .p-ic{background:var(--line-2)}
+.path:hover .p-go .ico{transform:translateX(3px)}
+@media (max-width:480px){.path{grid-template-columns:40px minmax(0,1fr)}.p-go{grid-column:2}}
+.art-mc{display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+.art-cap2{position:absolute;left:32px;right:32px;bottom:28px;margin:0;font-size:15px;color:var(--muted);text-wrap:balance}
+.art-cap2 b{color:var(--ink);font-weight:500}
+.mc{position:relative;width:100%;max-width:400px;aspect-ratio:1.414;container-type:inline-size;background:var(--paper);border-radius:10px;border:1px solid var(--line-2);box-shadow:0 1px 1px rgba(0,0,0,.03),0 40px 60px -34px rgba(16,24,40,.45);overflow:hidden;transform:rotate(-3deg) translateY(-24px)}
+.mc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.4cqw;background:var(--acc)}
+.mc-in{position:absolute;inset:6cqw 6cqw 5cqw 9cqw;display:flex;flex-direction:column}
+.mc-head{display:flex;align-items:center;gap:2.4cqw}
+.mc-logo{width:7.5cqw;height:7.5cqw;border-radius:1.8cqw;background:var(--acc);color:#fff;display:grid;place-items:center;font:600 2.8cqw/1 var(--sans)}
+.mc-head b{display:block;font-size:3cqw;font-weight:500}
+.mc-head small{display:block;font:400 2.2cqw var(--mono);color:var(--muted)}
+.mc-kind{margin-top:6cqw;font-size:2.4cqw;color:var(--acc);font-weight:500;letter-spacing:.02em;text-transform:uppercase}
+.mc-name{margin-top:1.2cqw;font-size:6cqw;font-weight:500;letter-spacing:-.035em;line-height:1.05}
+.mc-course{margin-top:1.6cqw;font-size:2.7cqw;color:var(--ink-2)}
+.mc-foot{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:3cqw}
+.mc-sign{font-size:2.2cqw;color:var(--muted)}
+.mc-sign svg{width:20cqw;height:6cqw;fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round;margin-bottom:.6cqw}
+.mc-sign span{display:block;border-top:1px solid var(--line);padding-top:1cqw}
+.mc-qr .q{display:block;width:12cqw;height:12cqw}
+.mc-qr .q svg{width:100%;height:100%}
+.chip{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(0,0,0,.05);box-shadow:0 12px 30px -16px rgba(16,24,40,.35);font-size:13px;line-height:1.3;animation:up .7s var(--ease-out) both}
+.chip .i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--bg-2);flex:none}
+.chip .i .ico{width:16px;height:16px}
+.chip .i.ok{background:var(--ok-bg);color:var(--ok)}
+.chip b{display:block;font-weight:500;font-size:14px}
+.chip small{color:var(--muted)}
+.c1{left:8%;top:13%;animation-delay:.45s}
+.c2{right:7%;top:47%;animation-delay:.6s}
+.c3{left:10%;bottom:20%;animation-delay:.75s}
+
+/* ---------- Mi perfil (con sesión) ---------- */
+.ph{padding-top:clamp(40px,6vw,72px);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(20px,3vw,32px);align-items:center}
+.ph>*{animation:up .6s var(--ease-out) both}
+.ph .av{width:clamp(72px,8vw,96px);height:clamp(72px,8vw,96px);border-radius:50%;background:var(--c,#0f5f5c);color:#fff;display:grid;place-items:center;font:500 clamp(26px,3vw,34px)/1 var(--sans);letter-spacing:-.03em;box-shadow:0 0 0 6px var(--bg),0 0 0 7px var(--line-2)}
+.ph h1{margin:0;font-weight:500;font-size:clamp(34px,4.4vw,56px);line-height:1;letter-spacing:-.045em}
+.ph .tag{margin:10px 0 0;color:var(--muted);font-size:17px}
+.ph .tag .lnk{font-size:15px}
+.idv{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink-2);flex-wrap:wrap}
+.idv i{width:20px;height:20px;border-radius:50%;background:var(--ok);display:grid;place-items:center;flex:none}
+.idv svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ph-act{display:flex;gap:10px;flex-wrap:wrap}
+.tabs-p{display:flex;gap:4px;margin-top:clamp(32px,4vw,44px);border-bottom:1px solid var(--line-2);overflow-x:auto;scrollbar-width:none}
+.tabs-p button{position:relative;height:46px;padding:0 4px;margin-right:22px;border:0;background:none;font:500 15px var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs-p button[aria-selected="true"]{color:var(--ink)}
+.tabs-p button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink);border-radius:2px}
+.tabs-p .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--bg-2);font-size:12px;color:var(--ink-2)}
+.panel{padding-top:32px;padding-bottom:clamp(72px,9vw,112px);animation:fade .3s var(--ease-out)}
+.panel h2{margin:0;font-size:22px;font-weight:500;letter-spacing:-.02em}
+.panel .sub{margin:6px 0 0;color:var(--muted);font-size:15px}
+.stack{display:grid;gap:14px;margin-top:20px}
+.enr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px;border-radius:20px;background:#fff;border:1px solid var(--line-2);animation:up .5s var(--ease-out) both}
+.enr .lg{width:52px;height:52px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font:600 15px var(--sans)}
+.enr h3{margin:0;font-size:18px;font-weight:500;letter-spacing:-.02em}
+.enr .m{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:14px;color:var(--muted)}
+.enr .prog{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px;color:var(--muted)}
+.enr .prog .bar{height:6px;border-radius:3px;background:var(--line-2);overflow:hidden}
+.enr .prog .bar i{display:block;height:100%;background:var(--ink);border-radius:3px}
+.enr .act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;vertical-align:2px;margin-left:8px}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{background:var(--ok-bg);color:var(--ok)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-mute{background:var(--bg-2);color:var(--muted)}
+@media (max-width:720px){.enr{grid-template-columns:44px minmax(0,1fr)}.enr .lg{width:44px;height:44px}.enr .act{grid-column:1/-1;justify-content:flex-start}}
+.empty{margin-top:20px;padding:clamp(32px,5vw,56px);border-radius:24px;border:1px dashed var(--line);text-align:center}
+.empty .ic{width:56px;height:56px;margin:0 auto;border-radius:16px;background:var(--bg-2);display:grid;place-items:center}
+.empty .ic .ico{width:24px;height:24px}
+.empty h3{margin:20px 0 0;font-size:22px;font-weight:500;letter-spacing:-.02em}
+.empty p{margin:8px auto 0;color:var(--muted);font-size:15px;max-width:42ch}
+.empty .btn{margin-top:22px}
+.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.sg{display:block;padding:18px;border-radius:18px;background:#fff;border:1px solid var(--line-2);text-decoration:none;color:inherit;transition:box-shadow .25s var(--ease-out)}
+.sg:hover{box-shadow:0 16px 32px -22px rgba(16,24,40,.4)}
+.sg .org{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sg .org i{width:20px;height:20px;border-radius:6px;background:var(--c);color:#fff;display:grid;place-items:center;font:600 8px/1 var(--sans);font-style:normal}
+.sg b{display:block;margin-top:10px;font-size:16px;font-weight:500;letter-spacing:-.01em;line-height:1.3}
+.sg small{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
+@media (max-width:900px){.sugg{grid-template-columns:minmax(0,1fr)}}
+.certs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+@media (max-width:900px){.certs{grid-template-columns:minmax(0,1fr)}}
+.ct{padding:20px;border-radius:20px;background:#fff;border:1px solid var(--line-2);display:flex;flex-direction:column;gap:10px}
+.ct .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ct h3{margin:0;font-size:17px;font-weight:500;letter-spacing:-.015em;line-height:1.3}
+.ct .org{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2)}
+.ct .org i{width:20px;height:20px;border-radius:6px;background:var(--c);color:#fff;display:grid;place-items:center;font:600 8px/1 var(--sans);font-style:normal}
+.ct .code{font:500 13px var(--mono);color:var(--ink-2)}
+.ct .foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.tg{display:inline-flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:500 14px var(--sans);color:inherit;cursor:pointer}
+.tg .t{width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;transition:background .25s var(--ease-out);flex:none}
+.tg .t::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .3s var(--ease-out)}
+.tg[aria-checked="true"] .t{background:var(--ok)}
+.tg[aria-checked="true"] .t::after{transform:translateX(16px)}
+.pubbar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-top:20px;padding:16px 18px;border-radius:18px;background:var(--bg-2);font-size:14px;color:var(--ink-2)}
+.pubbar b{color:var(--ink);font-weight:500}
+.pubbar .r{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+dl.data{margin:20px 0 0;display:grid;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line-2);max-width:720px}
+dl.data div{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line-2);font-size:15px}
+dl.data dt{color:var(--muted)}
+dl.data dd{margin:0}
+dl.data .lk{font-size:13px;color:var(--muted)}
+@media (max-width:640px){dl.data div{grid-template-columns:minmax(0,1fr) auto}dl.data dt{grid-column:1/-1}}
+.welcome{margin-top:24px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--ok-bg);color:var(--ink-2);font-size:14px;animation:up .5s var(--ease-out) both}
+.welcome i{width:28px;height:28px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.welcome i svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.welcome b{color:var(--ink);font-weight:500}
+.welcome .x2{border:0;background:none;color:var(--muted);cursor:pointer;font:500 13px var(--sans)}
+
+/* ---------- Curso (para mostrar la matrícula) ---------- */
+.course{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(32px,5vw,72px);align-items:start;padding-top:clamp(40px,6vw,72px);padding-bottom:clamp(72px,9vw,112px)}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.crumbs a{color:var(--muted);text-decoration:none}
+.crumbs .ico{width:12px;height:12px}
+.course h1{margin:16px 0 0;font-size:clamp(36px,4.6vw,60px);font-weight:500;letter-spacing:-.045em;line-height:1.02}
+.course .promise{margin:16px 0 0;font-size:19px;color:var(--ink-2);max-width:42ch}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.fact{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:var(--bg-2);font-size:14px;color:var(--ink-2)}
+.fact .ico{width:15px;height:15px}
+.fact.ok{background:var(--ok-bg);color:var(--ok)}
+.buy{position:sticky;top:88px;padding:26px;border-radius:24px;background:#fff;border:1px solid var(--line-2);box-shadow:0 30px 60px -40px rgba(16,24,40,.35)}
+.buy .price b{font:500 34px var(--mono);letter-spacing:-.02em}
+.buy .price span{display:block;font-size:13px;color:var(--muted)}
+.buy h2{margin:22px 0 10px;font-size:15px;font-weight:500}
+.grp{display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px;padding:14px;border-radius:14px;border:1.5px solid var(--ink);font-size:14px}
+.grp input{accent-color:var(--ink);margin:2px 0 0}
+.grp b{display:block;font-weight:500;font-size:15px}
+.grp small{color:var(--muted)}
+.buy .btn-primary{margin-top:18px}
+.buy .sess{margin-top:12px;font-size:13px;color:var(--muted);text-align:center}
+.buy .sess b{color:var(--ink-2);font-weight:500}
+@media (max-width:980px){.course{grid-template-columns:minmax(0,1fr)}.buy{position:static;max-width:560px}}
+
+/* Hoja de matrícula */
+dialog.sheet{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:none;width:min(480px,100vw);max-width:none;padding:0;border:0;background:#fff;color:var(--ink);box-shadow:-30px 0 80px -30px rgba(16,24,40,.35);display:flex;flex-direction:column;overflow:hidden}
+dialog.sheet:not([open]){display:none}
+dialog.sheet[open]{animation:sheetIn 480ms var(--ease-out)}
+dialog.sheet.closing{animation:sheetOut 280ms var(--ease-in-out) forwards}
+dialog.sheet::backdrop{background:rgba(16,18,24,.32);backdrop-filter:blur(2px);animation:fade 400ms var(--ease-out)}
+@keyframes sheetIn{from{transform:translateX(100%)}}
+@keyframes sheetOut{to{transform:translateX(100%)}}
+.sh-top{display:flex;align-items:center;gap:12px;padding:18px 20px 14px}
+.sh-top .ttl{min-width:0;flex:1}
+.sh-top .ttl b{display:block;font-size:15px;font-weight:500}
+.sh-top .ttl small{display:block;font-size:13px;color:var(--muted)}
+.x{width:34px;height:34px;border-radius:50%;border:0;background:var(--bg-2);display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+.x:hover{background:var(--line-2)}
+.x .ico{width:16px;height:16px}
+.prog3{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:0 20px}
+.prog3 i{height:3px;border-radius:3px;background:var(--line-2);overflow:hidden;position:relative}
+.prog3 i::after{content:"";position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform 520ms var(--ease-out)}
+.prog3 i.on::after{transform:none}
+.prog3-l{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 20px 0;font-size:12px;color:var(--muted)}
+.prog3-l span.on{color:var(--ink);font-weight:500}
+.sh-body{flex:1;overflow-y:auto;overflow-x:hidden}
+.step{padding:28px 24px 24px;animation:stepIn 420ms var(--ease-out) both}
+@keyframes stepIn{from{opacity:0;transform:translateX(24px)}}
+.step h3{margin:0;font-size:26px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+.step .hint{margin:8px 0 0;color:var(--muted);font-size:15px}
+.step .who{margin-top:22px}
+.step .f{margin-top:16px}
+.summary{margin-top:20px;padding:16px;background:var(--bg-2);border-radius:16px;font-size:14px;display:grid;gap:6px}
+.summary div{display:flex;justify-content:space-between;gap:12px}
+.summary span{color:var(--muted)}
+.summary b{font-weight:500;text-align:right}
+.amount{margin-top:22px;display:flex;justify-content:space-between;align-items:baseline;padding-bottom:18px;border-bottom:1px solid var(--line-2)}
+.amount span{color:var(--muted);font-size:14px}
+.amount b{font:500 30px var(--mono)}
+.paybox{margin-top:16px;padding:20px;border:1px solid var(--line-2);border-radius:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;font-size:14px}
+.paybox .qr{width:100px;height:100px;padding:8px;border-radius:12px;background:#fff;outline:1px solid var(--line-2)}
+.paybox .qr svg{width:100%;height:100%}
+.paybox dt{color:var(--muted);font-size:12px}
+.paybox dd{margin:0 0 8px;font-weight:500}
+.done{text-align:center;padding-top:48px}
+.seal{width:72px;height:72px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;animation:pop 560ms var(--ease-out) both}
+.seal svg{width:34px;height:34px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.done h3{margin-top:22px}
+.done .hint{max-width:34ch;margin-left:auto;margin-right:auto}
+.sh-foot{padding:16px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line-2);display:flex;gap:10px;background:#fff}
+.sh-foot .btn-primary{flex:1}
+
+/* Aviso */
+.toast{position:fixed;left:50%;bottom:84px;z-index:80;transform:translate(-50%,12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;transition:opacity .25s var(--ease-out),transform .3s var(--ease-out);max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Barra de revisión ---------- */
+.review{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(29,29,31,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);font-size:13px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+.review::-webkit-scrollbar{display:none}
+.review span{color:#a1a1a6;padding:0 10px 0 12px;white-space:nowrap}
+.review a{color:#f5f5f7;text-decoration:none;padding:7px 12px;border-radius:999px;white-space:nowrap;transition:background .2s var(--ease)}
+.review a:hover{background:rgba(255,255,255,.1)}
+.review a[aria-current]{background:#fff;color:var(--ink)}
+
+/* ---------- Pie ---------- */
+footer{border-top:1px solid var(--line-2);background:var(--bg-2);font-size:13px;color:var(--muted)}
+footer .wrap{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:32px;padding-top:48px;padding-bottom:96px}
+footer .fh{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--ink)}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--ink);text-decoration:underline}
+footer .brand,footer .brand:hover{color:var(--ink);text-decoration:none}
+footer .legal{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:820px){footer .wrap{grid-template-columns:1fr 1fr}}
+
+@media (max-width:980px){.auth{grid-template-columns:minmax(0,1fr)}.art{display:none}}
+@media (max-width:900px){.ph{grid-template-columns:auto minmax(0,1fr)}.ph-act{grid-column:1/-1}}
+@media (max-width:560px){.ph{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-aula" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M13 9h4M13 13h4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-live" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<nav class="nav" aria-label="Principal">
+  <div class="wrap">
+    <a class="brand" href="landing.html" aria-label="Avala, inicio">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="#1d1d1f"/><path d="M6.5 15.5 11 6l4.5 9.5M8.3 12h5.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Avala</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="cursos.html">Cursos</a></li>
+      <li><a href="para-organizaciones.html">Para organizaciones</a></li>
+      <li><a href="verificar.html">Verificar</a></li>
+    </ul>
+    <!-- Sin sesión -->
+    <div class="nav-actions" id="nav-out">
+      <button class="plain" type="button" data-go="ingresar">Ingresar</button>
+      <a class="btn btn-primary btn-sm" href="para-organizaciones.html#demo">Pedir una demo</a>
+    </div>
+    <!-- Con sesión -->
+    <div class="nav-actions" id="nav-in" hidden>
+      <div class="me">
+        <button class="me-btn" type="button" id="me-btn" aria-expanded="false" aria-controls="menu"><span class="av-s" id="me-av">RQ</span><span id="me-name">Rosa</span><svg class="ico"><use href="#i-down"/></svg></button>
+        <div class="menu" id="menu" hidden>
+          <div class="who-m"><b id="mn-name">Rosa Quispe Huamán</b><small id="mn-mail">rosa@ejemplo.pe</small></div>
+          <a href="#" data-go="perfil"><svg class="ico"><use href="#i-user"/></svg>Mi perfil</a>
+          <a href="#" data-enter="aula" id="mn-aula"><svg class="ico"><use href="#i-aula"/></svg>Mi aula<small class="r" id="mn-aula-n">1 curso</small></a>
+          <hr>
+          <button type="button" data-logout><svg class="ico"><use href="#i-out"/></svg>Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main id="main">
+
+  <!-- ========== Crear cuenta ========== -->
+  <section class="view auth wrap" data-view="crear" aria-labelledby="h-cr" hidden>
+    <div class="side">
+      <div class="ctx" id="cr-ctx" hidden><span class="lg" aria-hidden="true">AS</span><span><b>Espacios confinados</b>Después de crear tu cuenta sigues con tu matrícula.</span></div>
+      <h1 id="h-cr" tabindex="-1">Crea tu cuenta</h1>
+      <p class="lead">Una sola cuenta para matricularte en cualquier curso, entrar a tu aula y guardar tus certificados.</p>
+      <form class="fm" id="f-cr" novalidate>
+        <div class="f" data-f="dni">
+          <label for="cr-dni" id="cr-dni-l">DNI</label>
+          <div class="box"><input class="inp mono" id="cr-dni" inputmode="numeric" maxlength="8" autocomplete="off" aria-describedby="cr-dni-h"><span class="dni-st" id="cr-dni-st" aria-hidden="true"></span></div>
+          <span class="err" id="cr-dni-err">El DNI tiene 8 números.</span>
+          <span class="help" id="cr-dni-h"><span id="cr-dni-ht">Traemos tu nombre de RENIEC. Así saldrá en tus certificados.</span> <button class="lnk" type="button" id="cr-doc-sw">No tengo DNI</button></span>
+        </div>
+        <div class="who" id="cr-who" hidden aria-live="polite"><span class="who-k">Tu nombre</span><b id="cr-who-n"></b><span class="who-src"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Según RENIEC · <button class="lnk" type="button" id="cr-who-x">No soy yo</button></span></div>
+        <div class="note" id="cr-note" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span id="cr-note-t">No encontramos ese DNI en RENIEC. Revisa el número o escribe tu nombre tal como figura en tu documento.</span></div>
+        <div class="row2" id="cr-names" hidden>
+          <div class="f" data-f="nom"><label for="cr-nom">Nombres</label><input class="inp" id="cr-nom" autocomplete="given-name"><span class="err">Escribe tus nombres.</span></div>
+          <div class="f" data-f="ape"><label for="cr-ape">Apellidos</label><input class="inp" id="cr-ape" autocomplete="family-name"><span class="err">Escribe tus apellidos.</span></div>
+        </div>
+        <div class="row2">
+          <div class="f" data-f="mail"><label for="cr-mail">Correo</label><input class="inp" id="cr-mail" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com"><span class="err">Revisa tu correo.</span></div>
+          <div class="f" data-f="cel"><label for="cr-cel">Celular (WhatsApp)</label><input class="inp mono" id="cr-cel" inputmode="tel" maxlength="11" autocomplete="tel-national" placeholder="9XX XXX XXX"><span class="err">9 números, empieza con 9.</span></div>
+        </div>
+        <div class="f" data-f="pass">
+          <label for="cr-pass">Contraseña</label>
+          <div class="box"><input class="inp pw" id="cr-pass" type="password" autocomplete="new-password" aria-describedby="cr-reqs"><button class="eye" type="button" aria-controls="cr-pass" aria-pressed="false">Mostrar</button></div>
+          <ul class="reqs" id="cr-reqs"><li data-r="len"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>8 caracteres</li><li data-r="mix"><i><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>Letras y un número</li></ul>
+          <span class="err">La contraseña aún no cumple los requisitos.</span>
+        </div>
+        <label class="chk" id="cr-ok-l"><input type="checkbox" id="cr-ok"><span>Acepto los <a href="#">Términos</a> y que Avala use mis datos para mis matrículas y certificados. <a href="#">Privacidad</a></span></label>
+        <button class="btn btn-primary btn-block" type="submit" id="cr-btn">Crear cuenta</button>
+        <p class="demo">Propuesta · prueba <button class="lnk mono" type="button" data-demo-dni="45874521">45874521</button> (RENIEC responde), <button class="lnk mono" type="button" data-demo-dni="11111111">11111111</button> (RENIEC no responde) u otro número (no encontrado).</p>
+      </form>
+      <div class="alt">¿Ya tienes cuenta? <button class="lnk" type="button" data-go="ingresar">Ingresa</button></div>
+    </div>
+    <aside class="art" aria-hidden="true">
+      <h2>Así funciona ahora</h2>
+      <ol id="art-steps">
+        <li class="on"><span class="d">1</span><div><b>Creas tu cuenta</b><span>Una vez, con tu DNI. Sin pagar nada.</span></div></li>
+        <li><span class="d">2</span><div><b>Eliges un curso y te matriculas</b><span>Tus datos ya están: solo eliges grupo y pagas.</span></div></li>
+        <li><span class="d">3</span><div><b>Estudias en tu aula</b><span>Clases en vivo, materiales, tareas y notas.</span></div></li>
+        <li><span class="d">4</span><div><b>Tu certificado llega a tu perfil</b><span>Verificable con QR. Tú decides si lo muestras.</span></div></li>
+      </ol>
+      <p class="art-cap">Antes la cuenta nacía dentro de la matrícula. Ahora va primero y la matrícula ya no te pide datos: pagas y envías el comprobante.</p>
+    </aside>
+  </section>
+
+  <!-- ========== Verificar correo ========== -->
+  <section class="view auth wrap" data-view="verifica" aria-labelledby="h-vf" hidden>
+    <div class="side">
+      <button class="back" type="button" data-go="crear"><svg class="ico"><use href="#i-left"/></svg>Cambiar mis datos</button>
+      <div class="badge-ic" aria-hidden="true"><svg><use href="#i-mail"/></svg></div>
+      <h1 id="h-vf" tabindex="-1">Revisa tu correo</h1>
+      <p class="lead">Te enviamos un código de 6 números a <b id="vf-mail">rosa@ejemplo.pe</b>. Ahí te avisaremos de tus pagos y certificados.</p>
+      <form id="f-vf" novalidate>
+        <div class="otp" id="otp" role="group" aria-label="Código de 6 números">
+          <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Número 1"><input inputmode="numeric" maxlength="1" aria-label="Número 2"><input inputmode="numeric" maxlength="1" aria-label="Número 3"><input inputmode="numeric" maxlength="1" aria-label="Número 4"><input inputmode="numeric" maxlength="1" aria-label="Número 5"><input inputmode="numeric" maxlength="1" aria-label="Número 6">
+        </div>
+        <div class="alert" id="vf-err" role="alert" hidden style="margin-top:16px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Ese código no coincide. Revisa el último correo de Avala.</span></div>
+        <button class="btn btn-primary btn-block" type="submit" id="vf-btn" style="margin-top:20px">Confirmar</button>
+      </form>
+      <p class="resend">¿No llegó? Revisa spam · <button class="lnk" type="button" id="vf-resend" disabled>Reenviar en <span class="num" id="vf-s">0:45</span></button></p>
+      <div class="hintbox">Propuesta · cualquier código de 6 números funciona, salvo <span class="mono">000000</span>. <button class="lnk" type="button" id="vf-fill">Llenar código</button></div>
+    </div>
+    <aside class="art" aria-hidden="true">
+      <h2>Así funciona ahora</h2>
+      <ol>
+        <li class="done"><span class="d"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span><div><b>Creas tu cuenta</b><span>Falta confirmar tu correo.</span></div></li>
+        <li class="on"><span class="d">2</span><div><b>Eliges un curso y te matriculas</b><span>Tus datos ya están: solo eliges grupo y pagas.</span></div></li>
+        <li><span class="d">3</span><div><b>Estudias en tu aula</b><span>Clases en vivo, materiales, tareas y notas.</span></div></li>
+        <li><span class="d">4</span><div><b>Tu certificado llega a tu perfil</b><span>Verificable con QR. Tú decides si lo muestras.</span></div></li>
+      </ol>
+    </aside>
+  </section>
+
+  <!-- ========== Ingresar ========== -->
+  <section class="view auth wrap" data-view="ingresar" aria-labelledby="h-in" hidden>
+    <div class="side">
+      <div class="ctx" id="in-ctx" hidden><span class="lg" aria-hidden="true">AS</span><span><b>Espacios confinados</b>Ingresa y sigues directo al pago del Grupo febrero.</span></div>
+      <h1 id="h-in" tabindex="-1">Ingresar</h1>
+      <p class="lead">A tu aula o al panel de tu organización. Es la misma cuenta.</p>
+      <form class="fm" id="f-in" novalidate>
+        <div class="alert" id="in-err" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>El correo o la contraseña no coinciden. Revísalos o <a href="ingresar.html#recuperar">recupera tu contraseña</a>.</span></div>
+        <div class="f" data-f="mail"><label for="in-mail">Correo</label><input class="inp" id="in-mail" type="email" autocomplete="username" inputmode="email" placeholder="tu@correo.com"><span class="err">Escribe un correo válido.</span></div>
+        <div class="f" data-f="pass">
+          <div class="f-top"><label for="in-pass">Contraseña</label><a class="lnk" href="ingresar.html#recuperar" style="font-size:14px">¿La olvidaste?</a></div>
+          <div class="box"><input class="inp pw" id="in-pass" type="password" autocomplete="current-password"><button class="eye" type="button" aria-controls="in-pass" aria-pressed="false">Mostrar</button></div>
+          <span class="err">Escribe tu contraseña.</span>
+        </div>
+        <label class="chk"><input type="checkbox" checked><span>Mantener la sesión en este dispositivo</span></label>
+        <button class="btn btn-primary btn-block" type="submit" id="in-btn">Ingresar</button>
+      </form>
+      <div class="paths">
+        <a class="path" href="#" data-go="crear"><span class="p-ic" aria-hidden="true"><svg class="ico"><use href="#i-aula"/></svg></span><span><b>¿Primera vez en Avala?</b><small>Crear una cuenta es rápido, gratis y seguro.</small></span><span class="p-go">Regístrate<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></span></a>
+        <a class="path" href="para-organizaciones.html#demo"><span class="p-ic" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><span><b>¿Enseñas o certificas?</b><small>Lleva tus cursos y certificados a Avala.</small></span><span class="p-go">Pide una demo<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></span></a>
+      </div>
+      <div class="hintbox">Propuesta · prueba con <button class="lnk mono" type="button" data-fill="rosa@ejemplo.pe">rosa@ejemplo.pe</button> (alumna), <button class="lnk mono" type="button" data-fill="milagros@ejemplo.pe">milagros@ejemplo.pe</button> (docente y alumna) o <button class="lnk mono" type="button" data-fill="luis@ejemplo.pe">luis@ejemplo.pe</button> (cuenta nueva, sin cursos). Contraseña de 8 caracteres.</div>
+    </div>
+    <aside class="art art-mc" aria-hidden="true">
+      <div class="mc">
+        <div class="mc-in">
+          <div class="mc-head"><span class="mc-logo">AS</span><div><b>Altura Segura SAC</b><small>RUC 20601234567</small></div></div>
+          <div class="mc-kind">Certificado de aprobación</div>
+          <div class="mc-name">Rosa Quispe Huamán</div>
+          <div class="mc-course">Trabajo seguro en altura · 24 horas · Nota 18/20</div>
+          <div class="mc-foot">
+            <div class="mc-sign"><svg viewBox="0 0 100 30"><path d="M4 22c8-14 14-16 16-8s-4 12 2 6 10-16 14-10-2 12 6 8 10-10 16-8 4 8 12 4 12-6 26-6"/></svg><span>Ing. Milagros Puicón · Docente</span></div>
+            <div class="mc-qr"><span class="q" data-qr="7"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="chip c1"><span class="i"><svg class="ico"><use href="#i-aula"/></svg></span><span><b>Semana 3 te toca hoy</b><small class="num">Clase en vivo · 7:00 p. m.</small></span></div>
+      <div class="chip c2"><span class="i ok"><svg class="ico"><use href="#i-check"/></svg></span><span><b>Pago confirmado</b><small class="num">S/ 180 · Yape</small></span></div>
+      <div class="chip c3"><span class="i"><svg viewBox="0 0 24 24" class="ico"><path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="3"/></svg></span><span><b>Examen final</b><small class="num">18 / 20 · Cumple</small></span></div>
+      <p class="art-cap2"><b>Tu aula, tus notas y tus certificados</b> en un solo acceso. Ejemplo ilustrativo.</p>
+    </aside>
+  </section>
+
+  <!-- ========== Elegir espacio ========== -->
+  <section class="view auth wrap" data-view="elegir" aria-labelledby="h-ch" hidden>
+    <div class="side">
+      <button class="back" type="button" data-logout><svg class="ico"><use href="#i-left"/></svg>Cambiar de cuenta</button>
+      <h1 id="h-ch" tabindex="-1">Hola, Rosa.</h1>
+      <p class="lead" id="ch-lead">¿A dónde quieres ir?</p>
+      <div class="spaces" id="spaces"></div>
+      <label class="chk"><input type="checkbox" id="remember"><span>Recordar mi elección en este dispositivo. La cambias cuando quieras desde el menú de tu cuenta.</span></label>
+    </div>
+    <aside class="art" aria-hidden="true">
+      <h2>Una cuenta, varios lugares</h2>
+      <ol>
+        <li class="on"><span class="d"><svg class="ico" style="width:16px;height:16px"><use href="#i-aula"/></svg></span><div><b>Aula</b><span>Donde estudias: clases, tareas, notas.</span></div></li>
+        <li class="on"><span class="d"><svg class="ico" style="width:16px;height:16px"><use href="#i-user"/></svg></span><div><b>Mi perfil</b><span>En el sitio público: tus matrículas, pagos, certificados y cómo te ven los demás.</span></div></li>
+        <li class="on"><span class="d"><svg class="ico" style="width:16px;height:16px"><use href="#i-panel"/></svg></span><div><b>Panel</b><span>Si enseñas: vas al panel o al aula. La sesión en el sitio público es solo para alumnos.</span></div></li>
+      </ol>
+    </aside>
+  </section>
+
+  <!-- ========== Entrando ========== -->
+  <section class="view auth wrap" data-view="entrando" aria-labelledby="h-go" hidden>
+    <div class="side">
+      <h1 id="h-go" tabindex="-1">Hola, Rosa.</h1>
+      <p class="lead" id="go-lead">Entrando a tu aula…</p>
+      <div class="going"><div class="bar"><i id="go-bar"></i></div><p id="go-note">Trabajo seguro en altura · Semana 3 te espera.</p></div>
+      <div class="hintbox" id="go-hint" hidden>Propuesta · aquí se abriría la app (Back-Office). <button class="lnk" type="button" data-go="perfil">Ir a mi perfil</button></div>
+    </div>
+    <aside class="art" aria-hidden="true"></aside>
+  </section>
+
+  <!-- ========== Mi perfil (con sesión, solo alumnos) ========== -->
+  <section class="view" data-view="perfil" aria-labelledby="h-pf" hidden>
+    <div class="wrap">
+      <div class="welcome" id="pf-welcome" hidden><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i><span><b>Tu cuenta está lista.</b> Ya puedes matricularte en cualquier curso con un par de toques.</span><button class="x2" type="button" id="pf-welcome-x">Cerrar</button></div>
+      <header class="ph">
+        <div class="av" id="pf-av" aria-hidden="true">RQ</div>
+        <div>
+          <h1 id="h-pf" tabindex="-1">Rosa Quispe Huamán</h1>
+          <p class="tag" id="pf-tag"></p>
+          <span class="idv"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></i>Identidad validada con RENIEC</span>
+        </div>
+        <div class="ph-act" id="pf-act"></div>
+      </header>
+      <div class="tabs-p" role="tablist" aria-label="Secciones de mi perfil">
+        <button role="tab" aria-selected="true" data-tab="cursos">Mis cursos<span class="n" id="n-cur">2</span></button>
+        <button role="tab" aria-selected="false" data-tab="certs">Certificados<span class="n" id="n-cert">3</span></button>
+        <button role="tab" aria-selected="false" data-tab="datos">Mis datos</button>
+      </div>
+
+      <div class="panel" data-panel="cursos" role="tabpanel">
+        <div id="cur-full">
+          <h2>En curso</h2>
+          <div class="stack">
+            <article class="enr" id="enr-new" style="--c:#c2410c" hidden>
+              <span class="lg" aria-hidden="true">AS</span>
+              <div><h3>Espacios confinados<span class="badge b-warn">Pago en revisión</span></h3>
+                <div class="m"><span>Altura Segura SAC</span><span class="num">Grupo febrero · empieza el 16 feb</span></div>
+                <div class="m" style="margin-top:8px">Enviaste tu comprobante hoy. Altura Segura lo confirma y te avisamos por correo y WhatsApp.</div></div>
+              <div class="act"><button class="btn btn-ghost btn-sm" type="button" data-toast="Aquí verías el detalle del pago y podrías cambiar el comprobante.">Ver pago</button></div>
+            </article>
+            <article class="enr rosa-only" style="--c:#c2410c">
+              <span class="lg" aria-hidden="true">AS</span>
+              <div><h3>Trabajo seguro en altura<span class="badge b-ok">Activo</span></h3>
+                <div class="m"><span>Altura Segura SAC</span><span class="num">Grupo enero · 12 ene – 6 feb</span></div>
+                <div class="prog"><span class="bar"><i style="width:55%"></i></span><span class="num">Semana 3 de 4</span></div></div>
+              <div class="act"><button class="btn btn-primary btn-sm" type="button" data-enter="aula">Entrar al aula</button></div>
+            </article>
+            <article class="enr rosa-only" style="--c:#9f1239">
+              <span class="lg" aria-hidden="true">AT</span>
+              <div><h3>Excel avanzado: tablas dinámicas<span class="badge b-warn">Pago en revisión</span></h3>
+                <div class="m"><span>Ana Torres</span><span class="num">Empieza el 2 feb</span></div>
+                <div class="m" style="margin-top:8px">Enviaste tu comprobante el 6 dic. Ana Torres lo confirma y te avisamos por correo y WhatsApp.</div></div>
+              <div class="act"><button class="btn btn-ghost btn-sm" type="button" data-toast="Aquí verías el detalle del pago y podrías cambiar el comprobante.">Ver pago</button></div>
+            </article>
+          </div>
+          <h2 style="margin-top:44px">Para seguir aprendiendo</h2>
+          <p class="sub">De las organizaciones donde ya estudiaste.</p>
+        </div>
+        <div id="cur-empty" hidden>
+          <div class="empty">
+            <div class="ic" aria-hidden="true"><svg class="ico"><use href="#i-aula"/></svg></div>
+            <h3>Aún no tienes cursos</h3>
+            <p>Cuando te matricules, aquí verás tu grupo, tus pagos y el acceso a tu aula. Tus datos ya están listos.</p>
+            <a class="btn btn-primary" href="cursos.html"><svg class="ico"><use href="#i-search"/></svg>Explorar cursos</a>
+          </div>
+          <h2 style="margin-top:44px">Cursos que empiezan pronto</h2>
+        </div>
+        <div class="sugg">
+          <a class="sg" href="#" data-go="curso-con" style="--c:#c2410c"><span class="org"><i>AS</i>Altura Segura SAC</span><b>Espacios confinados</b><small class="num">Grupo febrero · desde el 16 feb · S/ 220</small></a>
+          <a class="sg" href="cursos.html" style="--c:#c2410c"><span class="org"><i>AS</i>Altura Segura SAC</span><b>Primeros auxilios avanzados</b><small class="num">Desde el 2 mar · S/ 160</small></a>
+          <a class="sg" href="cursos.html" style="--c:#9f1239"><span class="org"><i>AT</i>Ana Torres</span><b>Power BI desde cero</b><small class="num">Desde el 23 feb · S/ 150</small></a>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="certs" role="tabpanel" hidden>
+        <div class="pubbar"><span><b>Tu perfil público</b> · avala.pe/p/rosa-quispe — muestra solo los certificados que elijas.</span><span class="r"><button class="tg" type="button" role="switch" aria-checked="true" id="pub-sw"><span class="t" aria-hidden="true"></span><span id="pub-l">Público</span></button><button class="btn btn-ghost btn-sm" type="button" id="copy"><svg class="ico"><use href="#i-link"/></svg>Copiar enlace</button></span></div>
+        <div class="certs" id="certs"></div>
+        <div class="empty" id="certs-empty" hidden>
+          <div class="ic" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></div>
+          <h3>Tus certificados llegarán aquí</h3>
+          <p>Al aprobar un curso, la organización emite tu certificado y aparece en este lugar, listo para compartir.</p>
+        </div>
+      </div>
+
+      <div class="panel" data-panel="datos" role="tabpanel" hidden>
+        <h2>Mis datos</h2>
+        <p class="sub">Se usan en todas tus matrículas. Así no los vuelves a escribir.</p>
+        <dl class="data">
+          <div><dt>Nombre</dt><dd id="d-name"></dd><span class="lk">Según RENIEC</span></div>
+          <div><dt>DNI</dt><dd class="mono" id="d-dni"></dd><span class="lk">No se muestra en público</span></div>
+          <div><dt>Correo</dt><dd id="d-mail"></dd><button class="lnk" type="button" data-toast="Cambiar el correo pide confirmar el nuevo con un código.">Cambiar</button></div>
+          <div><dt>Celular</dt><dd class="mono" id="d-cel"></dd><button class="lnk" type="button" data-toast="Aquí editarías tu celular.">Cambiar</button></div>
+          <div><dt>Titular</dt><dd id="d-tag"></dd><button class="lnk" type="button" data-toast="Aquí editarías tu titular.">Editar</button></div>
+          <div><dt>Contraseña</dt><dd>••••••••</dd><a class="lnk" href="ingresar.html#nueva-contrasena">Cambiar</a></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== Curso (matrícula) ========== -->
+  <section class="view wrap" data-view="curso" aria-labelledby="h-cu" hidden>
+    <div class="course">
+      <div>
+        <nav class="crumbs" aria-label="Ruta"><a href="cursos.html">Cursos</a><svg class="ico"><use href="#i-right"/></svg><a href="organizacion.html">Altura Segura SAC</a><svg class="ico"><use href="#i-right"/></svg><span>Espacios confinados</span></nav>
+        <h1 id="h-cu" tabindex="-1">Espacios confinados</h1>
+        <p class="promise">Aprende a medir la atmósfera, bloquear energías y rescatar a un compañero en espacios confinados. Cuatro semanas, en vivo.</p>
+        <div class="facts">
+          <span class="fact"><svg class="ico"><use href="#i-clock"/></svg>20 horas</span>
+          <span class="fact"><svg class="ico"><use href="#i-live"/></svg>6 clases en vivo</span>
+          <span class="fact ok"><svg class="ico"><use href="#i-shield"/></svg>Certificado verificable</span>
+        </div>
+        <p class="hintbox" style="max-width:520px;margin-top:40px">Propuesta · versión corta de <a href="curso.html">curso.html</a> para mostrar solo la matrícula. El resto de la página no cambia.</p>
+      </div>
+      <aside class="buy" aria-labelledby="h-buy">
+        <div class="price"><b class="num">S/ 220</b><span>pago único · IGV incluido</span></div>
+        <h2 id="h-buy">Tu grupo</h2>
+        <label class="grp"><input type="radio" checked name="g"><span><b>Grupo febrero</b><small class="num">16 feb – 13 mar · Lun y mié, 7:00 p. m. · 12 cupos</small></span></label>
+        <button class="btn btn-primary btn-block" type="button" id="enroll">Matricularme</button>
+        <p class="sess" id="buy-sess"></p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<!-- Hoja de matrícula -->
+<dialog class="sheet" id="sheet" aria-labelledby="sh-t">
+  <div class="sh-top">
+    <div class="ttl"><b id="sh-t">Espacios confinados</b><small>Grupo febrero · 16 feb – 13 mar</small></div>
+    <button class="x" type="button" data-close aria-label="Cerrar"><svg class="ico"><use href="#i-x"/></svg></button>
+  </div>
+  <div id="sh-prog">
+    <div class="prog3" aria-hidden="true"><i></i><i></i></div>
+    <div class="prog3-l" aria-hidden="true"><span>Pago</span><span>Comprobante</span></div>
+  </div>
+  <div class="sh-body" id="sh-body"></div>
+  <div class="sh-foot" id="sh-foot">
+    <button class="btn btn-ghost" type="button" id="sh-back">Atrás</button>
+    <button class="btn btn-primary" type="button" id="sh-next">Continuar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<nav class="review" aria-label="Estados de la propuesta (datos de ejemplo)">
+  <span>Propuesta · cuenta primero</span>
+  <a href="#crear">Crear cuenta</a>
+  <a href="#verifica">Verificar correo</a>
+  <a href="#perfil-nuevo">Perfil nuevo</a>
+  <a href="#ingresar">Ingresar</a>
+  <a href="#elegir-alumna">Elegir · alumna</a>
+  <a href="#elegir-docente">Elegir · docente</a>
+  <a href="#perfil">Mi perfil</a>
+  <a href="#curso-sin">Matrícula sin sesión</a>
+  <a href="#curso-con">Matrícula con sesión</a>
+</nav>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="landing.html"><svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="6" fill="#1d1d1f"/><path d="M6.5 15.5 11 6l4.5 9.5M8.3 12h5.4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Avala</a>
+      <p style="margin:12px 0 0;max-width:30ch">Aula virtual y certificados verificables para quien enseña en el Perú.</p>
+    </div>
+    <div><h3 class="fh">Producto</h3><ul><li><a href="landing.html#como-funciona">Cómo funciona</a></li><li><a href="para-organizaciones.html">Para organizaciones</a></li><li><a href="para-organizaciones.html#demo">Pedir una demo</a></li></ul></div>
+    <div><h3 class="fh">Alumnos</h3><ul><li><a href="cursos.html">Cursos</a></li><li><a href="#crear">Crear cuenta</a></li><li><a href="#ingresar">Ingresar</a></li><li><a href="verificar.html">Verificar un certificado</a></li></ul></div>
+    <div><h3 class="fh">Legal</h3><ul><li><a href="#">Términos</a></li><li><a href="#">Privacidad</a></li><li><a href="#">Libro de reclamaciones</a></li></ul></div>
+    <div class="legal"><span>© 2026 Avala</span><span>Hecho en Chiclayo</span></div>
+  </div>
+</footer>
+
+<script>
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const wait=ms=>reduce?0:ms;
+
+/* ---------- QR ilustrativo ---------- */
+function qrSVG(seed){
+  const n=25,cells=[];let s=seed;
+  const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};
+  const finder=(x,y)=>(x<7&&y<7)||(x>=n-7&&y<7)||(x<7&&y>=n-7);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(finder(x,y))continue; if(x===7||y===7||x===n-8||y===n-8)continue;
+    if(y===6&&x%2===0){cells.push([x,y]);continue} if(x===6&&y%2===0){cells.push([x,y]);continue}
+    if(rnd()>.52)cells.push([x,y]);
+  }
+  const f=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" rx="1.6" fill="#16181d"/><rect x="${x+1}" y="${y+1}" width="5" height="5" rx="1" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" rx=".7" fill="#16181d"/>`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" aria-hidden="true">${f(0,0)}${f(n-7,0)}${f(0,n-7)}${cells.map(([x,y])=>`<rect x="${x}" y="${y}" width="1" height="1" fill="#16181d"/>`).join('')}</svg>`;
+}
+
+$$('[data-qr]').forEach(el=>el.innerHTML=qrSVG(+el.dataset.qr||1));
+
+/* ---------- Personas de ejemplo ---------- */
+const PEOPLE={
+  rosa:{first:'Rosa',name:'Rosa Quispe Huamán',ini:'RQ',c:'#0f5f5c',mail:'rosa@ejemplo.pe',dni:'4587••21',cel:'987 654 321',tag:'Técnica en seguridad industrial · Chiclayo',courses:2,certs:3,teacher:false},
+  milagros:{first:'Milagros',name:'Milagros Puicón Díaz',ini:'MP',c:'#7c3aed',mail:'milagros@ejemplo.pe',dni:'4212••87',cel:'965 432 108',tag:'Ingeniera de seguridad · Chiclayo',courses:1,certs:0,teacher:true},
+  luis:{first:'Luis',name:'Luis Alberto Chávez Ruiz',ini:'LC',c:'#1d4ed8',mail:'luis@ejemplo.pe',dni:'7031••45',cel:'912 345 678',tag:'Agrega un titular',courses:0,certs:0,teacher:false}
+};
+const st={user:null,from:null,fresh:false,step:1};
+
+/* ---------- Sesión ---------- */
+function login(key){
+  st.user=key?PEOPLE[key]:null;
+  $('#nav-out').hidden=!!st.user; $('#nav-in').hidden=!st.user;
+  if(!st.user) return;
+  const u=st.user;
+  $('#me-av').textContent=u.ini; $('#me-av').style.setProperty('--c',u.c);
+  $('#me-name').textContent=u.first; $('#mn-name').textContent=u.name; $('#mn-mail').textContent=u.mail;
+  $('#mn-aula').hidden=!u.courses; $('#mn-aula-n').textContent=u.courses+(u.courses===1?' curso':' cursos');
+}
+$('#me-btn').addEventListener('click',e=>{const m=$('#menu'),o=m.hidden;m.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o)});
+document.addEventListener('click',e=>{if(!e.target.closest('.me')){$('#menu').hidden=true;$('#me-btn').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#menu').hidden){$('#menu').hidden=true;$('#me-btn').focus()}});
+$$('[data-logout]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();login(null);$('#menu').hidden=true;show('ingresar');toast('Sesión cerrada')}));
+
+/* ---------- Vistas ---------- */
+const views=$$('.view');
+const TITLES={crear:'Crear cuenta',verifica:'Revisa tu correo',ingresar:'Ingresar',elegir:'¿A dónde vas?',entrando:'Entrando',perfil:'Mi perfil',curso:'Espacios confinados'};
+function show(name,{focus=true}={}){
+  views.forEach(v=>v.hidden=v.dataset.view!==name);
+  const v=views.find(v=>v.dataset.view===name);
+  v.style.animation='none'; v.offsetWidth; v.style.animation='';
+  document.title=TITLES[name]+' · Avala';
+  scrollTo({top:0,behavior:'auto'});
+  if(focus){const h=v.querySelector('h1');h&&h.focus({preventScroll:true})}
+  enter[name]&&enter[name]();
+}
+const enter={
+  crear(){ $('#cr-ctx').hidden=st.from!=='curso' },
+  ingresar(){ $('#in-ctx').hidden=st.from!=='curso' },
+  perfil(){ renderPerfil() },
+  verifica(){ startResend(); setTimeout(()=>$('#otp input').focus(),wait(300)) },
+  curso(){ renderBuy() }
+};
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(!g) return;
+  e.preventDefault(); $('#menu').hidden=true;
+  const to=g.dataset.go;
+  if(to==='curso-con'){ if(!st.user) login('rosa'); show('curso'); return }
+  if(to==='ingresar'&&!g.closest('.side')) st.from=null;
+  show(to);
+});
+
+/* ---------- Campos ---------- */
+$$('.eye').forEach(b=>b.addEventListener('click',()=>{
+  const i=document.getElementById(b.getAttribute('aria-controls')),on=i.type==='password';
+  i.type=on?'text':'password'; b.textContent=on?'Ocultar':'Mostrar'; b.setAttribute('aria-pressed',on); i.focus();
+}));
+const bad=(form,k,on)=>{const f=form.querySelector(`[data-f="${k}"]`);f&&f.classList.toggle('bad',on)};
+function busy(b,l){b.disabled=true;b.dataset.l=b.textContent;b.innerHTML=`<span class="spin" aria-hidden="true"></span>${l}`}
+function idle(b){b.disabled=false;b.textContent=b.dataset.l}
+const isMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
+/* ---------- Crear cuenta ---------- */
+const fCr=$('#f-cr'); let reniec=null;
+fCr.addEventListener('input',e=>{const f=e.target.closest('.f');f&&f.classList.remove('bad')});
+const dni=$('#cr-dni'), dniSt=$('#cr-dni-st'); let docCE=false;
+$('#cr-doc-sw').addEventListener('click',e=>{
+  docCE=!docCE; dni.value=''; resetDni();
+  $('#cr-dni-l').textContent=docCE?'Carné de extranjería':'DNI';
+  dni.maxLength=docCE?9:8;
+  $('#cr-dni-err').textContent=docCE?'Revisa el número de tu carné.':'El DNI tiene 8 números.';
+  $('#cr-dni-ht').textContent=docCE?'Escribe tu nombre tal como figura en tu carné.':'Traemos tu nombre de RENIEC. Así saldrá en tus certificados.';
+  e.target.textContent=docCE?'Usar DNI':'No tengo DNI';
+  $('#cr-names').hidden=!docCE; dni.focus();
+});
+function resetDni(){reniec=null;$('#cr-who').hidden=true;$('#cr-note').hidden=true;$('#cr-names').hidden=true;dniSt.classList.remove('on')}
+dni.addEventListener('input',()=>{
+  dni.value=dni.value.replace(/\D/g,'').slice(0,docCE?9:8);
+  if(docCE) return;
+  resetDni();
+  if(dni.value.length===8){
+    dniSt.innerHTML='<span class="sp"></span>'; dniSt.classList.add('on');
+    const v=dni.value;
+    setTimeout(()=>{
+      if(dni.value!==v) return;
+      if(v==='45874521'){
+        reniec='Rosa Quispe Huamán';
+        dniSt.innerHTML='<span class="ck"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>';
+        $('#cr-who-n').textContent=reniec; $('#cr-who').hidden=false;
+        $('#cr-mail').focus();
+      }else{
+        $('#cr-note-t').textContent=v==='11111111'?'No pudimos consultar RENIEC en este momento. Escribe tu nombre tal como figura en tu DNI.':'No encontramos ese DNI en RENIEC. Revisa el número o escribe tu nombre tal como figura en tu documento.';
+        dniSt.classList.remove('on'); $('#cr-note').hidden=false; $('#cr-names').hidden=false; $('#cr-nom').focus();
+      }
+    },wait(900));
+  }
+});
+$('#cr-who-x').addEventListener('click',()=>{resetDni();$('#cr-names').hidden=false;$('#cr-nom').focus()});
+$$('[data-demo-dni]').forEach(b=>b.addEventListener('click',()=>{
+  if(docCE) $('#cr-doc-sw').click();
+  dni.value=b.dataset.demoDni; dni.dispatchEvent(new Event('input'));
+  $('#cr-mail').value='rosa@ejemplo.pe'; $('#cr-cel').value='987 654 321'; $('#cr-pass').value='altura2026'; pwRules(); $('#cr-ok').checked=true;
+}));
+$('#cr-cel').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,9);e.target.value=d.replace(/(\d{3})(?=\d)/g,'$1 ').trim()});
+function pwRules(){
+  const v=$('#cr-pass').value,r={len:v.length>=8,mix:/[a-záéíóúñ]/i.test(v)&&/\d/.test(v)};
+  $$('#cr-reqs li').forEach(li=>li.classList.toggle('ok',r[li.dataset.r])); return r.len&&r.mix;
+}
+$('#cr-pass').addEventListener('input',pwRules);
+$('#cr-ok').addEventListener('change',()=>$('#cr-ok-l').classList.remove('bad'));
+fCr.addEventListener('submit',e=>{
+  e.preventDefault();
+  const manual=!$('#cr-names').hidden;
+  const checks={
+    dni:docCE?dni.value.length>=8:dni.value.length===8,
+    nom:!manual||$('#cr-nom').value.trim().length>1,
+    ape:!manual||$('#cr-ape').value.trim().length>1,
+    mail:isMail($('#cr-mail').value),
+    cel:/^9\d{8}$/.test($('#cr-cel').value.replace(/\D/g,'')),
+    pass:pwRules()
+  };
+  let first=null;
+  Object.entries(checks).forEach(([k,ok])=>{bad(fCr,k,!ok);if(!ok&&!first)first=k});
+  if(dni.value.length===8&&!reniec&&!manual){first=first||'dni'}
+  const okT=$('#cr-ok').checked; $('#cr-ok-l').classList.toggle('bad',!okT);
+  if(first){const f=fCr.querySelector(`[data-f="${first}"] input`);f&&f.focus();return}
+  if(!okT) return $('#cr-ok').focus();
+  const b=$('#cr-btn'); busy(b,'Creando tu cuenta');
+  setTimeout(()=>{idle(b);$('#vf-mail').textContent=$('#cr-mail').value.trim();show('verifica')},wait(900));
+});
+
+/* ---------- Verificar correo ---------- */
+const otp=$$('#otp input');
+otp.forEach((i,n)=>{
+  i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(-1);$('#otp').classList.remove('bad');$('#vf-err').hidden=true;if(i.value&&otp[n+1])otp[n+1].focus();if(otp.every(x=>x.value))$('#f-vf').requestSubmit()});
+  i.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!i.value&&otp[n-1])otp[n-1].focus()});
+  i.addEventListener('paste',e=>{const d=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6);if(!d)return;e.preventDefault();d.split('').forEach((c,k)=>otp[k]&&(otp[k].value=c));(otp[d.length]||otp[5]).focus();if(d.length===6)$('#f-vf').requestSubmit()});
+});
+$('#vf-fill').addEventListener('click',()=>{'482913'.split('').forEach((c,k)=>otp[k].value=c);$('#f-vf').requestSubmit()});
+let rsT;
+function startResend(){
+  clearInterval(rsT);let s=45;const b=$('#vf-resend');b.disabled=true;b.innerHTML='Reenviar en <span class="num" id="vf-s">0:45</span>';
+  rsT=setInterval(()=>{s--;const el=$('#vf-s');if(el)el.textContent='0:'+String(s).padStart(2,'0');if(s<=0){clearInterval(rsT);b.disabled=false;b.textContent='Reenviar el código'}},1000);
+}
+$('#vf-resend').addEventListener('click',()=>{startResend();toast('Te enviamos un código nuevo')});
+$('#f-vf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=otp.map(i=>i.value).join('');
+  if(code.length<6){$('#otp').classList.add('bad');return (otp.find(i=>!i.value)||otp[0]).focus()}
+  const b=$('#vf-btn'); busy(b,'Confirmando');
+  setTimeout(()=>{
+    idle(b);
+    if(code==='000000'){$('#otp').classList.add('bad');const a=$('#vf-err');a.hidden=true;a.offsetWidth;a.hidden=false;otp.forEach(i=>i.value='');otp[0].focus();return}
+    otp.forEach(i=>i.value='');
+    // Cuenta nueva: hereda los datos escritos en el registro
+    const nm=reniec||(($('#cr-nom').value.trim()+' '+$('#cr-ape').value.trim()).trim())||'Rosa Quispe Huamán';
+    PEOPLE.nueva={first:nm.split(' ')[0],name:nm,ini:nm.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'RQ',c:'#0f5f5c',mail:$('#cr-mail').value.trim()||'rosa@ejemplo.pe',dni:(dni.value||'45874521').replace(/^(\d{4})\d{2}/,'$1••'),cel:$('#cr-cel').value||'987 654 321',tag:'Agrega un titular',courses:0,certs:0,teacher:false};
+    login('nueva'); st.fresh=true;
+    if(st.from==='curso'){show('curso');toast('Cuenta creada. Sigue con tu matrícula.');setTimeout(()=>openSheet(),wait(500))}
+    else show('perfil');
+  },wait(800));
+});
+
+/* ---------- Ingresar ---------- */
+const fIn=$('#f-in');
+fIn.addEventListener('input',e=>{const f=e.target.closest('.f');f&&f.classList.remove('bad')});
+$$('[data-fill]').forEach(b=>b.addEventListener('click',()=>{$('#in-mail').value=b.dataset.fill;$('#in-pass').value='avala2026';$('#in-btn').focus()}));
+fIn.addEventListener('submit',e=>{
+  e.preventDefault();
+  const m=$('#in-mail').value.trim().toLowerCase(),p=$('#in-pass').value;
+  bad(fIn,'mail',!isMail(m)); bad(fIn,'pass',!p); $('#in-err').hidden=true;
+  if(!isMail(m)) return $('#in-mail').focus(); if(!p) return $('#in-pass').focus();
+  const b=$('#in-btn'); busy(b,'Ingresando');
+  setTimeout(()=>{
+    idle(b);
+    const key={'rosa@ejemplo.pe':'rosa','milagros@ejemplo.pe':'milagros','luis@ejemplo.pe':'luis'}[m];
+    if(!key||p.length<8){const a=$('#in-err');a.hidden=true;a.offsetWidth;a.hidden=false;$('#in-pass').value='';$('#in-pass').focus();return}
+    login(key); st.fresh=false;
+    if(st.from==='curso'){show('curso');setTimeout(()=>openSheet(),wait(400));return}
+    afterLogin();
+  },wait(800));
+});
+function afterLogin(){
+  const u=st.user;
+  if(!u.courses&&!u.teacher){show('perfil');return} // sin cursos: directo a su perfil
+  show('elegir');
+}
+
+/* ---------- Elegir espacio ---------- */
+const chev='<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg>';
+enter.elegir=()=>{
+  const u=st.user;
+  $('#h-ch').textContent='Hola, '+u.first+'.';
+  $('#ch-lead').textContent=u.teacher?'Tienes dos espacios en Avala. ¿A cuál quieres entrar?':'¿A dónde quieres ir?';
+  const items=[];
+  if(u.teacher) items.push(`<button class="space" type="button" data-enter="panel"><span class="lg" style="--c:#c2410c" aria-hidden="true">AS</span><span><b>Altura Segura SAC</b><small>Panel · Docente · 3 pagos por confirmar</small></span>${chev}</button>`);
+  if(u.courses) items.push(`<button class="space" type="button" data-enter="aula"><span class="lg ic" aria-hidden="true"><svg class="ico"><use href="#i-aula"/></svg></span><span><b>Mi aula</b><small>${u.teacher?'1 curso · Excel intermedio':'Trabajo seguro en altura · Semana 3 hoy'}</small></span>${chev}</button>`);
+  if(!u.teacher) items.push(`<button class="space" type="button" data-enter="perfil"><span class="lg av" style="--c:${u.c}" aria-hidden="true">${u.ini}</span><span><b>Mi perfil</b><small>${'Matrículas, pagos y certificados'}${u.first==='Rosa'?'<span class="pill">1 pago en revisión</span>':''}</small></span>${chev}</button>`);
+  $('#spaces').innerHTML=items.join('');
+};
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-enter]'); if(!a) return;
+  e.preventDefault(); $('#menu').hidden=true;
+  if($('#remember').checked&&a.closest('#spaces')) toast('Recordaremos tu elección en este dispositivo');
+  if(a.dataset.enter==='perfil'){show('perfil');return}
+  go(a.dataset.enter);
+});
+function go(where){
+  const u=st.user||PEOPLE.rosa, panel=where==='panel';
+  show('entrando');
+  $('#h-go').textContent='Hola, '+u.first+'.';
+  $('#go-lead').textContent=panel?'Entrando al panel de Altura Segura SAC…':'Entrando a tu aula…';
+  $('#go-note').textContent=panel?'3 pagos por confirmar y una clase en vivo hoy.':(u.teacher?'Excel intermedio · Semana 2 te espera.':'Trabajo seguro en altura · Semana 3 te espera.');
+  $('#go-hint').hidden=true;
+  const bar=$('#go-bar'); bar.getAnimations().forEach(x=>x.cancel());
+  const an=bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:reduce?1:1600,easing:'cubic-bezier(0.77,0,0.175,1)',fill:'forwards'});
+  an.onfinish=()=>{$('#go-hint').hidden=false};
+}
+
+/* ---------- Mi perfil (solo alumnos tienen sesión en el sitio público) ---------- */
+const CERTS=[
+  {course:'Trabajo seguro en altura',org:'Altura Segura SAC',ini:'AS',c:'#c2410c',code:'AVL-7Q4K-2M9X',until:'Vigente hasta nov 2028'},
+  {course:'Primeros auxilios en obra',org:'Altura Segura SAC',ini:'AS',c:'#c2410c',code:'AVL-6M3R-8K1P',until:'Vigente hasta ago 2028'},
+  {course:'Excel intermedio para oficinas',org:'Ana Torres',ini:'AT',c:'#9f1239',code:'AVL-2J7W-5N4D',until:'Sin vencimiento'}
+];
+function renderPerfil(){
+  if(!st.user||st.user.teacher) login('rosa');
+  const u=st.user, isRosa=u===PEOPLE.rosa, empty=!u.courses, noTag=u.tag==='Agrega un titular';
+  $('#pf-welcome').hidden=!st.fresh;
+  $('#pf-av').textContent=u.ini; $('#pf-av').style.setProperty('--c',u.c);
+  $('#h-pf').textContent=u.name;
+  $('#pf-tag').innerHTML=(noTag?'<span style="color:var(--muted)">Sin titular todavía</span>':u.tag)+' · <button class="lnk" type="button" data-tab="datos">'+(noTag?'Agregar':'Editar')+'</button>';
+  const canAula=isRosa;
+  $('#pf-act').innerHTML=(u.certs?'<a class="btn btn-ghost" href="perfil.html"><svg class="ico"><use href="#i-eye"/></svg>Ver como público</a>':'')
+    +(canAula?'<button class="btn btn-primary" type="button" data-enter="aula"><svg class="ico"><use href="#i-aula"/></svg>Ir a mi aula</button>':'<a class="btn btn-primary" href="cursos.html"><svg class="ico"><use href="#i-search"/></svg>Explorar cursos</a>');
+  $('#cur-full').hidden=empty; $('#cur-empty').hidden=!empty;
+  $$('.rosa-only').forEach(el=>el.hidden=!isRosa);
+  $('#enr-new').hidden=!u.pending;
+  $('#n-cur').textContent=u.courses+(isRosa&&u.pending?1:0); $('#n-cert').textContent=u.certs;
+  const hasC=u.certs>0;
+  $('#certs').hidden=!hasC; $('#certs-empty').hidden=hasC; $('.pubbar').hidden=!hasC;
+  $('#d-name').textContent=u.name; $('#d-dni').textContent=u.dni; $('#d-mail').textContent=u.mail; $('#d-cel').textContent=u.cel; $('#d-tag').textContent=noTag?'—':u.tag;
+  tab('cursos');
+  if(u.pending) toast('Recibimos tu comprobante. Lo ves en Mis cursos.');
+}
+$('#certs').innerHTML=CERTS.map((c,i)=>`<article class="ct" style="--c:${c.c}"><div class="top"><h3>${c.course}</h3><span class="badge b-ok" style="margin:0">Vigente</span></div><span class="org"><i>${c.ini}</i>${c.org}</span><span class="code">${c.code}</span><span style="font-size:14px;color:var(--muted)">${c.until}</span><div class="foot"><span>Mostrar en mi perfil</span><button class="tg" type="button" role="switch" aria-checked="true" aria-label="Mostrar ${c.course} en mi perfil" data-vis="${i}"><span class="t" aria-hidden="true"></span></button></div></article>`).join('');
+$$('[data-vis]').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);toast(on?'Se muestra en tu perfil público':'Oculto de tu perfil público')}));
+$('#pub-sw').addEventListener('click',e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);$('#pub-l').textContent=on?'Público':'Privado';toast(on?'Tu perfil es público':'Tu perfil ya no es público. Tus certificados se siguen verificando.')});
+$('#copy').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText('https://avala.pe/p/rosa-quispe').catch(()=>{});toast('Enlace copiado: avala.pe/p/rosa-quispe')});
+$('#pf-welcome-x').addEventListener('click',()=>{$('#pf-welcome').hidden=true;st.fresh=false});
+function tab(name){
+  $$('.tabs-p [role="tab"]').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===name));
+  $$('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==name);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){e.preventDefault();tab(t.dataset.tab)}});
+
+/* ---------- Curso y matrícula ---------- */
+function renderBuy(){
+  $('#buy-sess').innerHTML=st.user
+    ?`Te matriculas como <b>${st.user.name}</b>. <button class="lnk" type="button" data-logout style="font-size:13px">No soy yo</button>`
+    :'Te pedimos ingresar con tu cuenta de Avala. Si no tienes, la creas gratis en un minuto.';
+  $$('#buy-sess [data-logout]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();login(null);renderBuy()},true));
+}
+const sheet=$('#sheet'), body=$('#sh-body');
+$('#enroll').addEventListener('click',()=>{if(st.user){openSheet();return} st.from='curso'; show('ingresar')});
+function openSheet(){
+  st.step=1; renderStep(); sheet.classList.remove('closing'); sheet.showModal();
+}
+function closeSheet(){
+  if(reduce){sheet.close();return}
+  sheet.classList.add('closing'); sheet.addEventListener('animationend',()=>{sheet.classList.remove('closing');sheet.close()},{once:true});
+}
+sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
+sheet.addEventListener('click',e=>{if(e.target===sheet||e.target.closest('[data-close]'))closeSheet()});
+function renderStep(){
+  const s=st.step, u=st.user;
+  $('#sh-prog').hidden=s===3;
+  $$('.prog3 i').forEach((i,n)=>i.classList.toggle('on',n<s));
+  $$('.prog3-l span').forEach((i,n)=>i.classList.toggle('on',n===s-1));
+  $('#sh-back').hidden=s!==2;
+  $('#sh-next').textContent=['','Ya pagué','Enviar comprobante','Ver mi perfil'][s];
+  if(s===1){
+    body.innerHTML=`<div class="step"><h3>Paga y guarda tu comprobante</h3>
+      <p class="hint">Te matriculas como <b style="font-weight:500;color:var(--ink)">${u.name}</b> · DNI ${u.dni}. <button class="lnk" type="button" data-notme>No soy yo</button></p>
+      <div class="note" style="margin-top:20px"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Tu cupo en el Grupo febrero está reservado por 48 horas.</span></div>
+      <div class="amount"><span>Monto exacto</span><b class="num">S/ 220.00</b></div>
+      <div class="paybox"><div class="qr">${qrSVG(11)}</div><dl style="margin:0"><dt>Yapea o plinea al número</dt><dd class="mono">987 654 321</dd><dt>A nombre de</dt><dd>Altura Segura SAC</dd></dl></div>
+      <p class="demo" style="margin-top:10px">Pago resumido · las pestañas Yape, Plin y transferencia son las de curso.html.</p>
+      <p class="demo" style="margin-top:14px;color:var(--muted)">Al matricularte, Altura Segura SAC recibe tu nombre, DNI, correo y celular para tu matrícula y tu certificado. <a href="#">Privacidad</a></p></div>`;
+  }else if(s===2){
+    body.innerHTML=`<div class="step"><h3>Envía tu comprobante</h3><p class="hint">Con el número de operación o una captura basta. Altura Segura lo compara con su cuenta.</p>
+      <div class="f"><label for="op">Número de operación</label><input class="inp mono" id="op" inputmode="numeric" placeholder="Ej. 01234567" value="01234567"></div></div>`;
+  }else{
+    body.innerHTML=`<div class="step done"><div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h3 tabindex="-1">Recibimos tu comprobante.</h3><p class="hint">Lo sigues en <b style="font-weight:500;color:var(--ink)">Mi perfil → Mis cursos</b> mientras Altura Segura confirma el pago. Te avisamos por correo y WhatsApp.</p></div>`;
+  }
+  body.scrollTop=0;
+}
+$('#sh-next').addEventListener('click',()=>{
+  if(st.step===3){closeSheet();if(!st.user.courses)st.user.courses=1;st.user.pending=true;st.fresh=false;show('perfil');return}
+  const b=$('#sh-next'); busy(b,'Un momento');
+  setTimeout(()=>{idle(b);st.step++;renderStep()},wait(st.step===2?700:300));
+});
+body.addEventListener('click',e=>{if(e.target.closest('[data-notme]')){closeSheet();login(null);st.from='curso';setTimeout(()=>show('ingresar'),wait(280))}});
+$('#sh-back').addEventListener('click',()=>{st.step--;renderStep()});
+
+/* ---------- Aviso ---------- */
+let tT;
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('on'),2600)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-toast]');if(t){e.preventDefault();toast(t.dataset.toast)}});
+
+/* ---------- Estados de la propuesta ---------- */
+function state(h){
+  if(sheet.open) sheet.close();
+  st.from=null; st.fresh=false; Object.values(PEOPLE).forEach(p=>p.pending=false);
+  switch(h){
+    case 'verifica': login(null); show('verifica'); break;
+    case 'perfil-nuevo': login('luis'); st.fresh=true; show('perfil'); break;
+    case 'ingresar': login(null); show('ingresar'); break;
+    case 'perfil': login('rosa'); show('perfil'); break;
+    case 'elegir-alumna': login('rosa'); show('elegir'); break;
+    case 'elegir-docente': login('milagros'); show('elegir'); break;
+    case 'curso-sin': login(null); show('curso'); setTimeout(()=>$('#enroll').focus(),wait(350)); break;
+    case 'curso-con': login('rosa'); show('curso'); setTimeout(openSheet,wait(350)); break;
+    default: h='crear'; login(null); show('crear');
+  }
+  $$('.review a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));
+}
+$$('.review a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const h=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+h);state(h)}));
+addEventListener('hashchange',()=>state(location.hash.slice(1)));
+state(location.hash.slice(1));
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import "server-only";
+import type { User } from "@prisma/client";
 import { prisma } from "@/server/db";
 import { auth } from "@/server/auth";
 import { SessionContext, requireAuth, AuthorizationError } from "@/server/policies";
@@ -18,18 +19,29 @@ export async function getUserProfile(
     throw new AuthorizationError("Usuario no encontrado en la base de datos.", 404);
   }
 
+  return toProfileData(dbUser, await isStaffAnywhere(dbUser.id));
+}
+
+/** ¿Es del equipo (propietario, admin o docente) en alguna organización? */
+async function isStaffAnywhere(userId: string): Promise<boolean> {
+  const staff = await prisma.organizationMember.findFirst({
+    where: { userId, role: { not: "STUDENT" } },
+    select: { id: true },
+  });
+  return !!staff;
+}
+
+function toProfileData(dbUser: User, isStaff: boolean): UserProfileData {
   const maskedDoc = dbUser.documentNumber
     ? maskDocumentNumber(dbUser.documentNumber)
     : "Sin registrar";
-
-  const defaultAvatar =
-    dbUser.role === "INSTRUCTOR" ? "/images/avatars/instructor.svg" : "/images/avatars/student.svg";
+  const defaultAvatar = isStaff ? "/images/avatars/instructor.svg" : "/images/avatars/student.svg";
 
   return {
     id: dbUser.id,
     name: dbUser.name,
     email: dbUser.email,
-    role: dbUser.role as "STUDENT" | "INSTRUCTOR",
+    role: isStaff ? "INSTRUCTOR" : "STUDENT",
     documentType: dbUser.documentType || "DNI",
     documentNumberMasked: maskedDoc,
     institution: dbUser.institution || "",
@@ -57,26 +69,7 @@ export async function updateUserProfile(
     },
   });
 
-  const maskedDoc = updated.documentNumber
-    ? maskDocumentNumber(updated.documentNumber)
-    : "Sin registrar";
-
-  const defaultAvatar =
-    updated.role === "INSTRUCTOR"
-      ? "/images/avatars/instructor.svg"
-      : "/images/avatars/student.svg";
-
-  return {
-    id: updated.id,
-    name: updated.name,
-    email: updated.email,
-    role: updated.role as "STUDENT" | "INSTRUCTOR",
-    documentType: updated.documentType || "DNI",
-    documentNumberMasked: maskedDoc,
-    institution: updated.institution || "",
-    avatarUrl: updated.avatarUrl || defaultAvatar,
-    createdAt: updated.createdAt.toISOString(),
-  };
+  return toProfileData(updated, await isStaffAnywhere(updated.id));
 }
 
 export async function changeUserPassword(

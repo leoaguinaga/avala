@@ -14,13 +14,17 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  // El sitio público (Astro) lee esta misma sesión desde su servidor (Fase 6). En producción la cookie
+  // vive en el dominio padre (AUTH_COOKIE_DOMAIN=.avala.pe) para que avala.pe la reciba; en local,
+  // ambos corren en localhost y las cookies no distinguen puertos.
+  trustedOrigins: process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : [],
+  advanced: process.env.AUTH_COOKIE_DOMAIN
+    ? { crossSubDomainCookies: { enabled: true, domain: process.env.AUTH_COOKIE_DOMAIN } }
+    : undefined,
+  // Sin campo de rol: el permiso sale de OrganizationMember.role (plan 004 §1), así el registro
+  // público no tiene ningún campo con el que pedir permisos.
   user: {
     additionalFields: {
-      role: {
-        type: "string",
-        defaultValue: "STUDENT",
-        input: false, // AC-23: El registro público nunca puede asignar rol INSTRUCTOR
-      },
       documentType: {
         type: "string",
         required: false,

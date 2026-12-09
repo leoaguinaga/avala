@@ -1,28 +1,20 @@
 import "server-only";
 import { firstNameOf } from "@/lib/first-name";
-import crypto from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { db } from "@/server/db";
 import { SessionContext, requireAuth } from "@/server/policies";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
 import { maskEmail, validatePasswordRules } from "@/lib/password-rules";
+import { orgInitials } from "@/lib/org-initials";
+import { notifyPendingSignup } from "@/server/services/registration.service";
+import { siteHref } from "@/lib/site-url";
+import {
+  generateSecureToken,
+  INVITATION_DAYS,
+  sendInvitationEmail,
+  sendPasswordResetEmail,
+} from "@/server/services/access-email.service";
 import type { InvitationLookupState, OrgSelectorItem } from "@/features/access/types";
-
-function generateSecureToken(): string {
-  return crypto.randomBytes(24).toString("hex");
-}
-
-function getOrgInitials(name: string, initials?: string | null): string {
-  if (initials?.trim()) return initials.trim();
-  return (
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("") || "AV"
-  );
-}
 
 function getOrgRoleLabel(role: string): string {
   switch (role) {
@@ -121,7 +113,6 @@ export async function acceptInvitationToken(
 
   const cleanEmail = invitation.email.toLowerCase().trim();
   const hashed = await hashPassword(input.password);
-  const appRole = invitation.role === "STUDENT" ? ("STUDENT" as const) : ("INSTRUCTOR" as const);
 
   let user = await db.user.findUnique({ where: { email: cleanEmail } });
 
@@ -131,7 +122,6 @@ export async function acceptInvitationToken(
         email: cleanEmail,
         name: invitation.name,
         emailVerified: true,
-        role: appRole,
         documentType: invitation.documentNumber ? "DNI" : null,
         documentNumber: invitation.documentNumber,
         defaultOrganizationId: invitation.organizationId,
@@ -232,7 +222,7 @@ export async function resendExpiredInvitation(
   }
 
   const newToken = generateSecureToken();
-  const nextExpiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const nextExpiry = new Date(now.getTime() + INVITATION_DAYS * 24 * 60 * 60 * 1000);
 
   await db.invitation.update({
     where: { id: invitation.id },
@@ -242,7 +232,7 @@ export async function resendExpiredInvitation(
     },
   });
 
-  // Nota: En Fase C (pg-boss) se encola aquí el envío real del correo.
+  await sendInvitationEmail(invitation.id);
   return {
     emailMasked: maskEmail(invitation.email),
     newToken,
@@ -276,10 +266,11 @@ export async function requestPasswordReset(
         expiresAt,
       },
     });
-    // Todavía no hay envío de correos: en desarrollo, el enlace se muestra en la consola del servidor.
-    if (process.env.NODE_ENV !== "production") {
-      console.info(`[recuperar] Enlace para ${email}: /recuperar/${token}`);
-    }
+    // Sin RESEND_API_KEY, en desarrollo el correo (con el enlace) se imprime en la consola.
+    await sendPasswordResetEmail(email, token, 30);
+  } else {
+    // Sin cuenta, pero quizá con un registro sin confirmar: le explicamos cómo terminarlo.
+    await notifyPendingSignup(email);
   }
 
   return { ok: true };
@@ -353,6 +344,8 @@ export async function resetPasswordWithToken(
     where: { id: record.id },
     data: { usedAt: now },
   });
+  // Abrir el enlace del correo prueba que el correo es suyo.
+  await db.user.update({ where: { id: record.userId }, data: { emailVerified: true } });
 
   // «Al guardar, cerramos tu sesión en los demás dispositivos.»
   await db.session.deleteMany({ where: { userId: record.userId } });
@@ -364,6 +357,8 @@ export async function getUserOrganizationsForSelector(
   firstName: string;
   defaultOrganizationId: string | null;
   organizations: OrgSelectorItem[];
+  /** Matrículas en cualquier estado (alumno sin cursos → va directo a su perfil). */
+  enrollmentCount: number;
 }> {
   const sessionUser = requireAuth(session);
   const firstName = firstNameOf(sessionUser.name, "Usuario");
@@ -388,7 +383,7 @@ export async function getUserOrganizationsForSelector(
   });
 
   if (!user) {
-    return { firstName, defaultOrganizationId: null, organizations: [] };
+    return { firstName, defaultOrganizationId: null, organizations: [], enrollmentCount: 0 };
   }
 
   const now = new Date();
@@ -427,7 +422,7 @@ export async function getUserOrganizationsForSelector(
       organizationId: orgId,
       slug: m.organization.slug,
       name: m.organization.name,
-      initials: getOrgInitials(m.organization.name, m.organization.initials),
+      initials: orgInitials(m.organization.name, m.organization.initials),
       accentColor: m.organization.accentColor || "#2A2A28",
       roleLabel: getOrgRoleLabel(m.role),
       isStaff: m.role !== "STUDENT",
@@ -439,6 +434,22 @@ export async function getUserOrganizationsForSelector(
     firstName,
     defaultOrganizationId: user.defaultOrganizationId,
     organizations,
+    enrollmentCount: user.enrollments.length,
+  };
+}
+
+/** Opción «Mi perfil» del selector de espacios del alumno (vive en el sitio público). */
+export function profileSpace(href: string): OrgSelectorItem {
+  return {
+    organizationId: "perfil",
+    slug: "perfil",
+    name: "Mi perfil",
+    initials: "",
+    accentColor: "#2A2A28",
+    roleLabel: "Estudiante",
+    isStaff: false,
+    summaryLine: "Tus cursos, certificados y datos",
+    href,
   };
 }
 
@@ -470,4 +481,16 @@ export async function verifyUserMembershipAndSelectOrg(
   }
 
   return membership.organizationId;
+}
+
+/** Alumno (sin rol en el panel de ninguna organización). Solo él tiene sesión en el sitio público. */
+export const isStudentOnly = (orgs: OrgSelectorItem[]) => !orgs.some((o) => o.isStaff);
+
+/**
+ * Espacios entre los que elige quien acaba de ingresar. El alumno ve sus aulas y «Mi perfil» (sitio
+ * público); el docente o la organización, sus paneles y aulas como siempre.
+ */
+export function spacesFor(data: { organizations: OrgSelectorItem[] }): OrgSelectorItem[] {
+  if (!isStudentOnly(data.organizations)) return data.organizations;
+  return [...data.organizations, profileSpace(siteHref("/mi-perfil"))];
 }

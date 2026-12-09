@@ -12,7 +12,6 @@ export * from "./orgs";
 export * from "./certificates";
 export * from "./profiles";
 export * from "./enrollments";
-export * from "./identity";
 export * from "./demo-requests";
 export * from "./sitemap";
 export * from "./me";

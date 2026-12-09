@@ -1,6 +1,7 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { CLIENT_IP_HEADER, SERVICE_KEY_HEADER } from "@avala/contracts";
+import { auth } from "@/server/auth";
 import { checkRateLimit } from "@/server/rate-limit";
 import { ApiError } from "./respond";
 
@@ -58,4 +59,19 @@ export function limit(req: Request, bucket: string, max: number, windowMs: numbe
       },
     );
   }
+}
+
+/**
+ * Usuario de la sesión que reenvía el Front-Office (cookie de Better Auth). Sin sesión → 401.
+ * Solo para /api/v1/me/*: allí la cookie es la autorización y la clave de servicio, el origen.
+ */
+export async function sessionUserId(req: Request): Promise<string | null> {
+  const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
+  return session?.user?.id ?? null;
+}
+
+export async function requireSessionUserId(req: Request): Promise<string> {
+  const id = await sessionUserId(req);
+  if (!id) throw new ApiError("unauthorized", "Ingresa a tu cuenta para continuar.");
+  return id;
 }
