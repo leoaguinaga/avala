@@ -176,8 +176,17 @@ export async function acceptInvitationToken(
       userId: user.id,
       role: invitation.role,
     },
-    update: {},
+    // Invitación al equipo (P15i): quien ya era alumno pasa al rol invitado; nunca se toca al dueño.
+    update: invitation.role === "STUDENT" ? {} : { role: invitation.role },
   });
+
+  // Docente invitado a un curso (P15i «Asignar a un curso»): queda como su docente.
+  if (invitation.courseId && invitation.role === "INSTRUCTOR") {
+    await db.course.updateMany({
+      where: { id: invitation.courseId, organizationId: invitation.organizationId },
+      data: { instructorId: user.id },
+    });
+  }
 
   // Si la invitación venía asociada a un curso y es estudiante, asegurar matrícula ACTIVE si no existe
   if (invitation.courseId && invitation.role === "STUDENT") {

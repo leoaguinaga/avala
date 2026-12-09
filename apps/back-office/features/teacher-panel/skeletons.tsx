@@ -66,6 +66,8 @@ import {
 import { ExportButton } from "./components/export-button";
 import { OrgSettingsView, type SettingsHints } from "./components/org-settings";
 import { settingsTab } from "./settings-tabs";
+import { TeamView, type TeamHints } from "./components/team-panel";
+import { teamTab } from "./team-tabs";
 import { certificatesTab, certificatesTabItems, issuedTitle } from "./certificates-tabs";
 import {
   Breadcrumb,
@@ -1350,6 +1352,16 @@ export function ConfiguracionSkeleton({
     <>
       <LoadingStatus />
       <OrgSettingsView tab={settingsTab(seccion)} settings={null} hints={hints} />
+    </>
+  );
+}
+
+/** /panel/equipo (P15): el mismo componente sin datos. */
+export function EquipoSkeleton({ vista, hints }: { vista: string | null; hints?: TeamHints }) {
+  return (
+    <>
+      <LoadingStatus />
+      <TeamView tab={teamTab(vista)} data={null} hints={hints} />
     </>
   );
 }

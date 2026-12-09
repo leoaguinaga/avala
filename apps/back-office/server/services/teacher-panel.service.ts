@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/server/db";
+import { getTeamCounts } from "@/server/services/team.service";
 import {
   AuthorizationError,
   isOrgAdmin,
@@ -47,6 +48,8 @@ export interface PanelShellData {
   isOwner: boolean;
   /** Solo la organización: firmantes (filas del skeleton de Configuración · Certificados). */
   signersCount: number;
+  /** Solo la organización: miembros del equipo e invitaciones pendientes (Equipo, P15). */
+  team: { members: number; invites: number };
   /**
    * canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha).
    * teaches: lo dicta quien entra (la organización solo lista esos en «Mis cursos · también enseña»).
@@ -74,6 +77,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     issuedCount,
     revokedCount,
     signersCount,
+    team,
   ] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: access.organizationId },
@@ -121,6 +125,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
         })
       : 0,
     admin ? db.orgSigner.count({ where: { organizationId: access.organizationId } }) : 0,
+    admin ? getTeamCounts(access) : { members: 0, invites: 0 },
   ]);
 
   return {
@@ -140,6 +145,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     certificates: { toIssue: certificatesCount, issued: issuedCount, revoked: revokedCount },
     isOwner: access.role === "OWNER",
     signersCount,
+    team,
     courses: courses.map((c) => ({
       slug: c.slug,
       title: c.title,

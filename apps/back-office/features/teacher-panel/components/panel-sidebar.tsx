@@ -362,6 +362,13 @@ function SidebarBody({
                 active={is("/panel/configuracion")}
                 onNavigate={onNavigate}
               />
+              <NavItem
+                href="/panel/equipo"
+                icon={User}
+                label="Equipo"
+                active={is("/panel/equipo")}
+                onNavigate={onNavigate}
+              />
             </Section>
           </>
         )}

@@ -10,6 +10,7 @@ import {
   certificateIssuedEmail,
   certificateRevokedEmail,
   invitationEmail,
+  teamInvitationEmail,
   passwordResetEmail,
   paymentObservedEmail,
   reservationReminderEmail,
@@ -69,6 +70,42 @@ export async function sendInvitationEmail(
     replyTo: inv.organization.contactEmail,
   });
   return res.sent;
+}
+
+const TEAM_ROLE_LABEL: Record<string, string> = {
+  OWNER: "Propietario",
+  ADMIN: "Administrador",
+  INSTRUCTOR: "Docente",
+};
+
+/** Correo de una invitación al equipo (P15i). No lanza: devuelve si se envió. */
+export async function sendTeamInvitationEmail(invitationId: string): Promise<boolean> {
+  try {
+    const inv = await db.invitation.findUnique({
+      where: { id: invitationId },
+      include: { organization: true, course: { select: { title: true } } },
+    });
+    if (!inv || inv.acceptedAt) return false;
+    const days = Math.max(1, Math.round((inv.expiresAt.getTime() - Date.now()) / 86_400_000));
+    const mail = teamInvitationEmail({
+      firstName: firstNameOf(inv.name, "hola"),
+      org: emailOrg(inv.organization),
+      roleLabel: TEAM_ROLE_LABEL[inv.role] ?? "Docente",
+      courseTitle: inv.course?.title ?? null,
+      url: appUrl(`/invitacion/${inv.token}`),
+      expiresInDays: days,
+    });
+    const res = await sendEmail({
+      to: inv.email,
+      ...mail,
+      fromName: `${inv.organization.name} vía Avala`,
+      replyTo: inv.organization.contactEmail,
+    });
+    return res.sent;
+  } catch (err) {
+    console.error("[correo] No se pudo enviar la invitación al equipo:", err);
+    return false;
+  }
 }
 
 /**

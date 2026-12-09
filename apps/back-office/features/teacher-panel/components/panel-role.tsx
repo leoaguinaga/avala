@@ -23,6 +23,8 @@ export interface PanelHints {
   isOwner: boolean;
   signers: number;
   accentColor: string;
+  /** Equipo: miembros e invitaciones pendientes. */
+  team: { members: number; invites: number };
 }
 
 const Ctx = createContext<PanelHints | null>(null);

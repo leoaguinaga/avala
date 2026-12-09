@@ -144,6 +144,47 @@ export function invitationEmail(d: {
   };
 }
 
+/** Invitación al equipo de la organización (P15i): docente o administrador. */
+export function teamInvitationEmail(d: {
+  firstName: string;
+  org: EmailOrg;
+  roleLabel: string;
+  courseTitle: string | null;
+  url: string;
+  expiresInDays: number;
+}): RenderedEmail {
+  const what = d.courseTitle
+    ? `como ${esc(d.roleLabel.toLowerCase())} de <b style="color:${C.ink}">${esc(d.courseTitle)}</b>`
+    : `como ${esc(d.roleLabel.toLowerCase())}`;
+  return {
+    subject: `${d.org.name} te invitó a su equipo en Avala`,
+    html: layout({
+      preheader: "Crea tu contraseña para entrar al panel.",
+      org: d.org,
+      body: [
+        h1(`Hola, ${esc(d.firstName)}`),
+        p(
+          `${esc(d.org.name)} te invitó a su equipo ${what}. Crea tu contraseña para entrar al panel.`,
+        ),
+        button(d.url, "Crear mi contraseña"),
+        small(
+          `El enlace vence en ${d.expiresInDays} días. Si no esperabas este correo, puedes ignorarlo.`,
+        ),
+        linkFallback(d.url),
+      ].join(""),
+      footer: FOOTER_AVALA,
+    }),
+    text: [
+      `Hola, ${d.firstName}.`,
+      "",
+      `${d.org.name} te invitó a su equipo como ${d.roleLabel.toLowerCase()}${d.courseTitle ? ` de ${d.courseTitle}` : ""}. Crea tu contraseña para entrar al panel:`,
+      d.url,
+      "",
+      `El enlace vence en ${d.expiresInDays} días.`,
+    ].join("\n"),
+  };
+}
+
 /** Pago confirmado y el alumno ya tiene cuenta: solo avisar que el curso está habilitado. */
 export function accessEnabledEmail(d: {
   firstName: string;

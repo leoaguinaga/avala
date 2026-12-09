@@ -33,6 +33,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           isOwner: shell.isOwner,
           signers: shell.signersCount,
           accentColor: shell.org.accentColor,
+          team: shell.team,
         }}
       >
         <KnownCoursesProvider courses={shell.courses}>

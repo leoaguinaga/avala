@@ -33,6 +33,7 @@ import {
   PagosSkeleton,
   CertificadosSkeleton,
   ConfiguracionSkeleton,
+  EquipoSkeleton,
   PendientesSkeleton,
 } from "@/features/teacher-panel/skeletons";
 import { AuthShell } from "@/features/access/components/auth-shell";
@@ -189,6 +190,8 @@ function panelPage(
       ) : (
         <PendientesSkeleton toGrade={hints?.toGrade} />
       );
+    case "equipo":
+      return <EquipoSkeleton vista={param("vista")} hints={hints?.team} />;
     case "configuracion":
       return (
         <ConfiguracionSkeleton

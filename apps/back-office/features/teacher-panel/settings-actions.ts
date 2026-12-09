@@ -13,6 +13,13 @@ import {
   updateOrgGeneral,
   updateOrgPayments,
 } from "@/server/services/org-settings.service";
+import {
+  cancelTeamInvitation,
+  changeTeamRole,
+  inviteTeamMember,
+  removeTeamMember,
+  resendTeamInvitation,
+} from "@/server/services/team.service";
 
 /** Configuración de la organización (P9g, P9, P9p, P9c). Solo OWNER/ADMIN; el servicio lo exige. */
 
@@ -72,4 +79,41 @@ export async function slugAvailableAction(slug: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+// -----------------------------------------------------------------------------
+// Equipo (P15, P15i)
+// -----------------------------------------------------------------------------
+
+async function runTeam(fn: (access: Awaited<ReturnType<typeof orgAccess>>) => Promise<unknown>) {
+  try {
+    const out = await fn(await orgAccess());
+    revalidatePath("/panel", "layout");
+    return { success: true, sent: (out as { sent?: boolean } | undefined)?.sent } as TeamResult;
+  } catch (err) {
+    if (!(err instanceof AuthorizationError)) console.error("[equipo]", err);
+    return {
+      success: false,
+      error:
+        err instanceof AuthorizationError ? err.message : "No se pudo guardar. Inténtalo otra vez.",
+    } as TeamResult;
+  }
+}
+
+export type TeamResult = { success: true; sent?: boolean } | { success: false; error: string };
+
+export async function inviteMemberAction(input: unknown) {
+  return runTeam((a) => inviteTeamMember(a, input));
+}
+export async function resendInvitationAction(invitationId: string) {
+  return runTeam((a) => resendTeamInvitation(a, invitationId));
+}
+export async function cancelInvitationAction(invitationId: string) {
+  return runTeam((a) => cancelTeamInvitation(a, invitationId));
+}
+export async function changeMemberRoleAction(memberId: string, role: "ADMIN" | "INSTRUCTOR") {
+  return runTeam((a) => changeTeamRole(a, memberId, role));
+}
+export async function removeMemberAction(memberId: string) {
+  return runTeam((a) => removeTeamMember(a, memberId));
 }

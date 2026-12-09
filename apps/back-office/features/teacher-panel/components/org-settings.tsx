@@ -175,11 +175,11 @@ type Form = ReturnType<typeof useSettingsForm>;
 
 /* --------------------------------- Piezas --------------------------------- */
 
-const INPUT =
+export const INPUT =
   "bg-popover border-input text-foreground placeholder:text-muted-foreground focus-visible:ring-ring flex h-11 w-full min-w-0 items-center rounded-[var(--radius-sm)] border px-3 text-[15px] outline-none focus-visible:ring-2";
 const READONLY = "bg-muted text-muted-foreground cursor-default";
 
-function Field({
+export function Field({
   label,
   hint,
   className,
@@ -1284,32 +1284,39 @@ function SignerDialog({
 
 /* --------------------------------- Diálogo --------------------------------- */
 
-function SmallDialog({
+export function SmallDialog({
   open,
   onClose,
   title,
   description,
   children,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  description: string;
+  description?: string;
+  /** P15i: dos columnas de campos. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-[rgba(28,28,26,0.32)] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-        <Dialog.Popup className="bg-card fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[var(--radius-lg)] p-6 shadow-[0_24px_64px_rgba(28,28,26,0.24)] transition-[transform,opacity] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0">
+        <Dialog.Popup
+          className={`bg-card fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-[600px]" : "max-w-[480px]"} -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[var(--radius-lg)] p-6 shadow-[0_24px_64px_rgba(28,28,26,0.24)] transition-[transform,opacity] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0`}
+        >
           <div className="flex items-start gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Dialog.Title className="text-foreground text-[22px] font-light leading-[1.15] tracking-[-0.02em]">
                 {title}
               </Dialog.Title>
-              <Dialog.Description className="text-muted-foreground text-[14px] leading-[1.45]">
-                {description}
-              </Dialog.Description>
+              {description && (
+                <Dialog.Description className="text-muted-foreground text-[14px] leading-[1.45]">
+                  {description}
+                </Dialog.Description>
+              )}
             </div>
             <Dialog.Close
               aria-label="Cerrar"
