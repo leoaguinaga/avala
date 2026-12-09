@@ -86,6 +86,17 @@ de archivos de Drive.
   vencidos con «Extender 48 h»). Al confirmar se toma el recibo `R-000001…` por organización en una
   transacción serializable y va en el correo de acceso. Falta: P14 recibo en PDF, «Datos de cobro»
   (P9p) y aviso por WhatsApp.
+- **Hecho (9 dic 2026):** Certificados en `/panel/certificados` (P8, P8b, P8d, P8i: por emitir con
+  emisión en lote y correo, «Aún no cumplen», emitidos y revocados con reenviar, revocar con motivo,
+  ficha con historial y exportar CSV). `/aula/certificados` redirige ahí para la organización.
+- **Hecho (9 dic 2026):** Configuración en `/panel/configuracion` (P9g General, P9 Marca, P9p
+  Pagos, P9c Certificados: logo, color con aviso de contraste, dirección, medios de pago, firmantes con
+  firma subida, transferir la organización). Migración `org_configuracion` (sede, titular de Plin).
+- **Hecho (9 dic 2026):** Equipo en `/panel/equipo` (P15, P15i: miembros e invitaciones, invitar
+  docente o administrador con curso opcional, reenviar/cancelar, cambiar rol, quitar del equipo).
+- Falta de lo diseñado: P16/P16f Alumnos por persona con ficha, P6 importar CSV («Invitar alumnos»),
+  P17/P17r/P17s Ayuda de la organización, P2a asignar docente, P3c pestaña Certificado del curso,
+  P5 Grupos de la organización, P14 recibo en PDF.
 
 ## 4. Pantallas (orden de Figma)
 
