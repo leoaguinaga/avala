@@ -3,11 +3,12 @@ import "server-only";
 import { prisma } from "@/server/db";
 import {
   SessionContext,
-  requireRole,
+  ORG_ADMIN_ROLES,
   requireAuth,
-  assertCanManageCourse,
+  assertOrgAdmin,
   AuthorizationError,
 } from "@/server/policies";
+import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import crypto from "crypto";
 import { generateAvalaCode } from "@/lib/certificate-code";
 
@@ -33,13 +34,14 @@ function generateCertificateSha256(data: {
 
 /**
  * Emite un certificado oficial para un alumno con matrícula COMPLETED (AC-16).
+ * Solo la organización (OWNER/ADMIN) emite; el docente no (plan 004 §1).
  * Es IDEMPOTENTE: si ya se emitió, devuelve el existente sin duplicar ni fallar.
  */
 export async function issueCertificate(
   session: SessionContext | null | undefined,
   enrollmentId: string,
 ): Promise<IssueCertificateResult> {
-  const user = requireRole(session, "INSTRUCTOR");
+  requireAuth(session);
 
   const enrollment = await prisma.enrollment.findUnique({
     where: { id: enrollmentId },
@@ -63,8 +65,8 @@ export async function issueCertificate(
     throw new AuthorizationError("Matrícula no encontrada", 404);
   }
 
-  // Validar que el instructor sea el titular del curso
-  assertCanManageCourse(session, enrollment.course.instructorId);
+  const access = await requireOrgRole(session, enrollment.course.organizationId, ORG_ADMIN_ROLES);
+  const user = assertOrgAdmin(access, enrollment.course.organizationId);
 
   // AC-16: Debe tener la matrícula completada
   if (enrollment.status !== "COMPLETED") {
@@ -145,7 +147,7 @@ export async function issueCertificate(
 }
 
 /**
- * Revoca un certificado emitido con motivo obligatorio (AC-17).
+ * Revoca un certificado emitido con motivo obligatorio (AC-17). Solo la organización.
  */
 export async function revokeCertificate(
   session: SessionContext | null | undefined,
@@ -154,7 +156,7 @@ export async function revokeCertificate(
     reason: string;
   },
 ) {
-  const user = requireRole(session, "INSTRUCTOR");
+  requireAuth(session);
 
   if (!input.reason || input.reason.trim().length < 8) {
     throw new AuthorizationError(
@@ -179,7 +181,12 @@ export async function revokeCertificate(
     throw new AuthorizationError("Certificado no encontrado", 404);
   }
 
-  assertCanManageCourse(session, certificate.enrollment.course.instructorId);
+  const access = await requireOrgRole(
+    session,
+    certificate.enrollment.course.organizationId,
+    ORG_ADMIN_ROLES,
+  );
+  const user = assertOrgAdmin(access, certificate.enrollment.course.organizationId);
 
   const revokedAt = new Date();
   const updated = await prisma.certificate.update({
@@ -240,18 +247,15 @@ export async function getStudentCertificatesCollection(session: SessionContext |
 }
 
 /**
- * Panel de emisión para el instructor: alumnos completados y certificados emitidos.
+ * Panel de emisión de la organización activa: alumnos completados y certificados emitidos.
+ * Solo OWNER/ADMIN.
  */
-export async function getInstructorCertificatesDashboard(
-  session: SessionContext | null | undefined,
-) {
-  const user = requireRole(session, "INSTRUCTOR");
+export async function getOrgCertificatesDashboard(session: SessionContext | null | undefined) {
+  const access = await requireActiveOrgRole(session, ORG_ADMIN_ROLES);
 
   const enrollments = await prisma.enrollment.findMany({
     where: {
-      course: {
-        instructorId: user.id,
-      },
+      course: { organizationId: access.organizationId },
       status: "COMPLETED",
     },
     include: {

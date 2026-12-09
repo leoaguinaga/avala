@@ -1,132 +1,162 @@
 import { describe, it, expect } from "vitest";
 import {
   requireAuth,
-  requireRole,
   assertOwnsEnrollment,
-  assertCanManageCourse,
   assertCanSubmitAssessment,
-  assertCanViewCampusCertificate,
+  assertCanEditCourse,
+  assertCanTeachGroup,
+  assertOrgAdmin,
+  assertOrgOwner,
+  panelKindFor,
+  staffCourseScope,
+  staffEnrollmentScope,
   AuthorizationError,
+  type OrgAccess,
 } from "../server/policies";
 
-describe("Policies de Autorización (server/policies.ts)", () => {
-  const studentSession = {
-    user: {
-      id: "student-1",
-      email: "student@certifox.pe",
-      role: "STUDENT" as const,
-      name: "Estudiante Uno",
-    },
-  };
+const ORG = "org-altura";
+const OTHER_ORG = "org-icn";
 
-  const instructorSession = {
-    user: {
-      id: "instructor-1",
-      email: "profe@certifox.pe",
-      role: "INSTRUCTOR" as const,
-      name: "Profesor Uno",
-    },
-  };
+const access = (id: string, role: OrgAccess["role"], organizationId = ORG): OrgAccess => ({
+  user: { id, email: `${id}@avala.pe` },
+  organizationId,
+  role,
+});
+
+const owner = access("owner-1", "OWNER");
+const admin = access("admin-1", "ADMIN");
+const teacher = access("teacher-1", "INSTRUCTOR");
+const groupTeacher = access("teacher-2", "INSTRUCTOR");
+const student = access("student-1", "STUDENT");
+
+const course = { organizationId: ORG, instructorId: "teacher-1" };
+
+function expectForbidden(fn: () => unknown, message?: RegExp) {
+  try {
+    fn();
+  } catch (err) {
+    expect(err).toBeInstanceOf(AuthorizationError);
+    expect((err as AuthorizationError).statusCode).toBe(403);
+    if (message) expect((err as Error).message).toMatch(message);
+    return;
+  }
+  throw new Error("Se esperaba AuthorizationError 403");
+}
+
+describe("Políticas por rol en la organización (plan 004 §1)", () => {
+  const studentSession = { user: { id: "student-1", email: "student@avala.pe" } };
 
   it("requireAuth lanza 401 si no hay sesión activa", () => {
-    expect(() => requireAuth(null)).toThrow(AuthorizationError);
-    expect(() => requireAuth(undefined)).toThrowError(/Debes iniciar sesión/);
+    expect(() => requireAuth(null)).toThrowError(/Debes iniciar sesión/);
     try {
-      requireAuth(null);
+      requireAuth(undefined);
     } catch (err) {
-      const authError = err as AuthorizationError;
-      expect(authError.statusCode).toBe(401);
+      expect((err as AuthorizationError).statusCode).toBe(401);
     }
   });
 
-  it("requireRole permite acceso si el rol coincide y lanza 403 si no coincide", () => {
-    expect(requireRole(studentSession, "STUDENT")).toEqual(studentSession.user);
-    expect(() => requireRole(studentSession, "INSTRUCTOR")).toThrow(AuthorizationError);
-    try {
-      requireRole(studentSession, "INSTRUCTOR");
-    } catch (err) {
-      const authError = err as AuthorizationError;
-      expect(authError.statusCode).toBe(403);
-    }
+  it("panelKindFor: OWNER/ADMIN → organización, INSTRUCTOR → docente, STUDENT → alumno", () => {
+    expect(panelKindFor("OWNER")).toBe("organization");
+    expect(panelKindFor("ADMIN")).toBe("organization");
+    expect(panelKindFor("INSTRUCTOR")).toBe("teacher");
+    expect(panelKindFor("STUDENT")).toBe("student");
+  });
+
+  describe("editar contenido del curso", () => {
+    it("lo permite al docente dueño del contenido y a la organización", () => {
+      expect(assertCanEditCourse(teacher, course)).toEqual(teacher.user);
+      expect(assertCanEditCourse(admin, course)).toEqual(admin.user);
+      expect(assertCanEditCourse(owner, course)).toEqual(owner.user);
+    });
+
+    it("no lo permite a un docente de grupo ni a un alumno", () => {
+      expectForbidden(() => assertCanEditCourse(groupTeacher, course), /dueño del contenido/);
+      expectForbidden(() => assertCanEditCourse(student, course));
+    });
+
+    it("no permite tocar cursos de otra organización, ni siendo admin allá", () => {
+      expectForbidden(
+        () => assertCanEditCourse(access("admin-1", "ADMIN", OTHER_ORG), course),
+        /otra organización/,
+      );
+    });
+  });
+
+  describe("enseñar un grupo (calificar, clases en vivo)", () => {
+    const group = { instructorId: "teacher-2", course };
+
+    it("lo permite al docente del grupo y a la organización", () => {
+      expect(assertCanTeachGroup(groupTeacher, group)).toEqual(groupTeacher.user);
+      expect(assertCanTeachGroup(admin, group)).toEqual(admin.user);
+    });
+
+    it("si el grupo tiene docente propio, el dueño del contenido no lo califica", () => {
+      expectForbidden(() => assertCanTeachGroup(teacher, group));
+    });
+
+    it("sin docente de grupo (o sin grupo), enseña el dueño del contenido", () => {
+      expect(assertCanTeachGroup(teacher, { instructorId: null, course })).toEqual(teacher.user);
+      expectForbidden(() => assertCanTeachGroup(groupTeacher, { instructorId: null, course }));
+    });
+
+    it("un alumno nunca enseña", () => {
+      expectForbidden(() => assertCanTeachGroup(student, { instructorId: "student-1", course }));
+    });
+  });
+
+  describe("acciones solo de la organización (pagos, certificados)", () => {
+    it("OWNER y ADMIN confirman pagos y emiten certificados", () => {
+      expect(assertOrgAdmin(owner, ORG)).toEqual(owner.user);
+      expect(assertOrgAdmin(admin, ORG)).toEqual(admin.user);
+    });
+
+    it("el docente no confirma pagos ni emite certificados", () => {
+      expectForbidden(() => assertOrgAdmin(teacher, ORG), /Solo la organización/);
+      expectForbidden(() => assertOrgAdmin(student, ORG));
+    });
+
+    it("un admin no actúa sobre recursos de otra organización", () => {
+      expectForbidden(() => assertOrgAdmin(admin, OTHER_ORG), /otra organización/);
+      expectForbidden(() => assertOrgAdmin(admin, null));
+    });
+
+    it("solo el OWNER transfiere la organización o gestiona admins", () => {
+      expect(assertOrgOwner(owner, ORG)).toEqual(owner.user);
+      expectForbidden(() => assertOrgOwner(admin, ORG), /propietario/);
+    });
+  });
+
+  describe("alcance de listados", () => {
+    it("la organización ve todos sus cursos y matrículas", () => {
+      expect(staffCourseScope(admin)).toEqual({ organizationId: ORG });
+      expect(staffEnrollmentScope(admin)).toEqual({ course: { organizationId: ORG } });
+    });
+
+    it("el docente no ve cursos ajenos: solo los suyos o donde enseña un grupo", () => {
+      expect(staffCourseScope(teacher)).toEqual({
+        organizationId: ORG,
+        OR: [{ instructorId: "teacher-1" }, { groups: { some: { instructorId: "teacher-1" } } }],
+      });
+      const scope = staffEnrollmentScope(teacher);
+      expect(scope.course).toEqual({ organizationId: ORG });
+      expect(scope).toHaveProperty("OR");
+    });
   });
 
   it("AC-10: assertOwnsEnrollment deniega acceso a datos de otro estudiante con 403", () => {
-    // Éxito con el propio ID
     expect(assertOwnsEnrollment(studentSession, "student-1")).toEqual(studentSession.user);
-
-    // Fallo si se intenta acceder a la matrícula de 'student-2'
-    expect(() => assertOwnsEnrollment(studentSession, "student-2")).toThrow(AuthorizationError);
-    try {
-      assertOwnsEnrollment(studentSession, "student-2");
-    } catch (err) {
-      const authError = err as AuthorizationError;
-      expect(authError.statusCode).toBe(403);
-      expect(authError.message).toMatch(/No tienes permiso/);
-    }
-  });
-
-  it("assertCanManageCourse solo permite al instructor propietario gestionar su curso", () => {
-    // Instructor dueño tiene acceso
-    expect(assertCanManageCourse(instructorSession, "instructor-1")).toEqual(
-      instructorSession.user,
-    );
-
-    // Otro instructor es rechazado
-    expect(() => assertCanManageCourse(instructorSession, "instructor-2")).toThrow(
-      AuthorizationError,
-    );
-
-    // Un estudiante es rechazado inmediatamente
-    expect(() => assertCanManageCourse(studentSession, "instructor-1")).toThrow(AuthorizationError);
+    expectForbidden(() => assertOwnsEnrollment(studentSession, "student-2"), /No tienes permiso/);
   });
 
   it("assertCanSubmitAssessment verifica propiedad de matrícula y estado ACTIVE", () => {
-    // Matrícula activa propia
     expect(
       assertCanSubmitAssessment(studentSession, { userId: "student-1", status: "ACTIVE" }),
     ).toEqual(studentSession.user);
-
-    // Matrícula ajena es rechazada
     expect(() =>
       assertCanSubmitAssessment(studentSession, { userId: "student-2", status: "ACTIVE" }),
     ).toThrow(AuthorizationError);
-
-    // Matrícula propia pero PENDING es rechazada
     expect(() =>
       assertCanSubmitAssessment(studentSession, { userId: "student-1", status: "PENDING" }),
     ).toThrowError(/matrícula activa/);
-  });
-
-  it("assertCanViewCampusCertificate respeta límites entre estudiantes e instructores", () => {
-    const certData = {
-      enrollment: {
-        userId: "student-1",
-        course: { instructorId: "instructor-1" },
-      },
-    };
-
-    // El alumno dueño puede ver su certificado
-    expect(assertCanViewCampusCertificate(studentSession, certData)).toEqual(studentSession.user);
-
-    // El instructor del curso puede ver el certificado
-    expect(assertCanViewCampusCertificate(instructorSession, certData)).toEqual(
-      instructorSession.user,
-    );
-
-    // Otro alumno no puede
-    const otherStudent = {
-      user: { id: "student-2", email: "other@certifox.pe", role: "STUDENT" as const },
-    };
-    expect(() => assertCanViewCampusCertificate(otherStudent, certData)).toThrow(
-      AuthorizationError,
-    );
-
-    // Otro instructor no puede
-    const otherInstructor = {
-      user: { id: "instructor-2", email: "other_prof@certifox.pe", role: "INSTRUCTOR" as const },
-    };
-    expect(() => assertCanViewCampusCertificate(otherInstructor, certData)).toThrow(
-      AuthorizationError,
-    );
   });
 });

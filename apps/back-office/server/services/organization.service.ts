@@ -63,7 +63,7 @@ export interface PublicOrganizationCourseDetailDto {
         id: string;
         title: string;
         durationMin: number;
-        kind: "VIDEO" | "DOCUMENT" | "LINK" | "LIVE";
+        kind: "VIDEO" | "DOCUMENT" | "LINK" | "LIVE" | "RECORDING";
       }[];
     }[];
   };

@@ -1,7 +1,11 @@
 import "server-only";
 import { prisma } from "@/server/db";
 import { SessionContext, requireAuth, AuthorizationError } from "@/server/policies";
-import { TicketDto, CreateTicketInput } from "@/features/help-desk/types";
+import {
+  TICKET_CATEGORY_LABELS,
+  type TicketDto,
+  type CreateTicketInput,
+} from "@/features/help-desk/types";
 
 export async function getUserTickets(
   session: SessionContext | null | undefined,
@@ -34,7 +38,7 @@ export async function createTicket(
     throw new AuthorizationError("El asunto del ticket debe tener al menos 5 caracteres.", 400);
   }
 
-  if (!input.category || input.category.trim().length < 3) {
+  if (!input.category || !(input.category in TICKET_CATEGORY_LABELS)) {
     throw new AuthorizationError("Debe seleccionar una categoría válida.", 400);
   }
 
@@ -49,7 +53,9 @@ export async function createTicket(
     data: {
       userId: user.id,
       subject: input.subject.trim(),
-      category: input.category.trim(),
+      category: input.category,
+      organizationId: input.organizationId ?? null,
+      courseId: input.courseId ?? null,
       message: input.message.trim(),
       status: "OPEN",
     },

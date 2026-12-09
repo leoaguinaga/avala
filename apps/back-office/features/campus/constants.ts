@@ -1,101 +1,14 @@
-import {
-  LayoutDashboard,
-  GraduationCap,
-  BookOpen,
-  Calendar,
-  Award,
-  FileCheck,
-  MessageSquare,
-  Users,
-} from "lucide-react";
+import { LayoutDashboard, BookOpen, Award, FileCheck, Users } from "lucide-react";
 import { CampusNavItem } from "./types";
 
+/**
+ * Menú legacy del aula, que hoy solo usa la organización (el alumno tiene su barra propia,
+ * plan 005; el docente, /docente). Se reemplaza en el plan 004 §3.
+ */
 export const CAMPUS_NAV_ITEMS: CampusNavItem[] = [
-  // Dashboard (Shared root)
-  {
-    label: "Inicio",
-    href: "/aula",
-    icon: LayoutDashboard,
-    roles: ["student"],
-  },
-  {
-    label: "Inicio / Panel Docente",
-    href: "/aula",
-    icon: LayoutDashboard,
-    roles: ["teacher"],
-  },
-
-  // Courses
-  {
-    label: "Cursos",
-    href: "/aula/cursos",
-    icon: GraduationCap,
-    badge: 3,
-    badgeVariant: "default",
-    roles: ["student"],
-  },
-  {
-    label: "Cursos Asignados",
-    href: "/aula/cursos",
-    icon: BookOpen,
-    badge: 4,
-    badgeVariant: "default",
-    roles: ["teacher"],
-  },
-
-  // Calendar
-  {
-    label: "Calendario",
-    href: "/aula/calendario",
-    icon: Calendar,
-    badge: "Hoy",
-    badgeVariant: "pulse",
-    roles: ["student", "teacher"],
-  },
-
-  // Certificados (Student collection & Teacher issuance/revocation)
-  {
-    label: "Certificados",
-    href: "/aula/certificados",
-    icon: Award,
-    roles: ["student", "teacher"],
-  },
-
-  // Assignments / Rubrics
-  {
-    label: "Tareas",
-    href: "/aula/tareas",
-    icon: FileCheck,
-    badge: 1,
-    badgeVariant: "warning",
-    roles: ["student"],
-  },
-  {
-    label: "Calificaciones & Rúbricas",
-    href: "/aula/tareas",
-    icon: FileCheck,
-    badge: 6,
-    badgeVariant: "warning",
-    roles: ["teacher"],
-  },
-
-  // Teacher specific: Students list
-  {
-    label: "Alumnos & Cohortes",
-    href: "/aula/estudiantes",
-    icon: Users,
-    badge: "84",
-    badgeVariant: "default",
-    roles: ["teacher"],
-  },
-
-  // Community
-  {
-    label: "Foros",
-    href: "/aula/comunidad",
-    icon: MessageSquare,
-    badge: 2,
-    badgeVariant: "default",
-    roles: ["student", "teacher"],
-  },
+  { label: "Inicio / Panel", href: "/aula", icon: LayoutDashboard, roles: ["teacher"] },
+  { label: "Cursos", href: "/aula/cursos", icon: BookOpen, roles: ["teacher"] },
+  { label: "Certificados", href: "/aula/certificados", icon: Award, roles: ["teacher"] },
+  { label: "Calificaciones", href: "/aula/tareas", icon: FileCheck, roles: ["teacher"] },
+  { label: "Alumnos", href: "/aula/estudiantes", icon: Users, roles: ["teacher"] },
 ];

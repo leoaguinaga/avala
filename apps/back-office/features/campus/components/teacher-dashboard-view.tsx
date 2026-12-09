@@ -233,7 +233,7 @@ export function TeacherDashboardView() {
                   previa?
                 </p>
                 <Link
-                  href="/aula/comunidad"
+                  href="/docente/ayuda"
                   className="inline-block pt-0.5 text-[11px] font-bold text-[#FD761A] hover:underline"
                 >
                   Responder al alumno →
@@ -249,7 +249,7 @@ export function TeacherDashboardView() {
                   Consulta sobre la entrega de la rúbrica 3.1 en formato PDF homologado.
                 </p>
                 <Link
-                  href="/aula/comunidad"
+                  href="/docente/ayuda"
                   className="inline-block pt-0.5 text-[11px] font-bold text-[#FD761A] hover:underline"
                 >
                   Responder al alumno →

@@ -86,7 +86,20 @@ export function InstructorStudentsView({
         return;
       }
 
-      toast.success("Pago confirmado y matrícula activada con éxito");
+      const mail = "accessEmail" in result ? result.accessEmail : null;
+      if (mail === "failed") {
+        toast.warning(
+          "Pago confirmado, pero no pudimos enviarle el correo de acceso al alumno. Inténtalo más tarde.",
+        );
+      } else {
+        toast.success(
+          mail === "invitation"
+            ? "Pago confirmado. Le enviamos al alumno un correo para crear su contraseña."
+            : mail === "access"
+              ? "Pago confirmado. Le avisamos al alumno que su curso está habilitado."
+              : "Pago confirmado y matrícula activada.",
+        );
+      }
 
       // Actualizar estado local
       setEnrollments((prev) =>

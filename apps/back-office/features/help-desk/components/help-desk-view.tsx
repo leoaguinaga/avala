@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { HelpCircle, MessageSquare, Send, Clock, Plus, LifeBuoy } from "lucide-react";
 import { toast } from "sonner";
-import { TicketDto } from "../types";
+import { TICKET_CATEGORY_LABELS, type TicketCategory, type TicketDto } from "../types";
 import { createTicketServerAction } from "../actions";
 
 interface HelpDeskViewProps {
@@ -14,17 +14,11 @@ export function HelpDeskView({ initialTickets }: HelpDeskViewProps) {
   const [tickets, setTickets] = useState<TicketDto[]>(initialTickets);
   const [showModal, setShowModal] = useState(false);
   const [subject, setSubject] = useState("");
-  const [category, setCategory] = useState("Soporte Técnico");
+  const [category, setCategory] = useState<TicketCategory>("CONTENT");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const categories = [
-    "Soporte Técnico",
-    "Aula Virtual y Reproductor",
-    "Validación de Pagos y Matrícula",
-    "Certificados y Verificación QR",
-    "Tutoría y Consultas al Docente",
-  ];
+  const categories = Object.entries(TICKET_CATEGORY_LABELS) as [TicketCategory, string][];
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +128,7 @@ export function HelpDeskView({ initialTickets }: HelpDeskViewProps) {
                       {ticket.id.slice(-8).toUpperCase()}
                     </span>
                     <span className="rounded-md bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700">
-                      {ticket.category}
+                      {TICKET_CATEGORY_LABELS[ticket.category]}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -203,12 +197,12 @@ export function HelpDeskView({ initialTickets }: HelpDeskViewProps) {
                 <label className="text-xs font-bold text-[#0D1C2F]">Categoría de la Consulta</label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => setCategory(e.target.value as TicketCategory)}
                   className="h-10 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-[#0D1C2F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FD761A]/30"
                 >
-                  {categories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {categories.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
                     </option>
                   ))}
                 </select>

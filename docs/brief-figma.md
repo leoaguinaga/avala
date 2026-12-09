@@ -13,10 +13,11 @@ Tenemos 3 clientes reales: uno grande, uno mediano y uno pequeño. El usuario fi
 
 - **Hay organizaciones.** Cada organización tiene logo y color propios, que aparecen en su página de cursos, en el encabezado del aula y en el certificado. La plataforma es una base neutra que no debe competir con la marca del cliente.
 - **Roles por organización:** dueño, admin, docente y alumno. Una misma persona puede ser alumno en dos organizaciones.
+- **Docente y organización son ámbitos distintos.** El docente gestiona solo los cursos y grupos que tiene asignados (contenido, sesiones, calificar). La organización (dueño o admin) gestiona todos los cursos, asigna docentes, matrículas, pagos, certificados, marca y equipo. Un dueño que también enseña usa la misma cuenta y ve ambas secciones.
 - **Video propio en HLS**, con progreso real. Ya no se usa iframe de YouTube.
 - **Evaluación completa:** quizzes autocalificados, examen final con intentos y nota mínima (escala 0–20), y tareas con texto, enlace o archivo.
 - **Operación por lote:** importar alumnos por CSV, confirmar pagos en grupo e invitar por correo.
-- El pago sigue siendo **manual** (Yape, Plin o transferencia, con aviso por WhatsApp) y lo confirma el docente o el admin.
+- El pago sigue siendo **manual** (Yape, Plin o transferencia, con aviso por WhatsApp) y lo confirma solo la organización (dueño o admin). Emitir y revocar certificados también es solo de la organización.
 
 `docs/design.md` sigue valiendo para las **reglas de comportamiento**: estados explícitos con texto, cambios sensibles con confirmación y auditoría, densidad según la tarea y WCAG AA. Su **identidad visual** (Manrope, naranja Fox y navy) queda reemplazada por la que salga del paso 1.
 
@@ -33,7 +34,7 @@ Cada paso se revisa con el usuario antes de pasar al siguiente.
 | **04 · Flujos** | Diagramas de: matrícula y pago manual; primer ingreso por invitación; aula → evaluación → certificado; docente: crear curso, importar alumnos, confirmar pagos, calificar y emitir | Flujos |
 | **05 · Aula** | Mobile (375) primero y luego desktop (1440): inicio "Mi aprendizaje", curso con lección en curso, lista de módulos (drawer en mobile), recursos, quiz, examen final (intentos y resultado), entrega de tarea, "te falta X para certificarte", certificado obtenido, Mis certificados | Prioridad 1 |
 | **06 · Acceso** | Invitación por correo, crear contraseña, login, recuperación, selector de organización si la persona pertenece a varias | |
-| **07 · Panel docente** | Desktop primero: bandeja de pendientes, cursos, constructor de curso (pestañas Información, Contenido, Evaluaciones, Alumnos y Certificado), subida de video con estado de procesamiento, importar CSV, matrículas con acciones por lote, calificar, emitir y revocar, configuración de la organización (logo y color) | Prioridad 2 |
+| **07 · Panel docente** | Desktop primero, con dos variantes de barra lateral: **docente** (pendientes propios, sus cursos, constructor de curso, alumnos de sus grupos, calificar) y **dueño/admin**, que suma la sección Organización (todos los cursos y asignación de docentes, importar CSV, matrículas por lote, confirmar pagos, emitir y revocar certificados, configuración: marca, equipo y datos de pago) | Prioridad 2 |
 | **08 · Matrícula** | Detalle del curso en la página de la organización, solicitud, instrucciones de pago, estado pendiente y acceso habilitado | |
 | **09 · Público** | Landing principal (B2B, para organizaciones, con CTA de demo), página de la organización con su catálogo, verificación de certificado (válido, revocado, no encontrado) y diseño del PDF del certificado con el slot de la organización | Prioridad 3 |
 

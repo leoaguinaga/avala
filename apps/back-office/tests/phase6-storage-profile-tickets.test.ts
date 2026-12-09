@@ -22,6 +22,9 @@ vi.mock("@/server/db", () => {
       findMany: vi.fn(),
       create: vi.fn(),
     },
+    organizationMember: {
+      findFirst: vi.fn(),
+    },
   };
 
   return {
@@ -122,7 +125,7 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
 
   describe("2. Mi Perfil con Base de Datos y Ley 29733 (RF-15)", () => {
     const mockStudentSession = {
-      user: { id: "user-student-1", email: "alumno@certifox.pe", role: "STUDENT" },
+      user: { id: "user-student-1", email: "alumno@certifox.pe" },
       session: { id: "s-1", userId: "user-student-1", expiresAt: new Date() },
     };
 
@@ -135,7 +138,6 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
         id: "user-student-1",
         name: "Alejandro Morales",
         email: "alumno@certifox.pe",
-        role: "STUDENT",
         documentType: "DNI",
         documentNumber: "72499203",
         institution: "Minera Las Bambas",
@@ -159,7 +161,6 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
         id: "user-student-1",
         name: "Alejandro Morales P.",
         email: "alumno@certifox.pe",
-        role: "STUDENT",
         documentType: "DNI",
         documentNumber: "72499203",
         institution: "Consorcio Minero",
@@ -179,7 +180,7 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
 
   describe("3. Mesa de Ayuda conectada a Prisma (RF-16)", () => {
     const mockStudentSession = {
-      user: { id: "user-student-1", email: "alumno@certifox.pe", role: "STUDENT" },
+      user: { id: "user-student-1", email: "alumno@certifox.pe" },
       session: { id: "s-1", userId: "user-student-1", expiresAt: new Date() },
     };
 
@@ -188,7 +189,7 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
         {
           id: "t-1",
           subject: "Error de video",
-          category: "Soporte Técnico",
+          category: "OTHER",
           message: "No carga el reproductor",
           status: "OPEN",
           createdAt: new Date(),
@@ -200,14 +201,14 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
       const tickets = await getUserTickets(mockStudentSession as any);
       expect(tickets.length).toBe(1);
       expect(tickets[0].status).toBe("OPEN");
-      expect(tickets[0].category).toBe("Soporte Técnico");
+      expect(tickets[0].category).toBe("OTHER");
     });
 
     it("valida campos mínimos al crear un ticket", async () => {
       await expect(
         createTicket(mockStudentSession as any, {
           subject: "Hola",
-          category: "General",
+          category: "OTHER",
           message: "Mensaje largo descriptivo",
         }),
       ).rejects.toThrow(/al menos 5 caracteres/);
@@ -215,7 +216,7 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
       await expect(
         createTicket(mockStudentSession as any, {
           subject: "Asunto válido",
-          category: "General",
+          category: "OTHER",
           message: "Corto",
         }),
       ).rejects.toThrow(/al menos 10 caracteres/);
@@ -225,7 +226,7 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
       vi.mocked(prisma.ticket.create).mockResolvedValueOnce({
         id: "t-new",
         subject: "Problema con la lección 3",
-        category: "Aula Virtual",
+        category: "CONTENT",
         message: "No me marca como completada la lección",
         status: "OPEN",
         createdAt: new Date(),
@@ -235,13 +236,13 @@ describe("Fase 6: Cloudflare R2, Perfil, Tickets y Cierre de Producción", () =>
 
       const ticket = await createTicket(mockStudentSession as any, {
         subject: "Problema con la lección 3",
-        category: "Aula Virtual",
+        category: "CONTENT",
         message: "No me marca como completada la lección",
       });
 
       expect(ticket.id).toBe("t-new");
       expect(ticket.status).toBe("OPEN");
-      expect(ticket.category).toBe("Aula Virtual");
+      expect(ticket.category).toBe("CONTENT");
     });
   });
 

@@ -7,25 +7,27 @@
  * para incrustarlo dentro del aula.
  */
 
-export type ResourceKind = "VIDEO" | "DOCUMENT" | "LINK" | "LIVE";
+export type ResourceKind = "VIDEO" | "DOCUMENT" | "LINK" | "LIVE" | "RECORDING";
 
-export const RESOURCE_KINDS: ResourceKind[] = ["VIDEO", "DOCUMENT", "LINK", "LIVE"];
+export const RESOURCE_KINDS: ResourceKind[] = ["VIDEO", "DOCUMENT", "LINK", "LIVE", "RECORDING"];
 
 export const RESOURCE_KIND_LABEL: Record<ResourceKind, string> = {
   VIDEO: "Video",
   DOCUMENT: "Material",
   LINK: "Enlace",
   LIVE: "Clase en vivo",
+  RECORDING: "Grabación",
 };
 
 export type ResourceProvider =
-  "youtube" | "vimeo" | "drive" | "docs" | "zoom" | "meet" | "teams" | "pdf" | "web";
+  "youtube" | "vimeo" | "drive" | "docs" | "onedrive" | "zoom" | "meet" | "teams" | "pdf" | "web";
 
 const PROVIDER_LABEL: Record<ResourceProvider, string> = {
   youtube: "YouTube",
   vimeo: "Vimeo",
   drive: "Google Drive",
   docs: "Google Docs",
+  onedrive: "OneDrive",
   zoom: "Zoom",
   meet: "Google Meet",
   teams: "Microsoft Teams",
@@ -51,6 +53,9 @@ export function detectProvider(url: string | null | undefined): ResourceProvider
   if (host.endsWith("vimeo.com")) return "vimeo";
   if (host === "drive.google.com") return "drive";
   if (host === "docs.google.com") return "docs";
+  // OneDrive no deja incrustar sin sesión: siempre abre en pestaña nueva.
+  if (host === "1drv.ms" || host.endsWith("onedrive.live.com") || host.endsWith("sharepoint.com"))
+    return "onedrive";
   if (host.endsWith("zoom.us")) return "zoom";
   if (host === "meet.google.com") return "meet";
   if (host.endsWith("teams.microsoft.com") || host.endsWith("teams.live.com")) return "teams";
@@ -82,6 +87,7 @@ export function suggestKind(url: string): ResourceKind {
       return "LIVE";
     case "drive":
     case "docs":
+    case "onedrive":
     case "pdf":
       return "DOCUMENT";
     default:
@@ -161,4 +167,51 @@ const dateFmt = new Intl.DateTimeFormat("es-PE", {
 
 export function formatLiveDate(startsAt: Date | string): string {
   return dateFmt.format(new Date(startsAt));
+}
+
+/** Dónde se abre el recurso para el alumno (P3): «Se ve en el aula», «Abre en Drive»… */
+export function openHint(url: string | null | undefined): string {
+  if (!url) return "Sin enlace";
+  if (embedUrl(url)) return "Se ve en el aula";
+  switch (detectProvider(url)) {
+    case "drive":
+    case "docs":
+      return "Abre en Drive";
+    case "onedrive":
+      return "Abre en OneDrive";
+    case "zoom":
+      return "Abre en Zoom";
+    case "meet":
+      return "Abre en Meet";
+    case "teams":
+      return "Abre en Teams";
+    default:
+      return "Abre en pestaña nueva";
+  }
+}
+
+/**
+ * Título sugerido a partir del enlace (el nombre del archivo o la última parte de la ruta). Avala no
+ * lee el archivo: el docente siempre puede editarlo.
+ */
+export function suggestTitle(url: string): string {
+  const u = parse(url);
+  if (!u) return "";
+  const provider = detectProvider(url);
+  if (provider === "youtube" || provider === "vimeo") return "Video";
+  if (provider === "zoom" || provider === "meet" || provider === "teams") return "Clase en vivo";
+  const segment = u.pathname
+    .split("/")
+    .filter(Boolean)
+    .filter((s) => !/^(file|d|view|edit|document|presentation|spreadsheets|u|\d)$/.test(s))
+    .filter((s) => !/^[A-Za-z0-9_-]{20,}$/.test(s))
+    .pop();
+  // Drive y Docs no exponen el nombre del archivo en el enlace: mejor dejarlo vacío que poner el dominio.
+  if (!segment)
+    return provider === "drive" || provider === "docs" ? "" : u.hostname.replace(/^www\./, "");
+  const clean = decodeURIComponent(segment)
+    .replace(/\.[a-z0-9]{2,4}$/i, "")
+    .replace(/[-_]+/g, " ")
+    .trim();
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : u.hostname;
 }

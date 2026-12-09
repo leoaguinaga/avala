@@ -1,0 +1,115 @@
+# Plan 004 · Fase 7 — Panel de organización y panel docente
+
+> Borrador (8 dic 2026). Fuente de verdad del diseño: Figma, página «07 · Panel docente» (variantes
+> Organización y Docente). Decisiones en la memoria del proyecto: docente ≠ organización; solo la
+> organización confirma pagos y emite/revoca certificados. No hay datos de producción: el schema puede
+> cambiar sin migrar datos.
+
+## 0. Antes de empezar
+
+- Fase 6 cerrada y en git (pendientes de `plans/003` §Fase 6: editar celular/correo/contraseña en
+  *Mis datos*, interruptores de certificados en *Mi perfil*, recordar la opción «Mi perfil»).
+
+## 1. Permisos (primero, todo lo demás depende de esto)
+
+- El permiso sale de `OrganizationMember.role` en la organización activa, no de `User.role`.
+  - OWNER/ADMIN → organización: todos los cursos, asignar docentes, alumnos, CSV y matrículas, pagos,
+    certificados, configuración, equipo. OWNER además transfiere/elimina la org y gestiona admins.
+  - INSTRUCTOR → docente: solo sus cursos (`Course.instructorId`) y sus grupos
+    (`CourseGroup.instructorId`). El docente de grupo da clases en vivo y califica su grupo, pero no
+    edita el contenido del curso.
+- Reescribir `server/policies.ts`: `requireOrgRole(session, orgId, roles)`,
+  `assertCanEditCourse`, `assertCanTeachGroup`, `assertOrgAdmin`. Retirar `requireRole("INSTRUCTOR")`.
+- Retirar `User.role` (o dejarlo derivado) y actualizar `getMe`, `isStudentOnly`, Better Auth
+  `additionalFields`, seed y tests.
+- Tests de políticas: docente no ve cursos ajenos; docente de grupo no edita contenido; docente no
+  confirma pagos ni emite certificados; admin sí.
+
+## 2. Schema
+
+- `Ticket.organizationId` (Ayuda por organización) y categoría (contenido · pago · certificado):
+  pago y certificado van solo a la organización.
+- Recibo interno: `Organization.receiptSeries`, `Organization.nextReceiptNumber` (número
+  correlativo transaccional; no es boleta SUNAT).
+- `Organization.paymentsWhatsapp`.
+- Reserva: extender 48 h (`reservedUntil`) registrada en `AuditLog`.
+- Una sola migración `20261209…_panel_org_docente`.
+
+**Avance §1 y §2 (8 dic 2026).** Hecho y con tests:
+- `User.role` retirado (columna y enum `Role`), también de Better Auth, seed, `getMe`, perfil e
+  invitaciones. `scripts/make-instructor.ts` ahora pide organización y rol.
+- `server/policies.ts` (funciones puras): `assertOrgAdmin`, `assertOrgOwner`, `assertCanEditCourse`,
+  `assertCanTeachGroup`, `staffCourseScope`, `staffEnrollmentScope`, `panelKindFor`.
+  `server/org-access.ts` carga la membresía: `requireOrgRole`, `getActiveOrgAccess`,
+  `requireActiveOrgRole`, `getActivePanelKind`.
+- Reglas aplicadas: crear y publicar curso, confirmar/observar pagos, emitir/revocar certificados →
+  solo OWNER/ADMIN. Editar contenido → org o dueño del contenido. Calificar → org, docente del grupo
+  o, si el grupo no tiene docente, el dueño del curso. Listados del docente: solo sus cursos/grupos.
+- Migración `20261209000000_panel_org_docente` aplicada: `courses.organizationId` obligatorio,
+  `TicketCategory` (CONTENT · PAYMENT · CERTIFICATE · OTHER) con `tickets.organizationId`/`courseId`,
+  `organizations.receiptSeries`/`nextReceiptNumber`/`paymentsWhatsapp`.
+- Seed: docente puro `docente@avala.pe` (INSTRUCTOR en Altura Segura, dueño de un curso borrador).
+
+Pendiente de §1/§2: tomar el correlativo del recibo en transacción y extender reserva con AuditLog
+(van con P9 Pagos); el aula sigue usando el menú docente para org y docente hasta §3.
+
+**Avance panel docente (8 dic 2026).** Hecho en `/docente` (`app/(docente)/docente`), probado en
+navegador con `docente@avala.pe`:
+- Migración `20261209100000_panel_docente`: `BlockLabel` (semanas/unidades/módulos), `AssessmentKind`
+  (EXAM/QUIZ/TASK) y ajustes del examen, `LessonKind.RECORDING`, `courses.archivedAt` y regla del
+  certificado, `enrollments.lastAccessAt` (se actualiza al abrir el aula, máx. cada 10 min),
+  respuesta en `tickets`.
+- Pantallas: barra lateral (116:1416), P1d Pendientes, P2d Cursos, ficha de curso con Información ·
+  P3 Contenido (pegar enlace, tipos, reordenar, «Para publicar») · P4 Evaluaciones (regla del
+  certificado: solo la organización la cambia) · P5d Grupos, P7 Calificar (nota u «Observar con
+  comentario»), P16d Alumnos (búsqueda desde la barra), P17d Ayuda, P18s/P18 Ver como alumno (bloques
+  cerrados según la fecha elegida; nada se guarda).
+- `/aula` lleva al docente a `/docente`; la organización ve «Panel de la organización» en la barra.
+- Servicios: `teacher-panel.service.ts` (lecturas) y `course-builder.service.ts` (escrituras).
+
+Sin modelo todavía (se muestra el estado vacío): banco de preguntas del examen y quizzes
+(«Sin banco de preguntas»), clases en vivo por grupo (P7 en vivo), fechas a mano por bloque
+(`ModuleSchedule`; hoy regla inicio + 7·i), plazo de entrega por tarea («a tiempo»), y el título real
+de archivos de Drive.
+
+## 3. Navegación
+
+- Dos menús laterales (Figma: componentes «Propietario/Admin» y «Docente»), elegidos por el rol en la
+  organización activa. Contadores de pendientes por rol.
+- `/elegir-espacio` sin cambios de diseño; la organización activa sigue en la cookie.
+
+## 4. Pantallas (orden de Figma)
+
+Organización:
+1. P1 Inicio · P2/P2a Cursos (columna Docente, borradores con «Faltan: …»).
+2. P3i/P3c constructor: Información y Certificado; pestañas Información · Contenido · Evaluaciones ·
+   Grupos (+ Certificado solo org).
+3. P2a asignar docente (dueño del contenido por curso, docente opcional por grupo).
+4. P5 Grupos con lista de alumnos y selector de grupo.
+5. P8–P8i Alumnos (lista, detalle, edición, importar CSV).
+6. P9–P9c Pagos: confirmar, observar, extender reserva, recibo.
+7. P10–P13 Certificados: emitir, revocar, «Aún no cumplen», firmas.
+8. P14–P16f Configuración (General, Pagos, Certificados) y Equipo.
+9. P17–P17s Ayuda (+ pestaña «Soporte de Avala»).
+
+Docente:
+1. P1d Inicio · P2d Mis cursos · P3 constructor de bloques y enlaces (D1), sin Certificado.
+2. P4 Evaluaciones / calificar · P5d Grupos (solo los suyos).
+3. P7 clases en vivo · P16d · P17d Ayuda (preguntas de sus cursos).
+4. P18/P18s «Ver como alumno».
+
+## 5. «Ver como alumno»
+
+- Vista previa de un grupo concreto: bloques según las fechas del grupo, sin guardar progreso ni
+  entregas, con banner superior. Docente: solo sus grupos; organización: todos.
+- Reemplaza `INSTRUCTOR_PREVIEW` de `classroom.service.ts` (hoy muestra todo completado).
+
+## 6. Cierre
+
+- Tests de servicios y políticas por rol; revisión a 1440 y 390 px contra Figma;
+  `pnpm check` limpio; textos «Certifox» del aula retirados.
+
+## Pendiente de diseño (no bloquea)
+
+- Versión móvil del panel (MP1).
+- Datos reales de contacto de Soporte de Avala (P17s).

@@ -7,6 +7,7 @@ import {
 } from "../server/services/certificate-management.service";
 import { prisma } from "../server/db";
 import { AuthorizationError } from "../server/policies";
+import { membershipLookup } from "./mocks/memberships";
 
 // Mock de Prisma db / prisma
 vi.mock("@/server/db", () => {
@@ -38,6 +39,12 @@ vi.mock("@/server/db", () => {
     auditLog: {
       create: vi.fn(),
     },
+    organizationMember: {
+      findUnique: vi.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+    },
+    user: { findUnique: vi.fn() },
   };
 
   return {
@@ -51,7 +58,6 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     user: {
       id: "instructor-100",
       email: "docente@certifox.pe",
-      role: "INSTRUCTOR" as const,
       name: "Ing. Docente Titular",
     },
   };
@@ -60,7 +66,6 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     user: {
       id: "instructor-999",
       email: "otro_docente@certifox.pe",
-      role: "INSTRUCTOR" as const,
       name: "Ing. Otro Docente",
     },
   };
@@ -69,13 +74,20 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     user: {
       id: "student-200",
       email: "alumno@certifox.pe",
-      role: "STUDENT" as const,
       name: "Alumno Demo",
     },
   };
 
+  // instructor-100 es OWNER de org-1; instructor-999 es solo docente allí; el alumno no es del equipo.
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    vi.mocked(prisma.organizationMember.findUnique).mockImplementation(
+      membershipLookup({
+        "org-1:instructor-100": "OWNER",
+        "org-1:instructor-999": "INSTRUCTOR",
+        "org-1:student-200": "STUDENT",
+      }) as never,
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -93,11 +105,12 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
       summary: "Curso de maniobras seguras",
       coverUrl: "https://example.com/cover.jpg",
       published: true,
+      organizationId: "org-1",
       instructorId: instructorSession.user.id,
       modules: [],
     } as any);
 
-    const course = await createCourse(instructorSession, {
+    const course = await createCourse(instructorSession, "org-1", {
       title: "Inspección de Equipos de Izaje",
       category: "Maquinaria",
       level: "Avanzado",
@@ -111,6 +124,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     expect(prisma.course.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          organizationId: "org-1",
           instructorId: instructorSession.user.id,
           published: true,
         }),
@@ -128,7 +142,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
 
   it("AC-18: Un estudiante no puede crear cursos", async () => {
     await expect(
-      createCourse(studentSession, {
+      createCourse(studentSession, "org-1", {
         title: "Curso Intento",
         category: "Test",
         level: "Básico",
@@ -140,6 +154,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
   it("AC-18: Un instructor no puede despublicar ni modificar cursos de otro docente", async () => {
     vi.mocked(prisma.course.findUnique).mockResolvedValueOnce({
       id: "course-belonging-to-100",
+      organizationId: "org-1",
       instructorId: "instructor-100",
       published: true,
       title: "Curso 100",
@@ -155,6 +170,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
   it("AC-18: toggleCoursePublish cambia el estado de publicación y audita la acción", async () => {
     vi.mocked(prisma.course.findUnique).mockResolvedValueOnce({
       id: "course-1",
+      organizationId: "org-1",
       instructorId: instructorSession.user.id,
       published: false,
       title: "Curso Borrador",
@@ -192,6 +208,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
       course: {
         id: "course-1",
         title: "Seguridad Operativa",
+        organizationId: "org-1",
         instructorId: instructorSession.user.id,
       },
       user: {
@@ -226,6 +243,35 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     );
   });
 
+  it("plan 004: el docente no emite ni revoca certificados (solo la organización)", async () => {
+    vi.mocked(prisma.enrollment.findUnique).mockResolvedValueOnce({
+      id: "enr-comp-1",
+      status: "COMPLETED",
+      course: { id: "course-1", organizationId: "org-1", instructorId: "instructor-999" },
+      user: { id: "student-200" },
+      certificate: null,
+    } as any);
+    await expect(issueCertificate(otherInstructorSession, "enr-comp-1")).rejects.toThrow(
+      AuthorizationError,
+    );
+
+    vi.mocked(prisma.certificate.findUnique).mockResolvedValueOnce({
+      id: "cert-1",
+      code: "AVL-AAAA-BBBB",
+      enrollment: {
+        course: { organizationId: "org-1", instructorId: "instructor-999" },
+        user: { name: "Alumno" },
+      },
+    } as any);
+    await expect(
+      revokeCertificate(otherInstructorSession, {
+        code: "AVL-AAAA-BBBB",
+        reason: "Motivo suficientemente largo",
+      }),
+    ).rejects.toThrow(AuthorizationError);
+    expect(prisma.certificate.update).not.toHaveBeenCalled();
+  });
+
   it("AC-16: issueCertificate es IDEMPOTENTE y devuelve el certificado si ya existía", async () => {
     vi.mocked(prisma.enrollment.findUnique).mockResolvedValueOnce({
       id: "enr-comp-1",
@@ -234,6 +280,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
       status: "COMPLETED",
       course: {
         id: "course-1",
+        organizationId: "org-1",
         instructorId: instructorSession.user.id,
       },
       user: { id: "student-200", name: "Carlos" },
@@ -259,7 +306,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
       userId: "student-200",
       courseId: "course-1",
       status: "ACTIVE", // No ha completado el programa
-      course: { instructorId: instructorSession.user.id },
+      course: { organizationId: "org-1", instructorId: instructorSession.user.id },
       user: { id: "student-200" },
       certificate: null,
     } as any);
@@ -278,7 +325,7 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
       code: "CFX-2025-9831",
       status: "VALID",
       enrollment: {
-        course: { instructorId: instructorSession.user.id },
+        course: { organizationId: "org-1", instructorId: instructorSession.user.id },
         user: { name: "Alumno Sancionado" },
       },
     } as any);

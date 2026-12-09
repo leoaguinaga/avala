@@ -1,8 +1,18 @@
 import "server-only";
 
 import { prisma } from "@/server/db";
-import { SessionContext, requireAuth, requireRole, AuthorizationError } from "@/server/policies";
+import {
+  SessionContext,
+  requireAuth,
+  AuthorizationError,
+  assertCanTeachGroup,
+  isOrgStaff,
+  staffEnrollmentScope,
+} from "@/server/policies";
+import { getActiveOrgAccess, requireOrgRole } from "@/server/org-access";
 import { checkAndCompleteCourse } from "@/server/services/classroom.service";
+import { blockWindows } from "@/lib/block-schedule";
+import { isApproved } from "@/lib/aula-rules";
 import { maskDocumentNumber } from "@/server/services/certificate.service";
 import { StudentAssignmentItem, InstructorSubmissionItem } from "@/features/assignments/types";
 
@@ -17,17 +27,12 @@ export async function getAssignmentsForUser(session: SessionContext | null | und
   instructorSubmissions: InstructorSubmissionItem[];
 }> {
   const user = requireAuth(session);
+  const access = await getActiveOrgAccess(session);
 
-  if (user.role === "INSTRUCTOR") {
-    // Entregas de alumnos en los cursos del instructor
+  if (access && isOrgStaff(access)) {
+    // Entregas de los grupos que enseña (la organización ve todas las de sus cursos)
     const submissions = await prisma.submission.findMany({
-      where: {
-        assessment: {
-          course: {
-            instructorId: user.id,
-          },
-        },
-      },
+      where: { enrollment: staffEnrollmentScope(access) },
       include: {
         assessment: {
           include: {
@@ -157,7 +162,7 @@ export async function submitAssignment(
     throw new AuthorizationError("No eres el titular de esta matrícula", 403);
   }
 
-  if (enrollment.status === "PENDING") {
+  if (enrollment.status === "PENDING" || enrollment.status === "OBSERVED") {
     throw new AuthorizationError("Tu matrícula está pendiente de confirmación de pago", 403);
   }
 
@@ -170,6 +175,35 @@ export async function submitAssignment(
     throw new AuthorizationError("La evaluación no pertenece a este curso", 400);
   }
 
+  // Solo las tareas se entregan con enlace o texto; quizzes y examen se rinden en Avala.
+  if (assessment.kind && assessment.kind !== "TASK") {
+    throw new AuthorizationError("Esta evaluación no se entrega con enlace o texto", 400);
+  }
+
+  // El bloque de la tarea debe estar abierto para el grupo del alumno (plan 005 §1).
+  if (assessment.moduleId && enrollment.groupId) {
+    const [group, modules] = await Promise.all([
+      prisma.courseGroup.findUnique({ where: { id: enrollment.groupId } }),
+      prisma.module.findMany({
+        where: { courseId: enrollment.courseId },
+        orderBy: { order: "asc" },
+        select: { id: true },
+      }),
+    ]);
+    const index = modules.findIndex((m) => m.id === assessment.moduleId);
+    if (group && index >= 0) {
+      const windows = blockWindows({
+        label: enrollment.course.blockLabel,
+        count: modules.length,
+        startsAt: group.startsAt,
+        endsAt: group.endsAt,
+      });
+      if (windows[index] && windows[index].opensAt.getTime() > Date.now()) {
+        throw new AuthorizationError("Esta tarea se habilita cuando se abra su bloque", 403);
+      }
+    }
+  }
+
   // Buscar si ya existe entrega previa para actualizar o crear nueva
   const existing = await prisma.submission.findFirst({
     where: {
@@ -177,6 +211,10 @@ export async function submitAssignment(
       assessmentId: assessment.id,
     },
   });
+
+  if (existing && isApproved(existing, assessment.passingScore)) {
+    throw new AuthorizationError("Esta tarea ya está aprobada", 400);
+  }
 
   let submission;
   if (existing) {
@@ -223,7 +261,7 @@ export async function gradeAssignment(
     feedback?: string;
   },
 ) {
-  const user = requireRole(session, "INSTRUCTOR");
+  requireAuth(session);
 
   if (input.score < 0 || input.score > 20 || isNaN(input.score)) {
     throw new AuthorizationError("La nota debe estar entre 0 y 20", 400);
@@ -235,7 +273,7 @@ export async function gradeAssignment(
       assessment: {
         include: { course: true },
       },
-      enrollment: true,
+      enrollment: { include: { group: { select: { instructorId: true } } } },
     },
   });
 
@@ -243,10 +281,12 @@ export async function gradeAssignment(
     throw new AuthorizationError("Entrega no encontrada", 404);
   }
 
-  // Verificar que el instructor sea el titular del curso
-  if (submission.assessment.course.instructorId !== user.id) {
-    throw new AuthorizationError("No eres el docente asignado a este curso para calificar", 403);
-  }
+  // Califica la organización o el docente del grupo del alumno (plan 004 §1)
+  const course = submission.assessment.course;
+  const user = assertCanTeachGroup(await requireOrgRole(session, course.organizationId), {
+    instructorId: submission.enrollment.group?.instructorId ?? null,
+    course,
+  });
 
   const passingScore = submission.assessment.passingScore;
   const isApproved = input.score >= passingScore;

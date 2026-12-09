@@ -25,8 +25,13 @@ const SKIP_DIRS = new Set([
   ".turbo",
   "coverage",
 ]);
-// @react-pdf y Satori (imágenes OG) usan objetos de estilo propios, no CSS del navegador.
-const SKIP_PATHS = ["apps/back-office/server/pdf/", "apps/back-office/server/og/"];
+// @react-pdf y Satori (imágenes OG) usan objetos de estilo propios, no CSS del navegador;
+// los correos llevan estilos en línea porque los clientes de correo ignoran las hojas de estilo.
+const SKIP_PATHS = [
+  "apps/back-office/server/pdf/",
+  "apps/back-office/server/og/",
+  "apps/back-office/server/email/",
+];
 const MARKUP = new Set([".astro", ".tsx", ".jsx", ".html"]);
 
 const errors = [];

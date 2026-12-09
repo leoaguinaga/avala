@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { getSession } from "@/server/auth";
+import { getActiveOrganizationId } from "@/server/org-context";
 import { revalidatePath } from "next/cache";
 import {
   createCourse,
@@ -28,10 +29,14 @@ export async function createCourseAction(input: z.infer<typeof CreateCourseSchem
     const session = await getSession();
 
     if (!session) {
-      return { success: false, error: "Debes iniciar sesión como instructor" };
+      return { success: false, error: "Debes iniciar sesión" };
+    }
+    const organizationId = await getActiveOrganizationId();
+    if (!organizationId) {
+      return { success: false, error: "Elige una organización para crear el curso" };
     }
 
-    const course = await createCourse(session, validated);
+    const course = await createCourse(session, organizationId, validated);
 
     revalidatePath("/aula/cursos");
     revalidatePath("/cursos");

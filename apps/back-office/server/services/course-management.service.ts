@@ -3,10 +3,12 @@ import "server-only";
 import { prisma } from "@/server/db";
 import {
   SessionContext,
-  requireRole,
-  assertCanManageCourse,
+  ORG_ADMIN_ROLES,
+  assertCanEditCourse,
+  assertOrgAdmin,
   AuthorizationError,
 } from "@/server/policies";
+import { requireOrgRole } from "@/server/org-access";
 import crypto from "crypto";
 import type { LessonKind } from "@prisma/client";
 
@@ -41,13 +43,26 @@ function slugify(text: string): string {
 }
 
 /**
- * Crea un nuevo curso asignado al instructor autenticado (AC-18).
+ * Crea un curso en la organización (solo OWNER/ADMIN; plan 004 §1). El dueño del contenido es
+ * `instructorId` si se indica (debe ser docente de la organización); si no, quien lo crea.
  */
 export async function createCourse(
   session: SessionContext | null | undefined,
-  input: CreateCourseInput,
+  organizationId: string,
+  input: CreateCourseInput & { instructorId?: string },
 ) {
-  const user = requireRole(session, "INSTRUCTOR");
+  const access = await requireOrgRole(session, organizationId, ORG_ADMIN_ROLES);
+  const user = access.user;
+  const instructorId = input.instructorId ?? user.id;
+  if (instructorId !== user.id) {
+    const teacher = await prisma.organizationMember.findUnique({
+      where: { organizationId_userId: { organizationId, userId: instructorId } },
+      select: { role: true },
+    });
+    if (!teacher || teacher.role === "STUDENT") {
+      throw new AuthorizationError("El docente elegido no es parte del equipo", 400);
+    }
+  }
 
   if (!input.title || input.title.trim().length < 5) {
     throw new AuthorizationError("El título del curso debe tener al menos 5 caracteres", 400);
@@ -69,7 +84,8 @@ export async function createCourse(
       summary: input.summary?.trim() || "Programa de certificación técnica especializada.",
       coverUrl: input.coverUrl?.trim() || "/images/courses/course-default.svg",
       published: Boolean(input.published),
-      instructorId: user.id,
+      instructorId,
+      organizationId,
       modules: {
         create: [
           {
@@ -113,8 +129,8 @@ export async function createCourse(
 }
 
 /**
- * Publicar o despublicar curso (AC-18).
- * Si published pasa a true, el curso se vuelve visible inmediatamente en /cursos.
+ * Publicar o despublicar curso (AC-18). Es una decisión de la organización (precio, grupos, catálogo):
+ * solo OWNER/ADMIN. Si published pasa a true, el curso se vuelve visible en el sitio público.
  */
 export async function toggleCoursePublish(
   session: SessionContext | null | undefined,
@@ -122,14 +138,22 @@ export async function toggleCoursePublish(
 ) {
   const course = await prisma.course.findUnique({
     where: { id: courseId },
-    select: { id: true, instructorId: true, published: true, title: true, slug: true },
+    select: {
+      id: true,
+      instructorId: true,
+      organizationId: true,
+      published: true,
+      title: true,
+      slug: true,
+    },
   });
 
   if (!course) {
     throw new AuthorizationError("Curso no encontrado", 404);
   }
 
-  assertCanManageCourse(session, course.instructorId);
+  const access = await requireOrgRole(session, course.organizationId, ORG_ADMIN_ROLES);
+  assertOrgAdmin(access, course.organizationId);
 
   const updated = await prisma.course.update({
     where: { id: courseId },
@@ -141,7 +165,7 @@ export async function toggleCoursePublish(
 
   await prisma.auditLog.create({
     data: {
-      actorId: course.instructorId,
+      actorId: access.user.id,
       action: updated.published ? "PUBLISH_COURSE" : "UNPUBLISH_COURSE",
       targetType: "Course",
       targetId: updated.id,
@@ -172,7 +196,7 @@ export async function addModuleToCourse(
     throw new AuthorizationError("Curso no encontrado", 404);
   }
 
-  assertCanManageCourse(session, course.instructorId);
+  assertCanEditCourse(await requireOrgRole(session, course.organizationId), course);
 
   const nextOrder = (course.modules[0]?.order || 0) + 1;
 
@@ -207,7 +231,7 @@ export async function addLessonToModule(
   const moduleRecord = await prisma.module.findUnique({
     where: { id: moduleId },
     include: {
-      course: { select: { instructorId: true } },
+      course: { select: { instructorId: true, organizationId: true } },
       lessons: { orderBy: { order: "desc" }, take: 1 },
     },
   });
@@ -216,11 +240,14 @@ export async function addLessonToModule(
     throw new AuthorizationError("Módulo no encontrado", 404);
   }
 
-  assertCanManageCourse(session, moduleRecord.course.instructorId);
+  assertCanEditCourse(
+    await requireOrgRole(session, moduleRecord.course.organizationId),
+    moduleRecord.course,
+  );
 
   const nextOrder = (moduleRecord.lessons[0]?.order || 0) + 1;
 
-  if (!["VIDEO", "DOCUMENT", "LINK", "LIVE"].includes(input.kind)) {
+  if (!["VIDEO", "DOCUMENT", "LINK", "LIVE", "RECORDING"].includes(input.kind)) {
     throw new AuthorizationError("Tipo de recurso no válido", 400);
   }
 
@@ -268,7 +295,7 @@ export async function deleteLessonFromModule(
     include: {
       module: {
         include: {
-          course: { select: { instructorId: true } },
+          course: { select: { instructorId: true, organizationId: true } },
         },
       },
     },
@@ -278,7 +305,10 @@ export async function deleteLessonFromModule(
     throw new AuthorizationError("Lección no encontrada", 404);
   }
 
-  assertCanManageCourse(session, lesson.module.course.instructorId);
+  assertCanEditCourse(
+    await requireOrgRole(session, lesson.module.course.organizationId),
+    lesson.module.course,
+  );
 
   return await prisma.lesson.delete({
     where: { id: lessonId },
