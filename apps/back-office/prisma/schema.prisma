@@ -333,7 +333,10 @@ model Lesson {
   title       String
   order       Int        @default(0)
   kind        LessonKind @default(VIDEO)
+  /// Texto plano de la descripción (búsqueda y vistas viejas). Lo escribe el editor junto con `body`.
   description String?
+  /// Descripción enriquecida (documento de Tiptap ya limpio, lib/rich-doc.ts).
+  body        Json?
   url         String?    @map("videoUrl")
   startsAt    DateTime? // Solo para LIVE
   durationMin Int        @default(0)
@@ -343,9 +346,52 @@ model Lesson {
   moduleId String
   module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
-  progress LessonProgress[]
+  progress    LessonProgress[]
+  attachments LessonAttachment[]
+  questions   ReviewQuestion[]
 
   @@map("lessons")
+}
+
+/// Material adjunto de un recurso: otro enlace externo (PDF, diapositivas, hoja de cálculo).
+model LessonAttachment {
+  id        String   @id @default(cuid())
+  title     String
+  url       String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, order])
+  @@map("lesson_attachments")
+}
+
+enum ReviewQuestionKind {
+  SINGLE // Opción única
+  TRUE_FALSE // Verdadero o falso: options = ["Verdadero", "Falso"]
+}
+
+/// Pregunta de repaso de un recurso. No cuenta para la nota ni el certificado:
+/// el alumno ve al instante si acertó y la explicación. No se guardan respuestas.
+model ReviewQuestion {
+  id          String             @id @default(cuid())
+  kind        ReviewQuestionKind @default(SINGLE)
+  prompt      String
+  options     String[]
+  /// Índice de la opción correcta en `options`.
+  correct     Int
+  explanation String?
+  order       Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, order])
+  @@map("review_questions")
 }
 
 // -----------------------------------------------------------------------------

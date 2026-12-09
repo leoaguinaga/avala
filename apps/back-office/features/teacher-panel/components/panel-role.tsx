@@ -17,6 +17,8 @@ export interface PanelHints {
   toGrade: number;
   /** Reservas sin comprobante (solo org). */
   reservations: number;
+  /** Certificados por emitir, emitidos y revocados (solo org). */
+  certificates: { toIssue: number; issued: number; revoked: number };
 }
 
 const Ctx = createContext<PanelHints | null>(null);

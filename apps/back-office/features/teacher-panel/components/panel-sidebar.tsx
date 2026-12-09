@@ -329,7 +329,6 @@ function SidebarBody({
             active={is("/panel/alumnos")}
             onNavigate={onNavigate}
           />
-          {/* Certificados lleva a la vista legacy de /aula hasta que esté su pantalla (plan 004 §4). */}
           {isOrgAdmin && (
             <>
               <NavItem
@@ -341,10 +340,10 @@ function SidebarBody({
                 onNavigate={onNavigate}
               />
               <NavItem
-                href="/aula/certificados"
+                href="/panel/certificados"
                 icon={Award}
                 label="Certificados"
-                active={false}
+                active={is("/panel/certificados")}
                 onNavigate={onNavigate}
               />
             </>

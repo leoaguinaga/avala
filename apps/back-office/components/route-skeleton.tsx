@@ -31,6 +31,7 @@ import {
   PanelHelpSkeleton,
   OrgPendientesSkeleton,
   PagosSkeleton,
+  CertificadosSkeleton,
   PendientesSkeleton,
 } from "@/features/teacher-panel/skeletons";
 import { AuthShell } from "@/features/access/components/auth-shell";
@@ -187,6 +188,8 @@ function panelPage(
       ) : (
         <PendientesSkeleton toGrade={hints?.toGrade} />
       );
+    case "certificados":
+      return <CertificadosSkeleton estado={param("estado")} counts={hints?.certificates} />;
     case "pagos":
       return (
         <PagosSkeleton

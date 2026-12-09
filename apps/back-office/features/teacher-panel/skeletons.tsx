@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Award,
   Check,
   ChevronDown,
   ChevronRight,
@@ -52,6 +53,18 @@ import {
   ReservationsHead,
 } from "./components/payment-lists";
 import { paymentsTab, paymentsTabItems } from "./payments-tabs";
+import {
+  ISSUED_COLS,
+  ISSUED_MIN_WIDTH,
+  IssuedHead,
+  issueLabel,
+  READY_ASIDE,
+  READY_COLS,
+  READY_MIN_WIDTH,
+  ReadyHead,
+} from "./components/certificates-panel";
+import { ExportButton } from "./components/export-button";
+import { certificatesTab, certificatesTabItems, issuedTitle } from "./certificates-tabs";
 import {
   Breadcrumb,
   Cell,
@@ -1174,6 +1187,148 @@ export function PagosSkeleton({
                 <Cell className={CONFIRMED_COLS.menu} />
               </Row>
             ))}
+          </DataTable>
+        </PanelGroup>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------- Certificados ------------------------------- */
+
+/** Mismos topes que `org-certificates.service.ts` (READY_TAKE, RECENT_TAKE, ISSUED_TAKE). */
+const READY_TAKE = 50;
+const RECENT_TAKE = 5;
+const ISSUED_TAKE = 50;
+
+function IssuedBones({ rows }: { rows: number }) {
+  if (rows === 0) return <EmptyRow>&nbsp;</EmptyRow>;
+  return range(rows).map((i) => (
+    <Row key={i}>
+      <Cell className={ISSUED_COLS.student}>
+        <PersonBone i={i} />
+      </Cell>
+      <Cell className={cn(ISSUED_COLS.course, "text-[14px]")}>
+        <TextBone w={widthAt(i, 1)} />
+      </Cell>
+      <Cell className={cn(ISSUED_COLS.code, "font-mono text-[13px]")}>
+        <TextBone w="13ch" />
+      </Cell>
+      <Cell className={cn(ISSUED_COLS.issued, "text-[14px]")}>
+        <TextBone w="7em" />
+      </Cell>
+      <Cell className={ISSUED_COLS.state}>
+        <BadgeBone w="w-[72px]" />
+      </Cell>
+      <Cell className={ISSUED_COLS.action}>
+        <Bone className="h-11 w-[96px] rounded-[var(--radius-sm)]" />
+      </Cell>
+    </Row>
+  ));
+}
+
+/** /panel/certificados (P8–P8i): cabecera, «Exportar» y pestañas reales; las tablas con huesos. */
+export function CertificadosSkeleton({
+  estado,
+  counts,
+}: {
+  estado: string | null;
+  counts?: { toIssue: number; issued: number; revoked: number };
+}) {
+  const tab = certificatesTab(estado);
+  const tabCount = (k: string) =>
+    counts === undefined
+      ? COUNT
+      : k === "por-emitir"
+        ? counts.toIssue
+        : k === "emitidos"
+          ? counts.issued
+          : counts.revoked;
+  const readyRows = counts === undefined ? TYPICAL_ROWS : Math.min(counts.toIssue, READY_TAKE);
+
+  return (
+    <>
+      <LoadingStatus />
+      <div className="flex flex-col gap-1">
+        <Eyebrow>Organización</Eyebrow>
+        <PageTitle actions={<ExportButton href={`/panel/certificados/exportar?estado=${tab}`} />}>
+          Certificados
+        </PageTitle>
+      </div>
+      <LinkTabs label="Estado de los certificados" items={certificatesTabItems(tab, tabCount)} />
+
+      {tab === "por-emitir" ? (
+        <>
+          <PanelGroup
+            title="Listos para emitir"
+            headerClassName={ACTION_HEADER}
+            aside={readyRows > 0 ? READY_ASIDE : undefined}
+            action={
+              <Button disabled={readyRows === 0}>
+                <Award aria-hidden className="size-4" />
+                {counts === undefined ? <InlineBone w="9em" /> : issueLabel(readyRows)}
+              </Button>
+            }
+          >
+            <DataTable
+              minWidth={READY_MIN_WIDTH}
+              head={
+                <ReadyHead
+                  checkbox={<Checkbox label="Seleccionar todos" checked={readyRows > 0} disabled />}
+                />
+              }
+            >
+              {readyRows === 0 && <EmptyRow>Nadie más cumple las condiciones por ahora.</EmptyRow>}
+              {range(readyRows).map((i) => (
+                <Row key={i} className="bg-muted/70">
+                  <Cell className={READY_COLS.check}>
+                    <Checkbox label="Seleccionar" checked disabled />
+                  </Cell>
+                  <Cell className={READY_COLS.student}>
+                    <PersonBone i={i} />
+                  </Cell>
+                  <Cell className={cn(READY_COLS.course, "text-[14px]")}>
+                    <TextBone w={widthAt(i, 1)} />
+                  </Cell>
+                  <Cell className={cn(READY_COLS.grade, "font-mono text-[14px] font-medium")}>
+                    <TextBone w="5ch" />
+                  </Cell>
+                  <Cell className={READY_COLS.conditions}>
+                    <BadgeBone w="w-[124px]" />
+                  </Cell>
+                  <Cell className={READY_COLS.menu}>
+                    <Bone className="size-10 rounded-[var(--radius-sm)]" />
+                  </Cell>
+                </Row>
+              ))}
+            </DataTable>
+          </PanelGroup>
+          <PanelGroup title="Emitidos recientes">
+            <DataTable minWidth={ISSUED_MIN_WIDTH} head={<IssuedHead />}>
+              <IssuedBones
+                rows={counts === undefined ? RECENT_TAKE : Math.min(counts.issued, RECENT_TAKE)}
+              />
+            </DataTable>
+          </PanelGroup>
+        </>
+      ) : (
+        <PanelGroup
+          title={
+            counts === undefined ? (
+              <InlineBone w="7em" />
+            ) : (
+              issuedTitle(tab === "revocados" ? counts.revoked : counts.issued, tab === "revocados")
+            )
+          }
+        >
+          <DataTable minWidth={ISSUED_MIN_WIDTH} head={<IssuedHead />}>
+            <IssuedBones
+              rows={
+                counts === undefined
+                  ? TYPICAL_ROWS
+                  : Math.min(tab === "revocados" ? counts.revoked : counts.issued, ISSUED_TAKE)
+              }
+            />
           </DataTable>
         </PanelGroup>
       )}

@@ -210,12 +210,17 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
         title: "Seguridad Operativa",
         organizationId: "org-1",
         instructorId: instructorSession.user.id,
+        assessments: [{ id: "ex-1", kind: "EXAM", passingScore: 14 }],
       },
       user: {
         id: "student-200",
         name: "Carlos Estudiante",
       },
       certificate: null, // Aún no emitido
+      submissions: [
+        { assessmentId: "ex-1", score: 12, status: "REJECTED" },
+        { assessmentId: "ex-1", score: 17, status: "APPROVED" },
+      ],
     } as any);
 
     vi.mocked(prisma.certificate.findUnique).mockResolvedValueOnce(null); // Código único disponible
@@ -234,6 +239,10 @@ describe("Fase 5: Gestión de Cursos y Certificados Oficiales (AC-07, AC-16, AC-
     expect(result.code).toContain("CFX-");
     expect(result.sha256).toHaveLength(64); // Longitud válida SHA-256
     expect(result.isAlreadyIssued).toBe(false);
+    // P8 · la nota del certificado es la del examen aprobado (no el intento desaprobado).
+    expect(prisma.certificate.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ grade: 17 }) }),
+    );
     expect(prisma.auditLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({

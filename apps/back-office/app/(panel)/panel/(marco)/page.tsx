@@ -61,7 +61,7 @@ export default async function PendientesPage() {
             title="Certificados por emitir"
             value={data.certificatesCount}
             foot={data.certificatesCount > 0 ? "Cumplieron la regla del curso" : "Nadie por ahora"}
-            href="/aula/certificados"
+            href="/panel/certificados"
           />
         </div>
 

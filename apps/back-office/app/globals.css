@@ -11,3 +11,103 @@
 html {
   scrollbar-gutter: stable;
 }
+
+/*
+ * Documento enriquecido (components/rich): la misma tipografía en el editor del panel y en la vista
+ * del aula. La vista empieza en h3 porque el título del recurso ya es el encabezado de la página.
+ */
+.rich-doc,
+.rich-editor .ProseMirror {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.rich-editor .ProseMirror {
+  outline: none;
+  min-height: 9rem;
+}
+.rich-doc > * + *,
+.rich-editor .ProseMirror > * + * {
+  margin-top: 0.6em;
+}
+.rich-doc h3,
+.rich-editor .ProseMirror h1 {
+  font-size: 1.3em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 1em;
+}
+.rich-doc h4,
+.rich-editor .ProseMirror h2 {
+  font-size: 1.12em;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 0.9em;
+}
+.rich-doc h5,
+.rich-editor .ProseMirror h3 {
+  font-size: 1em;
+  font-weight: 600;
+  margin-top: 0.8em;
+}
+.rich-doc > :first-child,
+.rich-editor .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.rich-doc ul,
+.rich-editor .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.rich-doc ol,
+.rich-editor .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.rich-doc li + li,
+.rich-editor .ProseMirror li + li {
+  margin-top: 0.2em;
+}
+.rich-doc li > p,
+.rich-editor .ProseMirror li > p {
+  margin: 0;
+}
+.rich-doc blockquote,
+.rich-editor .ProseMirror blockquote {
+  padding: 0.55em 0.9em;
+  border-radius: 10px;
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+}
+.rich-doc hr,
+.rich-editor .ProseMirror hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin-block: 1em;
+}
+.rich-doc a,
+.rich-editor .ProseMirror a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rich-doc code,
+.rich-editor .ProseMirror code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: var(--color-muted);
+}
+.rich-editor .ProseMirror p.is-empty::before,
+.rich-editor .ProseMirror h1.is-empty::before,
+.rich-editor .ProseMirror h2.is-empty::before,
+.rich-editor .ProseMirror h3.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-muted-foreground);
+}

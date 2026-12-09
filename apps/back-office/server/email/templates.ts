@@ -348,3 +348,70 @@ export function reservationReminderEmail(d: {
     ].join("\n"),
   };
 }
+
+/** Certificado emitido (P8i) o reenviado: enlace a la verificación pública y al PDF. */
+export function certificateIssuedEmail(d: {
+  firstName: string;
+  org: EmailOrg;
+  courseTitle: string;
+  code: string;
+  verifyUrl: string;
+  pdfUrl: string;
+}): RenderedEmail {
+  return {
+    subject: `Tu certificado de ${d.courseTitle}`,
+    html: layout({
+      preheader: `Código ${d.code}. Cualquiera puede verificarlo en línea.`,
+      org: d.org,
+      body: [
+        h1(`Felicitaciones, ${esc(d.firstName)}`),
+        p(
+          `${esc(d.org.name)} emitió tu certificado de <b style="color:${C.ink}">${esc(d.courseTitle)}</b>. Su código es <b style="color:${C.ink}">${esc(d.code)}</b> y cualquiera puede verificarlo en línea.`,
+        ),
+        button(d.pdfUrl, "Descargar PDF"),
+        small(
+          `Página de verificación: <a href="${esc(d.verifyUrl)}" style="color:${C.ink2};word-break:break-all">${esc(d.verifyUrl)}</a>`,
+        ),
+      ].join(""),
+      footer: FOOTER_AVALA,
+    }),
+    text: [
+      `Felicitaciones, ${d.firstName}.`,
+      "",
+      `${d.org.name} emitió tu certificado de ${d.courseTitle}. Código: ${d.code}.`,
+      "",
+      `Descárgalo: ${d.pdfUrl}`,
+      `Verificación: ${d.verifyUrl}`,
+    ].join("\n"),
+  };
+}
+
+/** Certificado revocado (P8b). El motivo queda en el historial; el alumno no lo ve. */
+export function certificateRevokedEmail(d: {
+  firstName: string;
+  org: EmailOrg;
+  courseTitle: string;
+  code: string;
+}): RenderedEmail {
+  return {
+    subject: `Tu certificado de ${d.courseTitle} fue revocado`,
+    html: layout({
+      preheader: `La verificación pública de ${d.code} ahora dice «Revocado».`,
+      org: d.org,
+      body: [
+        h1(`Hola, ${esc(d.firstName)}`),
+        p(
+          `${esc(d.org.name)} revocó tu certificado <b style="color:${C.ink}">${esc(d.code)}</b> de ${esc(d.courseTitle)}. Desde ahora su verificación pública dice «Revocado».`,
+        ),
+        p(`Si crees que es un error, responde este correo para escribirle a ${esc(d.org.name)}.`),
+      ].join(""),
+      footer: FOOTER_AVALA,
+    }),
+    text: [
+      `Hola, ${d.firstName}.`,
+      "",
+      `${d.org.name} revocó tu certificado ${d.code} de ${d.courseTitle}. Desde ahora su verificación pública dice «Revocado».`,
+      `Si crees que es un error, responde este correo.`,
+    ].join("\n"),
+  };
+}

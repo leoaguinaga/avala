@@ -32,6 +32,22 @@ import {
   observeEnrollmentPayment,
   remindEnrollmentReservation,
 } from "@/server/services/enrollment.service";
+import {
+  issueCertificate,
+  resendCertificate,
+  revokeCertificate,
+} from "@/server/services/certificate-management.service";
+import { invalidateCertificatePdfCache } from "@/server/services/certificate-pdf.service";
+import {
+  sendCertificateIssuedEmail,
+  sendCertificateRevokedEmail,
+} from "@/server/services/access-email.service";
+import {
+  getCertificateDetail,
+  type CertificateDetail,
+} from "@/server/services/org-certificates.service";
+import { requireActiveOrgRole } from "@/server/org-access";
+import { ORG_ADMIN_ROLES } from "@/server/policies";
 import type { BlockLabel } from "@/lib/block-schedule";
 
 export type ActionResult = { success: true } | { success: false; error: string };
@@ -202,4 +218,47 @@ export async function extendReservationAction(enrollmentId: string) {
 
 export async function remindReservationAction(enrollmentId: string) {
   return run(async () => remindEnrollmentReservation(await session(), enrollmentId));
+}
+
+// P8 · Certificados (solo la organización; los servicios lo exigen por certificado)
+
+/** Emite los certificados elegidos (P8i) y le manda a cada alumno el suyo por correo. */
+export async function issueCertificatesAction(enrollmentIds: string[]): Promise<BatchResult> {
+  const s = await session();
+  const result = await batch(enrollmentIds, async (id) => {
+    const r = await issueCertificate(s, id);
+    if (!r.isAlreadyIssued) await sendCertificateIssuedEmail(r.code);
+  });
+  if (result.done > 0) revalidatePath("/aula/certificados");
+  return result;
+}
+
+export async function resendCertificateAction(code: string) {
+  return run(
+    async () => resendCertificate(await session(), code, sendCertificateIssuedEmail),
+    ["/panel/certificados"],
+  );
+}
+
+/** Revoca con motivo (P8b): queda en el historial y el alumno recibe un aviso sin el motivo. */
+export async function revokeCertificateWithReasonAction(code: string, reason: string) {
+  return run(async () => {
+    await revokeCertificate(await session(), { code, reason });
+    await invalidateCertificatePdfCache(code).catch(() => undefined);
+    await sendCertificateRevokedEmail(code);
+    revalidatePath(`/verificar/${code}`);
+  }, ["/panel/certificados", "/aula/certificados"]);
+}
+
+/** Detalle e historial para el panel lateral (P8d). */
+export async function certificateDetailAction(
+  code: string,
+): Promise<{ ok: true; detail: CertificateDetail } | { ok: false; error: string }> {
+  try {
+    const access = await requireActiveOrgRole(await session(), ORG_ADMIN_ROLES);
+    const detail = await getCertificateDetail(access, code);
+    return detail ? { ok: true, detail } : { ok: false, error: "Certificado no encontrado" };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo cargar" };
+  }
 }

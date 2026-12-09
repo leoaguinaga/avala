@@ -11,6 +11,7 @@ import {
 import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import crypto from "crypto";
 import { generateAvalaCode } from "@/lib/certificate-code";
+import { finalGrade } from "@/server/services/org-certificates.service";
 
 export interface IssueCertificateResult {
   success: boolean;
@@ -49,15 +50,12 @@ export async function issueCertificate(
       course: {
         include: {
           organization: true,
+          assessments: { select: { id: true, kind: true, passingScore: true } },
         },
       },
       user: true,
       certificate: true,
-      submissions: {
-        where: { status: "APPROVED" },
-        orderBy: { submittedAt: "desc" },
-        take: 1,
-      },
+      submissions: { select: { assessmentId: true, score: true, status: true } },
     },
   });
 
@@ -105,7 +103,7 @@ export async function issueCertificate(
     issuedAt,
   });
 
-  const approvedScore = enrollment.submissions?.[0]?.score ?? null;
+  const approvedScore = finalGrade(enrollment);
 
   const certificate = await prisma.certificate.create({
     data: {
@@ -215,6 +213,42 @@ export async function revokeCertificate(
   });
 
   return updated;
+}
+
+/**
+ * Reenvía el certificado al alumno (P8, «Reenviar»). Solo la organización y solo si sigue válido.
+ * `send` envía el correo y dice si salió; queda en el historial.
+ */
+export async function resendCertificate(
+  session: SessionContext | null | undefined,
+  code: string,
+  send: (code: string) => Promise<boolean>,
+) {
+  requireAuth(session);
+  const certificate = await prisma.certificate.findUnique({
+    where: { code },
+    include: { enrollment: { include: { course: true } } },
+  });
+  if (!certificate) throw new AuthorizationError("Certificado no encontrado", 404);
+
+  const orgId = certificate.enrollment.course.organizationId;
+  const access = await requireOrgRole(session, orgId, ORG_ADMIN_ROLES);
+  const user = assertOrgAdmin(access, orgId);
+  if (certificate.status === "REVOKED" || certificate.revokedAt) {
+    throw new AuthorizationError("Un certificado revocado no se reenvía", 400);
+  }
+
+  if (!(await send(certificate.code))) {
+    throw new AuthorizationError("No se pudo enviar el correo. Vuelve a intentarlo.", 502);
+  }
+  await prisma.auditLog.create({
+    data: {
+      actorId: user.id,
+      action: "RESEND_CERTIFICATE",
+      targetType: "Certificate",
+      targetId: certificate.code,
+    },
+  });
 }
 
 /**

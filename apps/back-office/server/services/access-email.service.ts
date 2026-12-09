@@ -7,6 +7,8 @@ import { db } from "@/server/db";
 import { sendEmail } from "@/server/email/send";
 import {
   accessEnabledEmail,
+  certificateIssuedEmail,
+  certificateRevokedEmail,
   invitationEmail,
   passwordResetEmail,
   paymentObservedEmail,
@@ -236,6 +238,73 @@ export async function sendReservationReminderEmail(enrollmentId: string, now = n
     return res.sent;
   } catch (err) {
     console.error("[correo] No se pudo enviar el recordatorio de la reserva:", err);
+    return false;
+  }
+}
+
+async function certificateForEmail(code: string) {
+  return db.certificate.findUnique({
+    where: { code },
+    select: {
+      code: true,
+      enrollment: {
+        select: {
+          user: { select: { name: true, email: true } },
+          course: { select: { title: true, organization: true } },
+        },
+      },
+    },
+  });
+}
+
+/** Correo con el certificado (al emitirlo o al reenviarlo). Nunca lanza; dice si salió. */
+export async function sendCertificateIssuedEmail(code: string): Promise<boolean> {
+  try {
+    const c = await certificateForEmail(code);
+    const org = c?.enrollment.course.organization;
+    if (!c || !org) return false;
+    const mail = certificateIssuedEmail({
+      firstName: firstNameOf(c.enrollment.user.name, "hola"),
+      org: emailOrg(org),
+      courseTitle: c.enrollment.course.title,
+      code: c.code,
+      verifyUrl: siteHref(`/v/${c.code}`),
+      pdfUrl: appUrl(`/api/v1/public/certificates/${c.code}/pdf`),
+    });
+    const res = await sendEmail({
+      to: c.enrollment.user.email,
+      ...mail,
+      fromName: `${org.name} vía Avala`,
+      replyTo: org.contactEmail,
+    });
+    return res.sent;
+  } catch (err) {
+    console.error("[correo] No se pudo enviar el certificado:", err);
+    return false;
+  }
+}
+
+/** Aviso de revocación. Nunca lanza. */
+export async function sendCertificateRevokedEmail(code: string): Promise<boolean> {
+  try {
+    const c = await certificateForEmail(code);
+    const org = c?.enrollment.course.organization;
+    if (!c || !org) return false;
+    const mail = certificateRevokedEmail({
+      firstName: firstNameOf(c.enrollment.user.name, "hola"),
+      org: emailOrg(org),
+      courseTitle: c.enrollment.course.title,
+      code: c.code,
+    });
+    const res = await sendEmail({
+      to: c.enrollment.user.email,
+      ...mail,
+      fromName: `${org.name} vía Avala`,
+      replyTo: org.contactEmail,
+    });
+    return res.sent;
+  } catch (err) {
+    console.error("[correo] No se pudo avisar la revocación:", err);
     return false;
   }
 }

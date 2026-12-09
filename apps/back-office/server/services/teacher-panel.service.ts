@@ -12,6 +12,7 @@ import { orgInitials } from "@/lib/org-initials";
 import { maskedDni } from "@/lib/panel-format";
 import { blockWindows, currentBlockIndex, type BlockLabel } from "@/lib/block-schedule";
 import type { ResourceKind } from "@/lib/resource-links";
+import { cleanRichDoc, richDocFromText, type RichDoc } from "@/lib/rich-doc";
 import { paymentsToConfirmWhere } from "@/server/services/payments.service";
 
 /**
@@ -40,6 +41,8 @@ export interface PanelShellData {
   toGradeCount: number;
   /** Solo la organización: reservas sin comprobante (filas del skeleton de Pagos). */
   reservationsCount: number;
+  /** Solo la organización: certificados emitidos y revocados (filas del skeleton de Certificados). */
+  certificates: { toIssue: number; issued: number; revoked: number };
   /**
    * canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha).
    * teaches: lo dicta quien entra (la organización solo lista esos en «Mis cursos · también enseña»).
@@ -56,41 +59,63 @@ const ROLE_LABEL: Record<OrgAccess["role"], string> = {
 
 export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> {
   const admin = isOrgAdmin(access);
-  const [org, user, courses, toGradeCount, paymentsCount, certificatesCount, reservationsCount] =
-    await Promise.all([
-      db.organization.findUniqueOrThrow({
-        where: { id: access.organizationId },
-        select: { name: true, initials: true, accentColor: true, logoUrl: true },
-      }),
-      db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
-      db.course.findMany({
-        where: { ...staffCourseScope(access), archivedAt: null },
-        select: { slug: true, title: true, instructorId: true },
-        orderBy: { createdAt: "asc" },
-      }),
-      db.submission.count({
-        where: { status: "PENDING", enrollment: staffEnrollmentScope(access) },
-      }),
-      admin ? db.enrollment.count({ where: paymentsToConfirmWhere(access) }) : 0,
-      admin
-        ? db.enrollment.count({
-            where: {
-              course: { organizationId: access.organizationId },
-              status: "COMPLETED",
-              certificate: { is: null },
-            },
-          })
-        : 0,
-      admin
-        ? db.enrollment.count({
-            where: {
-              course: { organizationId: access.organizationId },
-              status: "PENDING",
-              paymentSubmittedAt: null,
-            },
-          })
-        : 0,
-    ]);
+  const [
+    org,
+    user,
+    courses,
+    toGradeCount,
+    paymentsCount,
+    certificatesCount,
+    reservationsCount,
+    issuedCount,
+    revokedCount,
+  ] = await Promise.all([
+    db.organization.findUniqueOrThrow({
+      where: { id: access.organizationId },
+      select: { name: true, initials: true, accentColor: true, logoUrl: true },
+    }),
+    db.user.findUnique({ where: { id: access.user.id }, select: { name: true } }),
+    db.course.findMany({
+      where: { ...staffCourseScope(access), archivedAt: null },
+      select: { slug: true, title: true, instructorId: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    db.submission.count({
+      where: { status: "PENDING", enrollment: staffEnrollmentScope(access) },
+    }),
+    admin ? db.enrollment.count({ where: paymentsToConfirmWhere(access) }) : 0,
+    admin
+      ? db.enrollment.count({
+          where: {
+            course: { organizationId: access.organizationId },
+            status: "COMPLETED",
+            certificate: { is: null },
+          },
+        })
+      : 0,
+    admin
+      ? db.enrollment.count({
+          where: {
+            course: { organizationId: access.organizationId },
+            status: "PENDING",
+            paymentSubmittedAt: null,
+          },
+        })
+      : 0,
+    admin
+      ? db.certificate.count({
+          where: { enrollment: { course: { organizationId: access.organizationId } } },
+        })
+      : 0,
+    admin
+      ? db.certificate.count({
+          where: {
+            status: "REVOKED",
+            enrollment: { course: { organizationId: access.organizationId } },
+          },
+        })
+      : 0,
+  ]);
 
   return {
     org: {
@@ -106,6 +131,7 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     paymentsCount,
     toGradeCount,
     reservationsCount,
+    certificates: { toIssue: certificatesCount, issued: issuedCount, revoked: revokedCount },
     courses: courses.map((c) => ({
       slug: c.slug,
       title: c.title,
@@ -872,4 +898,82 @@ export async function listPreviewGroups(access: OrgAccess, now = new Date()) {
       blockCount: g.course._count.modules,
     };
   });
+}
+
+// -----------------------------------------------------------------------------
+// P3r · Editar recurso (descripción, material adjunto y preguntas de repaso)
+// -----------------------------------------------------------------------------
+
+export interface EditorAttachment {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface EditorQuestion {
+  id: string;
+  kind: "SINGLE" | "TRUE_FALSE";
+  prompt: string;
+  options: string[];
+  correct: number;
+  explanation: string | null;
+}
+
+export interface ResourceEditorData {
+  lessonId: string;
+  courseTitle: string;
+  blockTitle: string;
+  /** Posición del recurso en su bloque (1…total). */
+  position: number;
+  total: number;
+  kind: ResourceKind;
+  title: string;
+  url: string | null;
+  body: RichDoc | null;
+  attachments: EditorAttachment[];
+  questions: EditorQuestion[];
+  canEdit: boolean;
+}
+
+/** Recurso del curso para su página de edición; null si no es de este curso. */
+export async function getResourceEditor(
+  course: VisibleCourse,
+  lessonId: string,
+): Promise<ResourceEditorData | null> {
+  const lesson = await db.lesson.findFirst({
+    where: { id: lessonId, module: { courseId: course.id } },
+    include: {
+      module: {
+        select: {
+          title: true,
+          lessons: { orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true } },
+        },
+      },
+      attachments: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
+      questions: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
+    },
+  });
+  if (!lesson) return null;
+  const siblings = lesson.module.lessons;
+  return {
+    lessonId: lesson.id,
+    courseTitle: course.title,
+    blockTitle: lesson.module.title,
+    position: siblings.findIndex((s) => s.id === lesson.id) + 1,
+    total: siblings.length,
+    kind: lesson.kind as ResourceKind,
+    title: lesson.title,
+    url: lesson.url,
+    body: cleanRichDoc(lesson.body) ?? richDocFromText(lesson.description),
+    attachments: lesson.attachments.map((a) => ({ id: a.id, title: a.title, url: a.url })),
+    questions: lesson.questions.map((q) => ({
+      id: q.id,
+      kind: q.kind,
+      prompt: q.prompt,
+      options: q.options,
+      correct: q.correct,
+      explanation: q.explanation,
+    })),
+    canEdit: course.canEdit,
+  };
 }
