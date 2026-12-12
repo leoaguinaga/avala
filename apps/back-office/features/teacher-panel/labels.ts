@@ -12,4 +12,6 @@ export const STUDENT_STATE_BADGE: Record<StudentState, { label: string; tone: St
   finished: { label: "Finalizado", tone: "success" },
   failed: { label: "Desaprobado", tone: "danger" },
   invited: { label: "Sin empezar", tone: "neutral" },
+  to_confirm: { label: "Por confirmar", tone: "warning" },
+  invitation: { label: "Invitada", tone: "neutral" },
 };

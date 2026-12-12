@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronLeft, Circle } from "lucide-react";
+import { SessionView } from "./components/session-view";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Circle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -411,6 +412,17 @@ export function CourseContentSkeleton() {
       <div className="bg-popover border-foreground/40 overflow-hidden rounded-[var(--radius-md)] border">
         <BlockHeadBone open current />
         <ul className="divide-border border-border divide-y border-t">
+          {/* Plan 006: enlace a la página de la sesión. */}
+          <li>
+            <div className="bg-muted/40 flex items-center gap-3 py-2.5 pl-4 pr-4 sm:pl-5">
+              <span className="text-muted-foreground w-[78px] shrink-0 font-mono text-[12px]">
+                Sesión
+              </span>
+              <TextBone className="min-w-0 flex-1 text-[14px] font-medium" w="45%" />
+              <TextBone className="shrink-0 text-[12px]" w="5.5em" />
+              <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+            </div>
+          </li>
           {range(3).map((i) => (
             <li key={i}>
               <div className="flex items-center gap-2 py-2.5 pl-4 pr-3 sm:pl-5">
@@ -605,4 +617,10 @@ export function GradesSkeleton() {
       </div>
     </div>
   );
+}
+
+/** /aula/cursos/[slug]/sesion/[n] (plan 006): la misma vista sin datos, con su propia cabecera. */
+export function SessionSkeleton({ slug }: { slug: string }) {
+  const known = useKnownCourse(slug);
+  return <SessionView data={null} slug={slug} courseTitleHint={known?.title} />;
 }

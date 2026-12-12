@@ -23,6 +23,7 @@ import type {
   PaymentMethodType,
   RequestEnrollmentV2Result,
 } from "@/features/enrollment/types";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 export interface RequestEnrollmentParams {
   courseId: string;
@@ -294,10 +295,11 @@ function buildWhatsAppUrl(params: {
   orgName: string;
   reference: string;
 }): string {
-  const digits = (params.phone || env.NEXT_PUBLIC_PAYMENT_WHATSAPP || "51999999999").replace(
-    /\D/g,
-    "",
-  );
+  const digits = (
+    params.phone ||
+    env.NEXT_PUBLIC_PAYMENT_WHATSAPP ||
+    AVALA_SUPPORT.whatsappDigits
+  ).replace(/\D/g, "");
   const normalizedPhone = digits.length === 9 ? `51${digits}` : digits;
   const text = encodeURIComponent(
     `Hola, soy ${params.studentName}. Te escribo por mi matrícula en "${params.courseTitle}" (${params.orgName}) — Ref: ${params.reference}.`,
@@ -523,7 +525,7 @@ export async function getEnrollmentCheckoutByToken(
       accentColor: org?.accentColor ?? "#0F766E",
       initials: org?.initials ?? "AV",
       logoUrl: org?.logoUrl ?? null,
-      contactEmail: org?.contactEmail ?? "hola@avala.pe",
+      contactEmail: org?.contactEmail ?? AVALA_SUPPORT.email,
       contactPhone: org?.contactPhone ?? null,
       // Sin datos de pago reales no se inventan: la página pide esperar a la organización.
       yapeNumber: org?.yapeNumber?.trim() || null,

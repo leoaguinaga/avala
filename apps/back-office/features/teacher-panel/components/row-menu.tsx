@@ -9,6 +9,8 @@ export interface RowMenuItem {
   label: string;
   onSelect?: () => void;
   href?: string;
+  /** Abre `href` en otra pestaña sin pasar por el router (PDF, rutas de API). */
+  external?: boolean;
   danger?: boolean;
   disabled?: boolean;
 }
@@ -42,7 +44,13 @@ export function RowMenu({
               item.href ? (
                 <Menu.LinkItem
                   key={item.label}
-                  render={<Link href={item.href} />}
+                  render={
+                    item.external ? (
+                      <a href={item.href} target="_blank" rel="noreferrer" />
+                    ) : (
+                      <Link href={item.href} />
+                    )
+                  }
                   className="text-foreground data-[highlighted]:bg-muted flex h-9 cursor-pointer items-center rounded-[var(--radius-sm)] px-3 text-[14px] outline-none"
                 >
                   {item.label}

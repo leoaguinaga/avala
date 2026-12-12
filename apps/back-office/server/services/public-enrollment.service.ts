@@ -6,7 +6,8 @@ import {
 } from "@/server/services/storage.service";
 
 export type ReceiptUploadResult =
-  { ok: true; upload: Omit<PresignedUploadResponse, "publicUrl"> } | { ok: false; reason: "not_found" | "closed" };
+  | { ok: true; upload: Omit<PresignedUploadResponse, "publicUrl"> }
+  | { ok: false; reason: "not_found" | "closed" };
 
 /** URL firmada para subir el comprobante de una matrícula que aún lo admite (pendiente u observada). */
 export async function createReceiptUploadUrl(

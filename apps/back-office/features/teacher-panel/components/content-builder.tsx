@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Circle,
   CircleCheck,
   FileText,
   Info,
@@ -51,7 +50,14 @@ import {
   setBlockLabelAction,
   type ActionResult,
 } from "../actions";
-import { chipClass, PanelGroup } from "./panel-ui";
+import {
+  addSessionAction,
+  deleteSessionAction,
+  moveToSessionAction,
+  renameSessionAction,
+} from "../actions";
+import { chipClass } from "./panel-ui";
+import { Readiness } from "./readiness";
 import { RowMenu } from "./row-menu";
 
 const LABELS: BlockLabel[] = ["WEEK", "UNIT", "MODULE"];
@@ -264,7 +270,13 @@ function BlockCard({
 }) {
   const { pending, run } = useAction();
   const [renaming, setRenaming] = useState(false);
+  const [addingSession, setAddingSession] = useState(false);
   const prefix = `${noun} ${index + 1}`;
+  const sessions = block.sessions;
+  // Sin sesión asignada (recién agregado) = la última sesión del bloque.
+  const lastSession = sessions.at(-1)?.id ?? null;
+  const sessionOf = (id: string | null) =>
+    id && sessions.some((x) => x.id === id) ? id : lastSession;
   const name = block.title.startsWith(prefix) ? block.title : `${prefix} · ${block.title}`;
   const quizzes = block.assessments.filter((a) => a.kind === "QUIZ").length;
   const tasks = block.assessments.filter((a) => a.kind === "TASK").length;
@@ -348,6 +360,13 @@ function BlockCard({
               items={[
                 { label: "Renombrar", onSelect: () => setRenaming(true) },
                 {
+                  label: sessions.length === 0 ? "Dividir en sesiones" : "Agregar sesión",
+                  onSelect: () => {
+                    setAddingSession(true);
+                    if (!open) onToggle();
+                  },
+                },
+                {
                   label: `Eliminar ${noun.toLowerCase()}`,
                   danger: true,
                   disabled: hasItems,
@@ -363,21 +382,105 @@ function BlockCard({
         )}
       </header>
 
-      {open && (hasItems || composing) && (
+      {open && (hasItems || composing || addingSession || sessions.length > 0) && (
         <div className="bg-popover border-border divide-border flex w-full flex-col divide-y overflow-hidden rounded-[var(--radius-md)] border">
-          {block.resources.map((r, i) => (
-            <ResourceRow
-              key={r.id}
-              resource={r}
-              first={i === 0}
-              last={i === block.resources.length - 1}
-              canEdit={canEdit}
-              slug={slug}
-            />
-          ))}
-          {block.assessments.map((a) => (
-            <AssessmentRow key={a.id} assessment={a} />
-          ))}
+          {(sessions.length === 0 ? [null] : sessions).map((sess, si) => {
+            const resources = block.resources.filter(
+              (r) => !sess || sessionOf(r.sessionId) === sess.id,
+            );
+            const assessments = block.assessments.filter(
+              (a) => !sess || sessionOf(a.sessionId) === sess.id,
+            );
+            const others = sessions.filter((x) => x.id !== sess?.id);
+            const moveItems = (kind: "lesson" | "assessment", id: string) =>
+              canEdit
+                ? others.map((o) => ({
+                    label: `Mover a ${sessionLabel(sessions, o.id)}`,
+                    onSelect: () => run(() => moveToSessionAction({ kind, id }, o.id)),
+                  }))
+                : [];
+            return (
+              <div key={sess?.id ?? "unica"} className="divide-border flex flex-col divide-y">
+                {sess && (
+                  <SessionHeader
+                    session={sess}
+                    label={`Sesión ${si + 1}`}
+                    canEdit={canEdit}
+                    count={resources.length + assessments.length}
+                  />
+                )}
+                {resources.map((r, i) => (
+                  <ResourceRow
+                    key={r.id}
+                    resource={r}
+                    first={i === 0}
+                    last={i === resources.length - 1}
+                    canEdit={canEdit}
+                    slug={slug}
+                    extraMenu={moveItems("lesson", r.id)}
+                  />
+                ))}
+                {assessments.map((a) => (
+                  <AssessmentRow key={a.id} assessment={a} menu={moveItems("assessment", a.id)} />
+                ))}
+                {sess && resources.length + assessments.length === 0 && (
+                  <p className="text-muted-foreground px-4 py-3 text-[13px]">
+                    Sin recursos todavía. Usa «Mover a…» en el menú de un recurso o agrega uno nuevo
+                    (entra en la última sesión).
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          {addingSession && (
+            <form
+              className="flex flex-wrap items-center gap-2 px-3 py-2.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+                if (!title) return;
+                run(
+                  () => addSessionAction(block.id, title),
+                  sessions.length === 0
+                    ? "Creaste la primera sesión con los recursos del bloque"
+                    : "Sesión agregada",
+                  () => setAddingSession(false),
+                );
+              }}
+            >
+              <label
+                htmlFor={`sesion-nueva-${block.id}`}
+                className="text-foreground text-[13px] font-medium"
+              >
+                Sesión {sessions.length + 1}
+              </label>
+              <input
+                id={`sesion-nueva-${block.id}`}
+                name="title"
+                autoFocus
+                placeholder={sessions.length === 0 ? block.title : "Nombre de la sesión"}
+                defaultValue={sessions.length === 0 ? block.title.replace(/^\S+ \d+ · /, "") : ""}
+                className="bg-popover border-input focus-visible:ring-ring h-9 min-w-[160px] flex-1 rounded-[8px] border px-2.5 text-[14px] outline-none focus-visible:ring-2"
+              />
+              <Button type="submit" size="sm" disabled={pending}>
+                Agregar
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setAddingSession(false)}
+              >
+                Cancelar
+              </Button>
+              {sessions.length === 0 && (
+                <p className="text-muted-foreground w-full text-[12px] tracking-[0.01em]">
+                  Los recursos actuales pasan a esta primera sesión. Luego agrega la segunda y mueve
+                  lo que corresponda.
+                </p>
+              )}
+            </form>
+          )}
           {composing && <Composer moduleId={block.id} target={prefix} onClose={onCloseComposer} />}
         </div>
       )}
@@ -391,12 +494,14 @@ function ResourceRow({
   last,
   canEdit,
   slug,
+  extraMenu = [],
 }: {
   slug: string;
   resource: BuilderResource;
   first: boolean;
   last: boolean;
   canEdit: boolean;
+  extraMenu?: { label: string; onSelect: () => void }[];
 }) {
   const { pending, run } = useAction();
   const [renaming, setRenaming] = useState(false);
@@ -478,6 +583,7 @@ function ResourceRow({
                   disabled: last,
                   onSelect: () => run(() => moveResourceAction(r.id, "down")),
                 },
+                ...extraMenu,
                 {
                   label: "Eliminar",
                   danger: true,
@@ -495,7 +601,13 @@ function ResourceRow({
   );
 }
 
-function AssessmentRow({ assessment: a }: { assessment: BuilderAssessment }) {
+function AssessmentRow({
+  assessment: a,
+  menu = [],
+}: {
+  assessment: BuilderAssessment;
+  menu?: { label: string; onSelect: () => void }[];
+}) {
   const isTask = a.kind === "TASK";
   return (
     <div className="flex items-center gap-3 py-2.5 pl-3 pr-2">
@@ -524,7 +636,97 @@ function AssessmentRow({ assessment: a }: { assessment: BuilderAssessment }) {
       <span className="text-muted-foreground hidden shrink-0 text-[12px] tracking-[0.01em] md:inline">
         {isTask ? "Tarea" : "Quiz"}
       </span>
-      <span className="size-7 shrink-0" />
+      {menu.length > 0 ? (
+        <RowMenu size="sm" label={`Acciones de ${a.title}`} items={menu} />
+      ) : (
+        <span className="size-7 shrink-0" />
+      )}
+    </div>
+  );
+}
+
+function sessionLabel(sessions: { id: string; title: string }[], id: string) {
+  const i = sessions.findIndex((x) => x.id === id);
+  return `sesión ${i + 1} · ${sessions[i]?.title ?? ""}`;
+}
+
+/** Cabecera de una sesión dentro del bloque (plan 006): nombre, renombrar y eliminar. */
+function SessionHeader({
+  session,
+  label,
+  canEdit,
+  count,
+}: {
+  session: { id: string; title: string };
+  label: string;
+  canEdit: boolean;
+  count: number;
+}) {
+  const { pending, run } = useAction();
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <div className="bg-muted/50 flex min-h-10 items-center gap-2 py-1 pl-4 pr-2">
+      {renaming ? (
+        <form
+          className="flex min-w-0 flex-1 items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+            if (title) {
+              run(
+                () => renameSessionAction(session.id, title),
+                undefined,
+                () => setRenaming(false),
+              );
+            }
+          }}
+        >
+          <label htmlFor={`sesion-${session.id}`} className="sr-only">
+            Nombre de la sesión
+          </label>
+          <input
+            id={`sesion-${session.id}`}
+            name="title"
+            defaultValue={session.title}
+            autoFocus
+            className="bg-popover border-input focus-visible:ring-ring h-8 min-w-0 flex-1 rounded-[8px] border px-2.5 text-[13px] outline-none focus-visible:ring-2"
+          />
+          <Button type="submit" size="sm" disabled={pending}>
+            Guardar
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(false)}>
+            Cancelar
+          </Button>
+        </form>
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-[13px] leading-[1.3]">
+          <span className="text-muted-foreground font-mono text-[12px]">{label}</span>{" "}
+          <span className="text-foreground font-medium">{session.title}</span>
+          <span className="text-muted-foreground text-[12px]"> · {count}</span>
+        </span>
+      )}
+      {canEdit && !renaming && (
+        <RowMenu
+          size="sm"
+          label={`Acciones de ${label}`}
+          items={[
+            { label: "Renombrar", onSelect: () => setRenaming(true) },
+            {
+              label: "Eliminar sesión",
+              danger: true,
+              onSelect: () => {
+                if (
+                  confirm(
+                    `¿Eliminar «${session.title}»? Sus recursos pasan a la sesión de al lado; no se borra nada.`,
+                  )
+                ) {
+                  run(() => deleteSessionAction(session.id), "Sesión eliminada");
+                }
+              },
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -652,64 +854,5 @@ function Composer({
         </Button>
       </div>
     </form>
-  );
-}
-
-function Readiness({ items }: { items: ReadinessItem[] }) {
-  const done = items.filter((i) => i.done).length;
-  return (
-    <PanelGroup
-      title="Para publicar"
-      aside={`${done} de ${items.length}`}
-      className="xl:sticky xl:top-4 xl:w-[296px] xl:shrink-0"
-    >
-      <div className="bg-popover border-border divide-border flex flex-col divide-y rounded-[var(--radius-md)] border">
-        {items.map((item) => {
-          const body = (
-            <>
-              {item.done ? (
-                <CircleCheck aria-hidden className="text-success size-4 shrink-0" />
-              ) : (
-                <Circle aria-hidden className="text-muted-foreground size-4 shrink-0" />
-              )}
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]">
-                <span
-                  className={cn(
-                    "text-[14px]",
-                    item.done ? "text-muted-foreground" : "text-foreground",
-                  )}
-                >
-                  {item.label}
-                </span>
-                {!item.done && item.hint && (
-                  <span className="text-warning-foreground text-[12px] tracking-[0.01em]">
-                    {item.hint}
-                  </span>
-                )}
-              </span>
-              {item.href && !item.done && (
-                <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
-              )}
-            </>
-          );
-          return item.href && !item.done ? (
-            <Link
-              key={item.key}
-              href={item.href}
-              className="hover:bg-muted/60 flex items-center gap-3 px-3 py-2.5 transition-colors"
-            >
-              {body}
-            </Link>
-          ) : (
-            <div key={item.key} className="flex items-center gap-3 px-3 py-2.5">
-              {body}
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-muted-foreground px-2.5 pb-1.5 pt-2.5 text-[12px] leading-[1.4] tracking-[0.01em]">
-        La organización publica el curso cuando todo esté listo.
-      </p>
-    </PanelGroup>
   );
 }

@@ -18,6 +18,7 @@ export const publicCourseCard = z.object({
   tag: z.enum(["new", "few"]).nullable(),
   seatsLeft: z.number().int().nullable(),
   nextStart: z.string().nullable(),
+  enrollmentOpen: z.boolean(),
   org: orgBadge,
 });
 export type PublicCourseCard = z.infer<typeof publicCourseCard>;

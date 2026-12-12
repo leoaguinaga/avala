@@ -25,7 +25,7 @@ function resolveFontsDir(): string {
 }
 
 let fontsRegistered = false;
-function ensureFontsRegistered() {
+export function ensureFontsRegistered() {
   if (fontsRegistered) return;
   const fontsDir = resolveFontsDir();
   const hasGeist = fs.existsSync(path.join(fontsDir, "Geist-Regular.ttf"));
@@ -49,7 +49,7 @@ function ensureFontsRegistered() {
   fontsRegistered = true;
 }
 
-function getContrastFg(hex?: string | null): string {
+export function getContrastFg(hex?: string | null): string {
   if (!hex) return "#FFFFFF";
   const clean = hex.replace("#", "");
   if (clean.length !== 6) return "#FFFFFF";

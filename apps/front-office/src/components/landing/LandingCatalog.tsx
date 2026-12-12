@@ -12,8 +12,6 @@ import { fmtStart, fold, formatPen } from "../../lib/catalog";
 import { IconSearch } from "../catalog/parts";
 import { bone, Bone, InlineBone, LoadingStatus, TitleLines } from "../skeleton/bones";
 
-const svg = "fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round]";
-
 export default function LandingCatalog({
   courses,
   total,
@@ -103,11 +101,11 @@ export default function LandingCatalog({
             <a
               key={c.id}
               href={`/o/${c.org.slug}/cursos/${c.slug}`}
-              className="outline-line-2 flex flex-col overflow-hidden rounded-[20px] bg-white text-inherit no-underline outline-1 transition-[transform,outline-color] duration-[350ms] ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-[3px] hover:outline-[#a1a1a6] max-[560px]:flex-[0_0_78%] max-[560px]:snap-start max-[560px]:hover:translate-y-0"
+              className="group/card outline-line-2 flex flex-col overflow-hidden rounded-[20px] bg-white text-inherit no-underline outline-1 transition-[transform,outline-color] duration-[350ms] ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-[3px] hover:outline-[#a1a1a6] max-[560px]:flex-[0_0_78%] max-[560px]:snap-start max-[560px]:hover:translate-y-0"
             >
               <div
                 style={{ "--c": c.org.color }}
-                className="border-line-2 bg-paper text-ink relative flex flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]"
+                className="border-line-2 bg-paper text-ink relative flex flex-1 flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]"
               >
                 <span className="text-ink-2 relative z-[1] flex items-center gap-2 text-xs font-medium leading-normal">
                   <span
@@ -118,7 +116,7 @@ export default function LandingCatalog({
                   </span>
                   {c.org.name}
                 </span>
-                <h3 className="relative z-[1] m-0 max-w-[13ch] text-balance pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
+                <h3 className="relative z-[1] m-0 mt-auto max-w-[13ch] text-balance pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
                   {c.title}
                 </h3>
                 <span
@@ -126,7 +124,7 @@ export default function LandingCatalog({
                   dangerouslySetInnerHTML={{ __html: qr }}
                 />
               </div>
-              <div className="flex flex-1 flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
+              <div className="flex flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
                 {c.tag && (
                   <span className="bg-bg-2 text-ink mb-0.5 self-start rounded-full px-[9px] py-1 text-[11px] font-medium leading-normal">
                     {c.tag === "new" ? "Nuevo" : `Últimos ${c.seatsLeft} cupos`}
@@ -140,20 +138,22 @@ export default function LandingCatalog({
                     ? `Próximo grupo: ${fmtStart(c.nextStart).replace("Inicia el ", "")}`
                     : "Empiezas cuando quieras"}
                 </span>
-                <div className="mt-auto flex items-center justify-between pt-3">
-                  <span className="font-mono text-[15px] font-medium tabular-nums leading-[normal]">
+                <div className="flex items-center justify-between gap-2 pt-3">
+                  <span className="font-mono text-lg font-semibold tabular-nums leading-[normal]">
                     {formatPen(c.pricePen)}
                   </span>
-                  <span className="text-ok flex items-center gap-[5px] text-xs">
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      className={`${svg} size-[13px] stroke-[2.2]`}
+                  {c.enrollmentOpen ? (
+                    <span className="bg-ink inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium leading-none text-white transition-colors duration-200 group-hover/card:bg-black">
+                      Matricularme
+                    </span>
+                  ) : (
+                    <span
+                      title="Matrícula cerrada"
+                      className="border-line-2 bg-bg-2 text-muted inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full border px-3 text-xs font-medium leading-none"
                     >
-                      <path d="m5 12 5 5 9-10" />
-                    </svg>
-                    Certificado verificable
-                  </span>
+                      {c.seatsLeft === 0 ? "Sin cupos" : "Cerrado"}
+                    </span>
+                  )}
                 </div>
               </div>
             </a>
@@ -180,19 +180,19 @@ export default function LandingCatalog({
   );
 }
 
-/** Tarjeta de curso en hueso: mismo árbol que la tarjeta real (título en 2 líneas, sin etiqueta). */
+/** Tarjeta de curso en hueso: mismo árbol, alineación inferior y píldora CTA que la tarjeta real. */
 function CardBone({ qr, i }: { qr: string; i: number }) {
   return (
     <div
       aria-hidden="true"
       className="outline-line-2 flex flex-col overflow-hidden rounded-[20px] bg-white outline-1 max-[560px]:flex-[0_0_78%] max-[560px]:snap-start"
     >
-      <div className="border-line-2 bg-paper relative flex flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]">
+      <div className="border-line-2 bg-paper relative flex flex-1 flex-col gap-3.5 overflow-hidden border-b px-[18px] pb-[22px] pt-[18px]">
         <span className="relative z-[1] flex items-center gap-2 text-xs font-medium leading-normal">
           <Bone className="size-[18px] flex-none rounded-[5px]" />
           <InlineBone w={i % 2 ? "9em" : "11em"} />
         </span>
-        <h3 className="relative z-[1] m-0 max-w-[13ch] pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
+        <h3 className="relative z-[1] m-0 mt-auto max-w-[13ch] pr-11 text-[23px] font-normal leading-[1.08] tracking-[-.03em]">
           <TitleLines n={[3, 4, 2, 3][i % 4]} last={i % 3 ? "60%" : "75%"} />
         </h3>
         <span
@@ -200,7 +200,7 @@ function CardBone({ qr, i }: { qr: string; i: number }) {
           dangerouslySetInnerHTML={{ __html: qr }}
         />
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
+      <div className="flex flex-col gap-1.5 px-[18px] pb-[18px] pt-4 leading-normal">
         {/* Casi todos los cursos llevan etiqueta («Nuevo» o «Últimos cupos»). */}
         <span
           className={`${bone} mb-0.5 self-start rounded-full px-[9px] py-1 text-[11px] font-medium leading-normal text-transparent`}
@@ -213,19 +213,14 @@ function CardBone({ qr, i }: { qr: string; i: number }) {
         <span className="text-[13px]">
           <InlineBone w="12em" />
         </span>
-        <div className="mt-auto flex items-center justify-between pt-3">
-          <span className="font-mono text-[15px] font-medium leading-[normal]">
+        <div className="flex items-center justify-between gap-2 pt-3">
+          <span className="font-mono text-lg font-semibold tabular-nums leading-[normal]">
             <InlineBone w="4em" />
           </span>
-          <span className="text-ok flex items-center gap-[5px] text-xs">
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className={`${svg} size-[13px] stroke-[2.2]`}
-            >
-              <path d="m5 12 5 5 9-10" />
-            </svg>
-            Certificado verificable
+          <span
+            className={`${bone} inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium leading-none text-transparent`}
+          >
+            Matricularme
           </span>
         </div>
       </div>

@@ -13,7 +13,8 @@ import {
 } from "@/server/policies";
 import { orgInitials } from "@/lib/org-initials";
 import { maskedDni } from "@/lib/panel-format";
-import { blockWindows, currentBlockIndex, type BlockLabel } from "@/lib/block-schedule";
+import { BLOCK_NOUN, blockWindows, currentBlockIndex, type BlockLabel } from "@/lib/block-schedule";
+import { courseReadiness, type ReadinessItem } from "@/lib/course-readiness";
 import type { ResourceKind } from "@/lib/resource-links";
 import { cleanRichDoc, richDocFromText, type RichDoc } from "@/lib/rich-doc";
 import { paymentsToConfirmWhere } from "@/server/services/payments.service";
@@ -52,11 +53,29 @@ export interface PanelShellData {
   signersCount: number;
   /** Solo la organización: miembros del equipo e invitaciones pendientes (Equipo, P15). */
   team: { members: number; invites: number };
+  courseCounts: { published: number; draft: number };
+  /** Ayuda (organización): consultas listadas (máx. 200) y abiertas. */
+  tickets: { total: number; open: number };
+  /** Alumnos (organización): personas con alguna matrícula en la organización. */
+  studentsTotal: number;
   /**
    * canEdit: misma regla que requirePanelCourse (lo usan los skeletons de la ficha).
    * teaches: lo dicta quien entra (la organización solo lista esos en «Mis cursos · también enseña»).
    */
-  courses: { slug: string; title: string; canEdit: boolean; teaches: boolean }[];
+  courses: {
+    slug: string;
+    title: string;
+    canEdit: boolean;
+    teaches: boolean;
+    /** Tareas y quizzes (sin el examen): filas de «Tareas obligatorias» en Certificado. */
+    certItems: number;
+    /** Cabecera de la ficha: estado y botón Publicar/Despublicar. */
+    published: boolean;
+    /** Grupos: ediciones y filas de «Todos los grupos» (alumnos e invitaciones) para el dueño. */
+    editions: number;
+    groupRows: number;
+    blocks: number;
+  }[];
 }
 
 const ROLE_LABEL: Record<OrgAccess["role"], string> = {
@@ -79,6 +98,9 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     revokedCount,
     signersCount,
     team,
+    ticketsTotal,
+    ticketsOpen,
+    studentsTotal,
   ] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: access.organizationId },
@@ -86,7 +108,23 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     }),
     db.course.findMany({
       where: { ...staffCourseScope(access), archivedAt: null },
-      select: { slug: true, title: true, instructorId: true },
+      select: {
+        slug: true,
+        title: true,
+        instructorId: true,
+        published: true,
+        _count: {
+          select: {
+            assessments: { where: { kind: { not: "EXAM" } } },
+            modules: true,
+            groups: { where: { cancelledAt: null } },
+            enrollments: {
+              where: { status: { in: ["ACTIVE", "COMPLETED", "PENDING", "OBSERVED"] } },
+            },
+            invitations: { where: { role: "STUDENT", acceptedAt: null } },
+          },
+        },
+      },
       orderBy: { createdAt: "asc" },
     }),
     db.submission.count({
@@ -126,6 +164,19 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
       : 0,
     admin ? db.orgSigner.count({ where: { organizationId: access.organizationId } }) : 0,
     admin ? getTeamCounts(access) : { members: 0, invites: 0 },
+    admin ? db.ticket.count({ where: { organizationId: access.organizationId } }) : 0,
+    admin
+      ? db.ticket.count({
+          where: { organizationId: access.organizationId, status: "OPEN", answer: null },
+        })
+      : 0,
+    admin
+      ? db.user.count({
+          where: {
+            enrollments: { some: { course: { organizationId: access.organizationId } } },
+          },
+        })
+      : 0,
   ]);
 
   return {
@@ -147,11 +198,22 @@ export async function getPanelShell(access: OrgAccess): Promise<PanelShellData> 
     isOwner: access.role === "OWNER",
     signersCount,
     team,
+    tickets: { total: Math.min(ticketsTotal, 200), open: ticketsOpen },
+    studentsTotal,
+    courseCounts: {
+      published: courses.filter((c) => c.published).length,
+      draft: courses.filter((c) => !c.published).length,
+    },
     courses: courses.map((c) => ({
       slug: c.slug,
       title: c.title,
       canEdit: admin || (access.role === "INSTRUCTOR" && c.instructorId === access.user.id),
       teaches: c.instructorId === access.user.id,
+      certItems: c._count.assessments,
+      published: c.published,
+      editions: c._count.groups,
+      groupRows: c._count.enrollments + c._count.invitations,
+      blocks: c._count.modules,
     })),
   };
 }
@@ -356,6 +418,8 @@ export interface BuilderResource {
   description: string | null;
   startsAt: string | null;
   order: number;
+  /** Sesión del bloque (plan 006); null = la última. */
+  sessionId: string | null;
 }
 
 export interface BuilderAssessment {
@@ -365,23 +429,20 @@ export interface BuilderAssessment {
   description: string | null;
   required: boolean;
   passingScore: number;
+  sessionId: string | null;
 }
 
 export interface BuilderBlock {
   id: string;
   title: string;
   order: number;
+  /** Sesiones del bloque (plan 006). Vacío = el bloque es una sola sesión. */
+  sessions: { id: string; title: string }[];
   resources: BuilderResource[];
   assessments: BuilderAssessment[];
 }
 
-export interface ReadinessItem {
-  key: string;
-  label: string;
-  done: boolean;
-  hint?: string;
-  href?: string;
-}
+export type { ReadinessItem } from "@/lib/course-readiness";
 
 export interface BuilderData {
   blocks: BuilderBlock[];
@@ -395,7 +456,10 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
     db.module.findMany({
       where: { courseId: course.id },
       orderBy: { order: "asc" },
-      include: { lessons: { orderBy: { order: "asc" } } },
+      include: {
+        lessons: { orderBy: { order: "asc" } },
+        sessions: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
+      },
     }),
     db.assessment.findMany({
       where: { courseId: course.id },
@@ -408,6 +472,7 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
         required: true,
         passingScore: true,
         moduleId: true,
+        sessionId: true,
       },
     }),
     db.courseGroup.count({ where: { courseId: course.id, cancelledAt: null } }),
@@ -420,6 +485,7 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
     id: m.id,
     title: m.title,
     order: m.order,
+    sessions: m.sessions.map((x) => ({ id: x.id, title: x.title })),
     resources: m.lessons.map((l) => ({
       id: l.id,
       kind: l.kind as ResourceKind,
@@ -428,6 +494,7 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
       description: l.description,
       startsAt: l.startsAt?.toISOString() ?? null,
       order: l.order,
+      sessionId: l.sessionId,
     })),
     assessments: assessments
       .filter((a) => a.moduleId === m.id)
@@ -438,54 +505,23 @@ export async function getCourseContent(course: VisibleCourse): Promise<BuilderDa
         description: a.description,
         required: a.required,
         passingScore: a.passingScore,
+        sessionId: a.sessionId,
       })),
   }));
 
   const resourceCount = blocks.reduce((n, b) => n + b.resources.length, 0);
-  const exam = assessments.find((a) => a.kind === "EXAM");
-  const base = `/panel/cursos/${course.slug}`;
-
-  const readiness: ReadinessItem[] = [
-    {
-      key: "info",
-      label: "Información básica",
-      done: Boolean(course.title && course.summary && course.category),
-      href: `${base}/informacion`,
-    },
-    {
-      key: "price",
-      label: "Precio y nota mínima",
-      done: course.pricePen != null && assessments.length > 0,
-      hint: course.pricePen == null ? "falta el precio" : "agrega una evaluación",
-      href: `${base}/informacion`,
-    },
-    {
-      key: "blocks",
-      label: "Al menos un bloque con recursos",
-      done: blocks.some((b) => b.resources.length > 0),
-      hint: "agrega un recurso",
-    },
-    {
-      key: "group",
-      label: "Un grupo con fechas",
-      done: groups > 0,
-      hint: "crea la primera edición",
-      href: `${base}/grupos`,
-    },
-    {
-      key: "exam",
-      label: "Examen final",
-      done: Boolean(exam),
-      hint: "configúralo en Evaluaciones",
-      href: `${base}/evaluaciones`,
-    },
-    {
-      key: "signature",
-      label: "Firma del certificado",
-      done: signers > 0,
-      hint: "falta subirla",
-    },
-  ];
+  const readiness = courseReadiness({
+    slug: course.slug,
+    title: course.title,
+    summary: course.summary,
+    pricePen: course.pricePen != null ? Number(course.pricePen) : null,
+    blockNoun: BLOCK_NOUN[course.blockLabel].one.toLowerCase(),
+    resourceCount,
+    assessmentCount: assessments.length,
+    groupCount: groups,
+    hasExam: assessments.some((a) => a.kind === "EXAM"),
+    signedSigners: signers,
+  });
 
   return { blocks, resourceCount, assessmentCount: assessments.length, readiness };
 }
@@ -568,7 +604,13 @@ export async function getCourseEvaluations(course: VisibleCourse): Promise<Evalu
 // P5d · Alumnos del curso por grupo
 // -----------------------------------------------------------------------------
 
-export type StudentState = "in_progress" | "finished" | "failed" | "invited";
+/**
+ * Estado del alumno en el curso. `invited`: matriculado que aún no entra («Sin empezar»);
+ * `to_confirm`: pago por confirmar u observado; `invitation`: invitado que aún no acepta («Invitada»).
+ * Los dos últimos solo los ve quien puede invitar (organización o dueño del contenido, P5).
+ */
+export type StudentState =
+  "in_progress" | "finished" | "failed" | "invited" | "to_confirm" | "invitation";
 
 export interface GroupOption {
   id: string;
@@ -578,9 +620,14 @@ export interface GroupOption {
 }
 
 export interface StudentRow {
+  /** Id de la matrícula, o de la invitación si `kind` es «invitation». */
   enrollmentId: string;
+  kind: "enrollment" | "invitation";
   name: string;
   dni: string;
+  email: string;
+  /** Nota del examen final (P5 «Examen»), o null. */
+  examScore: number | null;
   courseTitle?: string;
   groupName?: string | null;
   state: StudentState;
@@ -610,6 +657,7 @@ function stateOf(e: {
   submissions: { status: string; score: number | null }[];
 }): StudentState {
   const graded = e.submissions.filter((s) => s.score != null);
+  if (e.status === "PENDING" || e.status === "OBSERVED") return "to_confirm";
   if (e.status === "COMPLETED") return "finished";
   if (graded.length > 0 && graded.every((s) => s.status === "REJECTED")) return "failed";
   if (!e.lastAccessAt) return "invited";
@@ -620,24 +668,31 @@ const enrollmentRowSelect = {
   id: true,
   status: true,
   lastAccessAt: true,
-  user: { select: { name: true, documentType: true, documentNumber: true } },
+  user: { select: { name: true, email: true, documentType: true, documentNumber: true } },
   course: {
     select: { title: true, modules: { select: { _count: { select: { lessons: true } } } } },
   },
   group: { select: { name: true } },
   _count: { select: { progress: true } },
-  submissions: { select: { status: true, score: true, gradedAt: true } },
+  submissions: {
+    select: { status: true, score: true, gradedAt: true, assessment: { select: { kind: true } } },
+  },
 } as const;
 
 type EnrollmentRowRecord = {
   id: string;
   status: string;
   lastAccessAt: Date | null;
-  user: { name: string; documentType: string | null; documentNumber: string | null };
+  user: { name: string; email: string; documentType: string | null; documentNumber: string | null };
   course: { title: string; modules: { _count: { lessons: number } }[] };
   group: { name: string } | null;
   _count: { progress: number };
-  submissions: { status: string; score: number | null; gradedAt: Date | null }[];
+  submissions: {
+    status: string;
+    score: number | null;
+    gradedAt: Date | null;
+    assessment: { kind: string };
+  }[];
 };
 
 function toStudentRow(e: EnrollmentRowRecord): StudentRow {
@@ -645,10 +700,16 @@ function toStudentRow(e: EnrollmentRowRecord): StudentRow {
   const graded = e.submissions
     .filter((s) => s.score != null)
     .sort((a, b) => (b.gradedAt?.getTime() ?? 0) - (a.gradedAt?.getTime() ?? 0));
+  const exam = e.submissions
+    .filter((s) => s.assessment.kind === "EXAM" && s.score != null)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))[0];
   return {
     enrollmentId: e.id,
+    kind: "enrollment",
     name: e.user.name,
     dni: maskedDni(e.user.documentType, e.user.documentNumber),
+    email: e.user.email,
+    examScore: exam?.score ?? null,
     courseTitle: e.course.title,
     groupName: e.group?.name ?? null,
     state: stateOf(e),
@@ -658,29 +719,74 @@ function toStudentRow(e: EnrollmentRowRecord): StudentRow {
   };
 }
 
+export const ALL_GROUPS = "todos";
+
+/**
+ * P5 / P5d · Alumnos del curso. `groupId` = «todos» (solo quien ve todos los grupos) o un grupo; sin
+ * grupos, los matriculados sin grupo. Quien puede invitar (organización o dueño del contenido) ve
+ * también los pagos por confirmar y las invitaciones pendientes; el docente de grupo, solo a quienes
+ * ya tienen el pago confirmado (Figma: nota de P5d/P16d).
+ */
 export async function getGroupStudents(
   access: OrgAccess,
   course: VisibleCourse,
   groupId: string | null,
 ) {
   const groups = await visibleGroups(access, course);
-  const selected = groups.find((g) => g.id === groupId) ?? groups[0] ?? null;
   const ownsCourse = isOrgAdmin(access) || course.instructorId === access.user.id;
+  const all = ownsCourse && groupId === ALL_GROUPS && groups.length > 0;
+  const selected = all ? null : (groups.find((g) => g.id === groupId) ?? groups[0] ?? null);
+  const groupWhere = all
+    ? {}
+    : selected
+      ? { groupId: selected.id }
+      : ownsCourse
+        ? { groupId: null }
+        : { id: "__ninguno__" };
 
-  const enrollments = await db.enrollment.findMany({
-    where: {
-      courseId: course.id,
-      // El docente ve a un alumno cuando su pago está confirmado (Figma: nota de P5d/P16d).
-      status: { in: ["ACTIVE", "COMPLETED"] },
-      ...(selected
-        ? { groupId: selected.id }
-        : ownsCourse
-          ? { groupId: null }
-          : { id: "__ninguno__" }),
-    },
-    orderBy: { user: { name: "asc" } },
-    select: enrollmentRowSelect,
-  });
+  const [enrollments, invitations] = await Promise.all([
+    db.enrollment.findMany({
+      where: {
+        courseId: course.id,
+        status: {
+          in: ownsCourse ? ["ACTIVE", "COMPLETED", "PENDING", "OBSERVED"] : ["ACTIVE", "COMPLETED"],
+        },
+        ...groupWhere,
+      },
+      orderBy: { user: { name: "asc" } },
+      select: enrollmentRowSelect,
+    }),
+    ownsCourse
+      ? db.invitation.findMany({
+          where: {
+            courseId: course.id,
+            role: "STUDENT",
+            acceptedAt: null,
+            ...(all ? {} : { groupId: selected?.id ?? null }),
+          },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, email: true, documentNumber: true, expiresAt: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const enrolledEmails = new Set(enrollments.map((e) => e.user.email.toLowerCase()));
+  const invited: StudentRow[] = invitations
+    .filter((i) => !enrolledEmails.has(i.email.toLowerCase()))
+    .map((i) => ({
+      enrollmentId: i.id,
+      kind: "invitation",
+      name: i.name,
+      dni: maskedDni("DNI", i.documentNumber),
+      email: i.email,
+      examScore: null,
+      courseTitle: course.title,
+      groupName: null,
+      state: "invitation",
+      progress: 0,
+      grade: null,
+      lastAccessAt: null,
+    }));
 
   return {
     groups: groups.map((g) => ({
@@ -698,7 +804,11 @@ export async function getGroupStudents(
             : selected.name,
         }
       : null,
-    students: enrollments.map(toStudentRow),
+    all,
+    canInvite: ownsCourse,
+    students: [...enrollments.map(toStudentRow), ...invited].sort((a, b) =>
+      a.name.localeCompare(b.name, "es"),
+    ),
   };
 }
 

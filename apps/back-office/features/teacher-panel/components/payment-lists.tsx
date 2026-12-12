@@ -353,10 +353,21 @@ export function ConfirmedGroup({ data }: { data: ConfirmedTabData }) {
                   )}
                 </Cell>
                 <Cell className={CONFIRMED_COLS.menu}>
-                  {r.receiptUrl && (
+                  {(r.receiptUrl || r.receiptNumber) && (
                     <RowMenu
                       label={`Acciones del pago de ${r.studentName}`}
-                      items={[{ label: "Ver comprobante", href: r.receiptUrl }]}
+                      items={[
+                        ...(r.receiptNumber
+                          ? [
+                              {
+                                label: "Descargar recibo",
+                                href: `/api/recibos/${r.id}`,
+                                external: true,
+                              },
+                            ]
+                          : []),
+                        ...(r.receiptUrl ? [{ label: "Ver comprobante", href: r.receiptUrl }] : []),
+                      ]}
                     />
                   )}
                 </Cell>

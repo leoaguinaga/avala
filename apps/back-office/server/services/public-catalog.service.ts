@@ -4,6 +4,8 @@ import type { PublicCourseCard } from "@/features/catalog/public-types";
 
 const FEW_SEATS = 5;
 const NEW_DAYS = 45;
+/** Estados que ocupan un cupo del grupo (igual que en course-page.service.ts). */
+const SEAT_STATUSES = ["PENDING", "OBSERVED", "ACTIVE", "COMPLETED"] as const;
 
 export function orgInitials(name: string, initials?: string | null): string {
   if (initials) return initials;
@@ -26,17 +28,31 @@ export async function listPublicCourseCards(organizationId?: string): Promise<Pu
     include: {
       organization: { select: { slug: true, name: true, initials: true, accentColor: true } },
       groups: {
-        where: { published: true, cancelledAt: null, startsAt: { gte: now } },
+        where: { published: true, cancelledAt: null },
         orderBy: { startsAt: "asc" },
-        take: 1,
-        include: { _count: { select: { enrollments: true } } },
+        include: {
+          _count: { select: { enrollments: { where: { status: { in: [...SEAT_STATUSES] } } } } },
+        },
       },
     },
   });
 
   return courses.map((c) => {
-    const g = c.groups[0];
-    const seatsLeft = g?.seats != null ? Math.max(0, g.seats - g._count.enrollments) : null;
+    const activeGroups = c.groups
+      .filter((g) => (g.endsAt ?? g.startsAt) >= now)
+      .map((g) => {
+        const seatsLeft = g.seats != null ? Math.max(0, g.seats - g._count.enrollments) : null;
+        const closesAt = g.enrollmentClosesAt ?? g.startsAt;
+        return {
+          ...g,
+          seatsLeft,
+          open: closesAt > now && seatsLeft !== 0,
+        };
+      });
+    const openGroup = activeGroups.find((g) => g.open) ?? null;
+    const g = openGroup ?? activeGroups[0] ?? null;
+    const enrollmentOpen = activeGroups.length === 0 || openGroup !== null;
+    const seatsLeft = g ? g.seatsLeft : null;
     const isNew =
       /nuevo/i.test(c.badge ?? "") || now.getTime() - c.createdAt.getTime() < NEW_DAYS * 86_400_000;
     const price = g?.pricePen ?? c.pricePen;
@@ -49,9 +65,14 @@ export async function listPublicCourseCards(organizationId?: string): Promise<Pu
       modality: g?.modality ?? c.modality,
       pricePen: price != null ? Number(price) : null,
       tag:
-        seatsLeft != null && seatsLeft > 0 && seatsLeft <= FEW_SEATS ? "few" : isNew ? "new" : null,
+        openGroup && seatsLeft != null && seatsLeft > 0 && seatsLeft <= FEW_SEATS
+          ? "few"
+          : isNew
+            ? "new"
+            : null,
       seatsLeft,
       nextStart: g ? g.startsAt.toISOString() : null,
+      enrollmentOpen,
       org: {
         slug: c.organization.slug,
         name: c.organization.name,

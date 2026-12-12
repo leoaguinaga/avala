@@ -13,18 +13,55 @@ import {
 import { STUDENT_STATE_BADGE } from "@/features/teacher-panel/labels";
 import { shortSeen } from "@/lib/panel-format";
 import { listMyStudents } from "@/server/services/teacher-panel.service";
+import { OrgStudentsView } from "@/features/teacher-panel/components/org-students";
+import { isOrgAdmin } from "@/server/policies";
+import { listOrgStudents, parseOrgStudentsTab } from "@/server/services/org-students.service";
 
 export const metadata = { title: "Alumnos · Panel" };
 
-/** P16d · Alumnos de todos sus grupos. Búsqueda por nombre o los 4 últimos del DNI. */
+/**
+ * P16 (organización): todas las personas con su estado y la ficha lateral. P16d (docente): alumnos
+ * de sus grupos; búsqueda por nombre o los 4 últimos del DNI.
+ */
 export default async function AlumnosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vista?: string; q?: string }>;
+  searchParams: Promise<{ vista?: string; q?: string; pagina?: string }>;
 }) {
   const { access } = await requirePanelAccess();
   const sp = await searchParams;
   const now = new Date();
+  if (isOrgAdmin(access)) {
+    const tab = parseOrgStudentsTab(sp.vista);
+    const list = await listOrgStudents(
+      access,
+      { tab, q: sp.q ?? "", page: Number(sp.pagina) || 1 },
+      now,
+    );
+    return (
+      <OrgStudentsView
+        tab={tab}
+        q={sp.q ?? null}
+        data={{
+          orgName: list.orgName,
+          rows: list.rows.map((r) => ({
+            userId: r.userId,
+            name: r.name,
+            dni: r.dni,
+            courses: r.courses,
+            certificates: r.certificates,
+            lastSeen: shortSeen(r.lastAccessAt, now),
+            state: r.state,
+          })),
+          total: list.total,
+          counts: list.counts,
+          page: list.page,
+          pages: list.pages,
+          inviteCourses: list.inviteCourses,
+        }}
+      />
+    );
+  }
   const data = await listMyStudents(access, now);
   const onlyStale = sp.vista === "sin-avance";
   const q = (sp.q ?? "").trim().toLowerCase();

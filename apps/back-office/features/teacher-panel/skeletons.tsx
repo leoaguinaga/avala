@@ -6,14 +6,14 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Circle,
   Info,
   LifeBuoy,
   MessageSquare,
   Play,
-  Search,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { StatusBadge } from "@/components/avala/status-badge";
+import { COURSE_STATE_BADGE } from "./labels";
 import { cn } from "@/lib/utils";
 import {
   BadgeBone,
@@ -65,6 +65,15 @@ import {
   ReadyHead,
 } from "./components/certificates-panel";
 import { ExportButton } from "./components/export-button";
+import { ReadinessBones } from "./components/readiness";
+import { CourseInfoForm } from "./components/course-info-form";
+import { CertificateSettings } from "./components/certificate-settings";
+import { CourseGroupsView } from "./components/course-groups";
+import { EditionFormView } from "./components/edition-form";
+import { OrgStudentsView } from "./components/org-students";
+import { OrgHelpView } from "./components/org-help";
+import { usePanelHints } from "./components/panel-role";
+import { OrgCoursesView, type OrgCoursesHints } from "./components/org-courses";
 import { OrgSettingsView, type SettingsHints } from "./components/org-settings";
 import { settingsTab } from "./settings-tabs";
 import { TeamView, type TeamHints } from "./components/team-panel";
@@ -83,6 +92,7 @@ import {
   PanelGroup,
   Row,
 } from "./components/panel-ui";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 /**
  * Skeletons 1:1 del panel docente (norma de CLAUDE.md). Repiten el árbol de cada página con las
@@ -311,8 +321,22 @@ const COURSE_TABS = [
   { param: "archivados", label: "Archivados" },
 ];
 
-/** /panel/cursos. */
-export function CursosSkeleton({ estado }: { estado: string | null }) {
+/** /panel/cursos (P2d docente; la organización usa OrgCoursesView sin datos). */
+export function CursosSkeleton({
+  estado,
+  org,
+}: {
+  estado: string | null;
+  /** Organización: lo que el marco ya sabe (P2). */
+  org?: OrgCoursesHints | null;
+}) {
+  if (org)
+    return (
+      <>
+        <LoadingStatus />
+        <OrgCoursesView data={null} estado={estado} hints={org} />
+      </>
+    );
   const tab = COURSE_TABS.find((t) => t.param === estado) ?? COURSE_TABS[0]!;
   return (
     <>
@@ -382,8 +406,30 @@ export function CursosSkeleton({ estado }: { estado: string | null }) {
   );
 }
 
-/** /panel/alumnos. */
-export function AlumnosSkeleton({ vista, q }: { vista: string | null; q: string | null }) {
+/** /panel/alumnos (P16d; la organización usa OrgStudentsView sin datos). */
+export function AlumnosSkeleton({
+  vista,
+  q,
+  pagina,
+}: {
+  vista: string | null;
+  q: string | null;
+  pagina: string | null;
+}) {
+  const hints = usePanelHints();
+  if (hints?.role === "org")
+    return (
+      <>
+        <LoadingStatus />
+        <OrgStudentsView
+          data={null}
+          tab={vista}
+          q={q}
+          orgName={hints.orgName}
+          totalHint={!pagina || pagina === "1" ? hints.students : undefined}
+        />
+      </>
+    );
   const onlyStale = vista === "sin-avance";
   const query = (q ?? "").trim();
   const qs = query ? `&q=${encodeURIComponent(q ?? "")}` : "";
@@ -554,6 +600,19 @@ export function CalificarSkeleton() {
 /** /panel/ayuda (consultas) o ?vista=soporte (sin datos: es la página real). */
 export function PanelHelpSkeleton({ vista }: { vista: string | null }) {
   const support = vista === "soporte";
+  const hints = usePanelHints();
+  if (hints?.role === "org")
+    return (
+      <>
+        <LoadingStatus />
+        <OrgHelpView
+          support={support}
+          tickets={null}
+          ticketsHint={hints.tickets}
+          orgName={hints.orgName}
+        />
+      </>
+    );
   return (
     <>
       <LoadingStatus />
@@ -586,8 +645,11 @@ export function PanelHelpSkeleton({ vista }: { vista: string | null }) {
               Los pagos, matrículas y certificados los gestiona tu organización: consúltalos con
               ella.
             </p>
-            <a href="mailto:soporte@avala.pe" className="text-foreground font-medium underline">
-              soporte@avala.pe
+            <a
+              href={`mailto:${AVALA_SUPPORT.email}`}
+              className="text-foreground font-medium underline"
+            >
+              {AVALA_SUPPORT.email}
             </a>
           </ListCard>
         </PanelGroup>
@@ -648,6 +710,7 @@ export function PanelCourseHeaderSkeleton({
 }) {
   // Al navegar, la barra lateral ya trae el título: va real (mismo envuelto de línea).
   const known = useKnownCourse(slug);
+  const org = usePanelHints()?.role === "org";
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -656,21 +719,40 @@ export function PanelCourseHeaderSkeleton({
             { label: "Cursos", href: "/panel/cursos" },
             { label: known?.title ?? <InlineBone w="8em" /> },
           ]}
-          badge={<BadgeBone w="w-[84px]" />}
+          badge={
+            known?.published !== undefined ? (
+              <StatusBadge {...COURSE_STATE_BADGE[known.published ? "published" : "draft"]} />
+            ) : (
+              <BadgeBone w="w-[84px]" />
+            )
+          }
         />
         <PageTitle
           size="l"
           actions={
             <>
               <PreviewButtonBone label="Vista previa" />
-              <Bone className="h-[44px] w-[104px] rounded-[var(--radius-sm)]" />
+              {known?.published !== undefined ? (
+                // Mismo botón que PublishButton (deshabilitado mientras carga).
+                <Button variant={org && known.published ? "secondary" : "default"} disabled>
+                  {org
+                    ? known.published
+                      ? "Despublicar"
+                      : "Publicar"
+                    : known.published
+                      ? "Publicado"
+                      : "Publicar"}
+                </Button>
+              ) : (
+                <Bone className="h-[44px] w-[104px] rounded-[var(--radius-sm)]" />
+              )}
             </>
           }
         >
           {known ? known.title : <InlineBone w="9em" />}
         </PageTitle>
       </div>
-      <CourseTabs slug={slug} />
+      <CourseTabs slug={slug} org={org} />
       {children}
     </>
   );
@@ -688,6 +770,14 @@ const FACTS = [
 /** /panel/cursos/[slug]/informacion. */
 export function InformacionSkeleton({ slug }: { slug: string }) {
   const canEdit = useCanEdit(slug);
+  const org = usePanelHints()?.role === "org";
+  if (org)
+    return (
+      <>
+        <LoadingStatus />
+        <CourseInfoForm data={null} />
+      </>
+    );
   return (
     <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
       <LoadingStatus />
@@ -734,6 +824,25 @@ export function InformacionSkeleton({ slug }: { slug: string }) {
         </ListCard>
       </PanelGroup>
     </div>
+  );
+}
+
+/** /panel/cursos/[slug]/certificado (P3c, solo la organización). */
+export function CertificadoSkeleton({ slug }: { slug: string }) {
+  const hints = usePanelHints();
+  const known = useKnownCourse(slug);
+  return (
+    <>
+      <LoadingStatus />
+      <CertificateSettings
+        data={null}
+        signersHint={hints?.signers}
+        itemsHint={known?.certItems}
+        orgHint={hints ? { name: hints.orgName, accentColor: hints.accentColor } : null}
+        previewName={hints?.userName ?? <InlineBone w="7em" />}
+        courseTitle={known?.title ?? <InlineBone w="8em" />}
+      />
+    </>
   );
 }
 
@@ -810,25 +919,7 @@ export function ContenidoSkeleton({ slug }: { slug: string }) {
         {canEdit && <Bone className="h-14 w-full rounded-[var(--radius-lg)]" />}
       </div>
 
-      <PanelGroup
-        title="Para publicar"
-        aside={<InlineBone w="3.5em" />}
-        className="xl:sticky xl:top-4 xl:w-[296px] xl:shrink-0"
-      >
-        <div className="bg-popover border-border divide-border flex flex-col divide-y rounded-[var(--radius-md)] border">
-          {range(6).map((i) => (
-            <div key={i} className="flex items-center gap-3 px-3 py-2.5">
-              <Circle aria-hidden className="text-muted-foreground size-4 shrink-0" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.3]">
-                <TextBone className="text-[14px]" w={widthAt(i, 1)} />
-              </span>
-            </div>
-          ))}
-        </div>
-        <p className="text-muted-foreground px-2.5 pb-1.5 pt-2.5 text-[12px] leading-[1.4] tracking-[0.01em]">
-          La organización publica el curso cuando todo esté listo.
-        </p>
-      </PanelGroup>
+      <ReadinessBones />
     </div>
   );
 }
@@ -962,99 +1053,30 @@ export function PanelEvaluationsSkeleton({ slug }: { slug: string }) {
   );
 }
 
-const GROUP_FILTERS = [
-  { key: "todos", label: "Todos" },
-  { key: "en-curso", label: "En curso" },
-  { key: "finalizados", label: "Finalizados" },
-  { key: "desaprobados", label: "Desaprobados" },
-];
-
-/** /panel/cursos/[slug]/grupos. */
-export function GruposSkeleton({ estado, q }: { estado: string | null; q: string | null }) {
-  const active = GROUP_FILTERS.find((f) => f.key === estado) ?? GROUP_FILTERS[0]!;
+/** /panel/cursos/[slug]/grupos/nueva y /grupos/[id] (D2). */
+export function EdicionSkeleton({ slug, isNew }: { slug: string; isNew: boolean }) {
+  const known = useKnownCourse(slug);
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <LoadingStatus />
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="bg-popover border-input relative flex h-11 min-w-0 items-center rounded-[var(--radius-sm)] border pl-3 pr-9 sm:w-[340px]">
-          <TextBone className="flex-1 text-[14px] font-medium" w="70%" />
-          <ChevronDown
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute right-3 size-4"
-          />
-        </div>
-        <span className="flex-1" />
-        <div className="bg-muted flex h-9 w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 sm:w-[240px]">
-          <Search aria-hidden className="text-muted-foreground size-[15px] shrink-0" />
-          <input
-            type="search"
-            disabled
-            aria-hidden
-            tabIndex={-1}
-            defaultValue={q ?? undefined}
-            placeholder="Buscar alumno o DNI"
-            className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[14px] outline-none"
-          />
-        </div>
-      </div>
+      <EditionFormView data={null} slug={slug} isNew={isNew} blocksHint={known?.blocks} />
+    </>
+  );
+}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {GROUP_FILTERS.map((f) => (
-          <span key={f.key} className={chipClass(f === active)}>
-            {f.label}
-            <InlineBone w="0.8em" />
-          </span>
-        ))}
-      </div>
-
-      <PanelGroup title={<InlineBone w="11em" />} aside={<InlineBone w="4.5em" />}>
-        <DataTable
-          minWidth="min-w-[780px]"
-          head={
-            <>
-              <Cell head className="flex-1">
-                Alumno
-              </Cell>
-              <Cell head className="w-[130px]">
-                Estado
-              </Cell>
-              <Cell head className="w-[130px]">
-                Avance
-              </Cell>
-              <Cell head className="w-[90px]">
-                Nota
-              </Cell>
-              <Cell head className="w-[150px]">
-                Último acceso
-              </Cell>
-            </>
-          }
-        >
-          {range(6).map((i) => (
-            <Row key={i}>
-              <Cell className="flex-1">
-                <PersonBone i={i} />
-              </Cell>
-              <Cell className="w-[130px]">
-                <BadgeBone w="w-[80px]" />
-              </Cell>
-              <Cell className="w-[130px]">
-                <ProgressBone />
-              </Cell>
-              <Cell className="w-[90px] font-mono text-[13px]">
-                <TextBone w="2.8em" />
-              </Cell>
-              <Cell className="w-[150px] text-[14px]">
-                <TextBone w="6em" />
-              </Cell>
-            </Row>
-          ))}
-        </DataTable>
-      </PanelGroup>
-      <p className="text-muted-foreground px-2 text-[12px] leading-[1.4] tracking-[0.01em]">
-        Ves a un alumno cuando la organización confirma su pago.
-      </p>
-    </div>
+/** /panel/cursos/[slug]/grupos (D2, P5, P5d): la misma vista sin datos. */
+export function GruposSkeleton({ slug }: { slug: string }) {
+  const owner = useCanEdit(slug);
+  const known = useKnownCourse(slug);
+  const rowsHint =
+    known?.editions != null && known.groupRows != null
+      ? { editions: known.editions, students: known.groupRows }
+      : null;
+  return (
+    <>
+      <LoadingStatus />
+      <CourseGroupsView data={null} owner={owner} rowsHint={rowsHint} slug={slug} />
+    </>
   );
 }
 

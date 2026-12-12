@@ -34,6 +34,11 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           signers: shell.signersCount,
           accentColor: shell.org.accentColor,
           team: shell.team,
+          orgName: shell.org.name,
+          userName: shell.userName,
+          tickets: shell.tickets,
+          students: shell.studentsTotal,
+          courseCounts: shell.courseCounts,
         }}
       >
         <KnownCoursesProvider courses={shell.courses}>

@@ -15,6 +15,15 @@ export interface KnownCourse {
   org?: OrgBrand;
   /** Panel docente: si puede editar la ficha (editor o solo lectura). */
   canEdit?: boolean;
+  /** Panel docente: tareas y quizzes del curso (filas de Certificado). */
+  certItems?: number;
+  /** Panel docente: si está publicado (badge y botón de la cabecera). */
+  published?: boolean;
+  /** Panel docente: ediciones y filas de «Todos los grupos» (Grupos, para el dueño del curso). */
+  editions?: number;
+  groupRows?: number;
+  /** Panel docente: bloques del curso (calendario de una edición). */
+  blocks?: number;
 }
 
 const Ctx = createContext<KnownCourse[]>([]);

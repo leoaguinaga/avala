@@ -45,7 +45,7 @@ export default async function CourseLayout({
           {course.title}
         </PageTitle>
       </div>
-      <CourseTabs slug={course.slug} />
+      <CourseTabs slug={course.slug} org={isOrgAdmin(access)} />
       {children}
     </>
   );

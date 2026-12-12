@@ -14,6 +14,9 @@ import {
 } from "@/features/teacher-panel/components/panel-ui";
 import { RowMenu } from "@/features/teacher-panel/components/row-menu";
 import { listMyCourses, type CourseState } from "@/server/services/teacher-panel.service";
+import { listOrgCourses } from "@/server/services/course-admin.service";
+import { OrgCoursesView } from "@/features/teacher-panel/components/org-courses";
+import { isOrgAdmin } from "@/server/policies";
 
 export const metadata = { title: "Cursos · Panel" };
 
@@ -23,7 +26,7 @@ const TABS: { state: CourseState; label: string; param: string }[] = [
   { state: "archived", label: "Archivados", param: "archivados" },
 ];
 
-/** P2d · Mis cursos: los cursos del docente (o todos, para la organización). */
+/** P2 (organización) · P2d (docente): los cursos de la organización o los del docente. */
 export default async function CursosPage({
   searchParams,
 }: {
@@ -31,6 +34,9 @@ export default async function CursosPage({
 }) {
   const { access } = await requirePanelAccess();
   const { estado } = await searchParams;
+  if (isOrgAdmin(access)) {
+    return <OrgCoursesView data={await listOrgCourses(access)} estado={estado ?? null} />;
+  }
   const courses = await listMyCourses(access);
   const tab = TABS.find((t) => t.param === estado) ?? TABS[0];
   const rows = courses.filter((c) => c.state === tab.state);

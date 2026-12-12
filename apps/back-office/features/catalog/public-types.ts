@@ -12,5 +12,7 @@ export interface PublicCourseCard {
   seatsLeft: number | null;
   /** ISO del próximo inicio, o null si es a tu ritmo / sin grupo abierto. */
   nextStart: string | null;
+  /** true si el estudiante puede matricularse ahora (a su ritmo o al menos un grupo abierto). */
+  enrollmentOpen: boolean;
   org: { slug: string; name: string; initials: string; color: string };
 }

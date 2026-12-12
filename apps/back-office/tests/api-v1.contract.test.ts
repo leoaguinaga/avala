@@ -163,6 +163,7 @@ const card: PublicCourseCard = {
   tag: "few",
   seatsLeft: 3,
   nextStart: "2026-12-15T13:00:00.000Z",
+  enrollmentOpen: true,
   org,
 };
 

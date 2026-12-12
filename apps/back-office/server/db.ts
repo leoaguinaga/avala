@@ -33,7 +33,7 @@ export function describeQuery(sql: string): string {
   return op;
 }
 
-function createClient() {
+function createClient(): PrismaClient {
   const client = new PrismaClient({
     log: [
       { emit: "event", level: "query" },
@@ -57,12 +57,21 @@ function createClient() {
       }
     });
   }
+  const delayMs = Number(process.env.AVALA_E2E_DB_DELAY_MS);
+  if (process.env.NODE_ENV !== "production" && Number.isFinite(delayMs) && delayMs > 0) {
+    return client.$extends({
+      query: {
+        $allOperations: async ({ args, query }) => {
+          await new Promise((r) => setTimeout(r, delayMs));
+          return query(args);
+        },
+      },
+    }) as unknown as PrismaClient;
+  }
   return client;
 }
 
-type Client = ReturnType<typeof createClient>;
-
-const globalForPrisma = globalThis as unknown as { prisma: Client | undefined };
+const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
 
 export const db = globalForPrisma.prisma ?? createClient();
 

@@ -36,6 +36,21 @@ function writeAnswers(lessonId: string, answers: Answers | null) {
   window.dispatchEvent(new Event(CHANGE));
 }
 
+/** Cuántas preguntas del repaso respondió el alumno en este navegador (0 en el servidor). */
+export function useReviewAnswered(lessonId: string, questionIds: string[]): number {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => readRaw(lessonId),
+    () => "{}",
+  );
+  try {
+    const parsed = JSON.parse(raw) as Answers;
+    return questionIds.filter((id) => parsed?.[id] != null).length;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Repaso de un recurso (Figma 11 · A5b). No cuenta para la nota ni para el certificado: el alumno
  * elige, ve al instante si acertó y la explicación del docente. Las respuestas se recuerdan solo en
@@ -44,9 +59,12 @@ function writeAnswers(lessonId: string, answers: Answers | null) {
 export function ReviewQuiz({
   lessonId,
   questions,
+  onCollapse,
 }: {
   lessonId: string;
   questions: AulaReviewQuestion[];
+  /** Sesión (plan 006): cerrar el repaso respondido en una fila. */
+  onCollapse?: () => void;
 }) {
   // localStorage solo existe en el navegador: en el servidor (y al hidratar) no hay respuestas.
   const raw = useSyncExternalStore(
@@ -77,7 +95,7 @@ export function ReviewQuiz({
     >
       <header className="flex min-h-[38px] flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-2.5">
         <h3 className="text-foreground min-w-0 flex-1 text-[14px] font-medium leading-[1.3]">
-          Repaso
+          Repaso · {questions.length} {questions.length === 1 ? "pregunta" : "preguntas"}
         </h3>
         <span className="text-muted-foreground text-[12px] tracking-[0.01em]">
           {done === questions.length && done > 0
@@ -160,15 +178,28 @@ export function ReviewQuiz({
           );
         })}
       </ol>
-      {done > 0 && (
-        <button
-          type="button"
-          onClick={reset}
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 self-start px-2.5 pb-1 pt-2.5 text-[12px] font-medium"
-        >
-          <RotateCcw aria-hidden className="size-3.5" />
-          Responder de nuevo
-        </button>
+      {(done > 0 || onCollapse) && (
+        <div className="flex items-center gap-4 px-2.5 pb-1 pt-2.5">
+          {done > 0 && (
+            <button
+              type="button"
+              onClick={reset}
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-[12px] font-medium"
+            >
+              <RotateCcw aria-hidden className="size-3.5" />
+              Responder de nuevo
+            </button>
+          )}
+          {onCollapse && done === questions.length && done > 0 && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              className="text-muted-foreground hover:text-foreground text-[12px] font-medium"
+            >
+              Cerrar repaso
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

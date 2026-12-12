@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import { AlertTriangle, Award, X } from "lucide-react";
+import { AlertTriangle, Award } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { StatusBadge } from "@/components/avala/status-badge";
@@ -18,6 +18,7 @@ import {
 import { Cell, DataTable, EmptyRow, ListCard, PanelGroup, PersonCell, Row } from "./panel-ui";
 import { ACTION_HEADER, Checkbox } from "./payments-to-confirm";
 import { RowMenu } from "./row-menu";
+import { Backdrop, CENTER_POPUP, DialogHead } from "./dialog-parts";
 import type {
   CertificateDetail,
   CertificateState,
@@ -710,50 +711,5 @@ function RevokeDialog({
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
-  );
-}
-
-/* ---------------------------------- Piezas de diálogo ---------------------------------- */
-
-const CENTER_POPUP =
-  "bg-card fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[var(--radius-lg)] p-7 shadow-[0_24px_64px_rgba(28,28,26,0.24)] transition-[transform,opacity] duration-200 data-[ending-style]:scale-[0.98] data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0";
-
-function Backdrop() {
-  return (
-    <Dialog.Backdrop className="fixed inset-0 z-50 bg-[rgba(28,28,26,0.32)] transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-  );
-}
-
-function DialogHead({
-  title,
-  description,
-  mono,
-}: {
-  title: string;
-  description: string;
-  mono?: boolean;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Dialog.Title
-          className={cn(
-            "text-foreground font-light leading-[1.1] tracking-[-0.02em]",
-            mono ? "text-[28px]" : "text-[30px]",
-          )}
-        >
-          {title}
-        </Dialog.Title>
-        <Dialog.Description className="text-muted-foreground text-[14px] leading-[1.45]">
-          {description}
-        </Dialog.Description>
-      </div>
-      <Dialog.Close
-        aria-label="Cerrar"
-        className="text-foreground hover:bg-accent flex size-10 items-center justify-center rounded-[var(--radius-sm)]"
-      >
-        <X aria-hidden className="size-5" />
-      </Dialog.Close>
-    </div>
   );
 }

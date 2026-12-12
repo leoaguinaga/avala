@@ -10,7 +10,10 @@ import {
   isOrgStaff,
 } from "@/server/policies";
 import { loadOrgAccess } from "@/server/org-access";
-import { certificateProgress, isApproved } from "@/lib/aula-rules";
+import { log } from "@/server/log";
+import { autoIssueCertificate } from "@/server/services/certificate-management.service";
+import { sendCertificateIssuedEmail } from "@/server/services/access-email.service";
+import { certificateProgress, finalScore, isApproved } from "@/lib/aula-rules";
 import {
   AccessStatus,
   ClassroomLesson,
@@ -316,6 +319,10 @@ export async function checkAndCompleteCourse(enrollmentId: string): Promise<bool
         (s) => s.assessmentId === a.id && isApproved(s, a.passingScore),
       ),
     })),
+    grade: {
+      min: course.certMinGrade,
+      value: finalScore(course.assessments, enrollment.submissions),
+    },
   });
 
   // Sin nada que exigir no se completa solo (un curso vacío no certifica).
@@ -343,6 +350,18 @@ export async function checkAndCompleteCourse(enrollmentId: string): Promise<bool
       completedAt: new Date().toISOString(),
     },
   });
+
+  // P3c «Emisión automática al aprobar»: el certificado sale solo y el alumno recibe el correo.
+  if (course.certAutoIssue) {
+    try {
+      const code = await autoIssueCertificate(enrollment.id);
+      if (code) await sendCertificateIssuedEmail(code);
+    } catch (err) {
+      log.error("certificados", "No se pudo emitir el certificado automático", err, {
+        enrollmentId: enrollment.id,
+      });
+    }
+  }
 
   return true;
 }

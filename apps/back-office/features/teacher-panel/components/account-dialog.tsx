@@ -53,6 +53,7 @@ import type {
   PanelNotifyChannel,
   PanelNotifyKey,
 } from "@/server/services/panel-account.service";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 export type PanelAccountTab = "general" | "seguridad" | "ayuda";
 
@@ -68,8 +69,10 @@ const Ctx = createContext<{ openAccount: (tab?: PanelAccountTab) => void }>({
 export const usePanelAccount = () => useContext(Ctx);
 
 /** Número de WhatsApp de Soporte de Avala (código de país incluido). Sin él, la tarjeta no enlaza. */
-const SUPPORT_WHATSAPP = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP ?? "").replace(/\D/g, "");
-const SUPPORT_EMAIL = "soporte@avala.pe";
+const SUPPORT_WHATSAPP =
+  (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP ?? "").replace(/\D/g, "") ||
+  AVALA_SUPPORT.whatsappDigits;
+const SUPPORT_EMAIL = AVALA_SUPPORT.email;
 
 /**
  * Ventana «Cuenta» del panel (Figma 07, PC1–PC3): General, Seguridad y Obtener ayuda. Se abre

@@ -9,6 +9,7 @@ import {
 import { hashPassword } from "better-auth/crypto";
 import { createHash } from "node:crypto";
 import { seedAulaDemo } from "./seed-aula";
+import { seedMaquinariaDemo } from "./seed-maquinaria";
 
 const prisma = new PrismaClient();
 
@@ -204,8 +205,8 @@ async function main() {
       accentColor: "#2A2A28",
       initials: "AV",
       city: "Lima, Perú",
-      contactEmail: "hola@avala.pe",
-      contactPhone: "51999999999",
+      contactEmail: "leoaguinaga03@outlook.com",
+      contactPhone: "51960606442",
       foundedYear: 2016,
       yapeNumber: "999 888 777",
       yapeHolder: "Avala Tecnología Educativa SAC",
@@ -257,6 +258,16 @@ async function main() {
       emailVerified: true,
       institution: "Altura Segura SAC",
       avatarUrl: "/images/avatars/instructor.svg",
+    },
+  });
+
+  // Cuenta del equipo Avala: ADMIN de Altura Segura (confirma pagos y emite certificados).
+  const leoAdmin = await prisma.user.create({
+    data: {
+      name: "Leonardo Aguinaga",
+      email: "leoaguinaga03@outlook.com",
+      emailVerified: true,
+      institution: "Altura Segura SAC",
     },
   });
 
@@ -346,6 +357,7 @@ async function main() {
       { organizationId: icn.id, userId: instructor2.id, role: OrgRole.OWNER },
       { organizationId: avalaDemoOrg.id, userId: instructor.id, role: OrgRole.INSTRUCTOR },
       { organizationId: alturaSegura.id, userId: docente.id, role: OrgRole.INSTRUCTOR },
+      { organizationId: alturaSegura.id, userId: leoAdmin.id, role: OrgRole.ADMIN },
       { organizationId: alturaSegura.id, userId: rosaQuispe.id, role: OrgRole.STUDENT },
       { organizationId: icn.id, userId: rosaQuispe.id, role: OrgRole.STUDENT },
       { organizationId: icn.id, userId: mariaNiquen.id, role: OrgRole.STUDENT },
@@ -357,6 +369,7 @@ async function main() {
     instructor,
     instructor2,
     docente,
+    leoAdmin,
     rosaQuispe,
     mariaNiquen,
     alejandro,
@@ -937,6 +950,7 @@ async function main() {
 
   void borrador;
   await seedAulaDemo(prisma);
+  await seedMaquinariaDemo(prisma);
   console.log("✨ Seed de Avala completado. Contraseña de prueba:", PASSWORD);
 }
 

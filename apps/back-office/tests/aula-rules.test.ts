@@ -5,6 +5,7 @@ import {
   canSubmit,
   certificateProgress,
   endOfLimaDayAfter,
+  finalScore,
   missingSentence,
   taskDueAt,
 } from "../lib/aula-rules";
@@ -152,16 +153,102 @@ describe("Plan 005 · requisitos del certificado", () => {
     expect(p.met).toBe(true);
   });
 
-  it("el examen sin aprobar bloquea el certificado", () => {
-    const p = certificateProgress({
+  it("el examen sin aprobar bloquea el certificado, y si es opcional (rule.exam: false) no bloquea", () => {
+    const assessments = [
+      { id: "e", title: "Examen final", kind: "EXAM" as const, required: true, approved: false },
+    ];
+    const required = certificateProgress({
       rule,
       lessons: { total: 1, reviewed: 1 },
-      assessments: [
-        { id: "e", title: "Examen final", kind: "EXAM", required: true, approved: false },
-      ],
+      assessments,
     });
-    expect(p.met).toBe(false);
-    expect(p.missing).toEqual(["Examen final"]);
+    expect(required.met).toBe(false);
+    expect(required.missing).toEqual(["Examen final"]);
+
+    const optional = certificateProgress({
+      rule: { ...rule, exam: false },
+      lessons: { total: 1, reviewed: 1 },
+      assessments,
+    });
+    expect(optional.met).toBe(true);
+    expect(optional.items.map((i) => i.key)).toEqual(["lessons"]);
+  });
+
+  it("exige la nota final mínima cuando hay evaluaciones en la regla y la ignora si solo hay recursos", () => {
+    const baseAssessments = [
+      { id: "t1", title: "Tarea 1", kind: "TASK" as const, required: true, approved: true },
+    ];
+
+    const below = certificateProgress({
+      rule: { lessons: false, quizzes: false, tasks: true, exam: false },
+      lessons: { total: 5, reviewed: 0 },
+      assessments: baseAssessments,
+      grade: { min: 14, value: 12 },
+    });
+    expect(below.met).toBe(false);
+    expect(below.missing).toEqual(["llegar a 14 de nota final"]);
+
+    const noScoreYet = certificateProgress({
+      rule: { lessons: false, quizzes: false, tasks: true, exam: false },
+      lessons: { total: 5, reviewed: 0 },
+      assessments: baseAssessments,
+      grade: { min: 14, value: null },
+    });
+    expect(noScoreYet.met).toBe(false);
+    expect(noScoreYet.items.find((i) => i.key === "grade")?.detail).toBe("Aún sin nota");
+
+    const met = certificateProgress({
+      rule: { lessons: false, quizzes: false, tasks: true, exam: false },
+      lessons: { total: 5, reviewed: 0 },
+      assessments: baseAssessments,
+      grade: { min: 14, value: 14 },
+    });
+    expect(met.met).toBe(true);
+    expect(met.items.find((i) => i.key === "grade")?.detail).toBe("14/20");
+
+    // Si solo cuenta lessons (sin evaluaciones), no exige nota mínima
+    const lessonsOnly = certificateProgress({
+      rule: { lessons: true, quizzes: false, tasks: false, exam: false },
+      lessons: { total: 2, reviewed: 2 },
+      assessments: [],
+      grade: { min: 14, value: null },
+    });
+    expect(lessonsOnly.met).toBe(true);
+    expect(lessonsOnly.items.map((i) => i.key)).toEqual(["lessons"]);
+  });
+
+  it("finalScore usa la nota del examen aprobado o el promedio redondeado de las mejores aprobadas", () => {
+    const assessments = [
+      { id: "t1", kind: "TASK" as const, passingScore: 14 },
+      { id: "q1", kind: "QUIZ" as const, passingScore: 14 },
+      { id: "ex", kind: "EXAM" as const, passingScore: 14 },
+    ];
+
+    // Sin entregas aprobadas con nota -> null
+    expect(
+      finalScore(assessments, [
+        { assessmentId: "t1", score: 11, status: "REJECTED" },
+        { assessmentId: "q1", score: null, status: "APPROVED" },
+      ]),
+    ).toBeNull();
+
+    // Sin examen aprobado -> promedio redondeado de la mejor nota por evaluación aprobada
+    expect(
+      finalScore(assessments, [
+        { assessmentId: "t1", score: 14, status: "APPROVED" },
+        { assessmentId: "t1", score: 17, status: "APPROVED" },
+        { assessmentId: "q1", score: 16, status: "APPROVED" },
+      ]),
+    ).toBe(17); // (17 + 16) / 2 = 16.5 -> 17
+
+    // Con examen aprobado -> prevalece la mejor nota del examen
+    expect(
+      finalScore(assessments, [
+        { assessmentId: "t1", score: 15, status: "APPROVED" },
+        { assessmentId: "ex", score: 14, status: "APPROVED" },
+        { assessmentId: "ex", score: 19, status: "APPROVED" },
+      ]),
+    ).toBe(19);
   });
 });
 

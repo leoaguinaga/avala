@@ -54,7 +54,7 @@ export function PageTitle({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex w-full flex-wrap items-end gap-x-2 gap-y-3">
+    <div data-sk="page-title" className="flex w-full flex-wrap items-end gap-x-2 gap-y-3">
       <h1
         className={cn(
           "text-foreground min-w-[min(100%,240px)] flex-1 font-light",
@@ -83,6 +83,7 @@ export interface TabItem {
 export function LinkTabs({ items, label }: { items: TabItem[]; label: string }) {
   return (
     <nav
+      data-sk="tabs"
       aria-label={label}
       className="border-border -mx-1 flex w-[calc(100%+0.5rem)] gap-6 overflow-x-auto border-b px-1"
     >
@@ -129,6 +130,7 @@ export function PanelGroup({
 }) {
   return (
     <section
+      data-sk="group"
       className={cn(
         "bg-muted border-border flex w-full flex-col rounded-[var(--radius-lg)] border px-[5px] pb-[5px]",
         className,

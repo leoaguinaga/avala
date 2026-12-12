@@ -56,6 +56,7 @@ function enrollment(over: Partial<any> = {}): any {
         {
           id: "m1",
           title: "Marco normativo",
+          sessions: [],
           lessons: [
             {
               id: "l1",
@@ -95,6 +96,7 @@ function enrollment(over: Partial<any> = {}): any {
         {
           id: "m2",
           title: "Equipos",
+          sessions: [],
           lessons: [
             {
               id: "l3",

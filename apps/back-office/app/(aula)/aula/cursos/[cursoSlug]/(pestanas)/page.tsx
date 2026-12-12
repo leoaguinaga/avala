@@ -7,6 +7,7 @@ import { Clock, ArrowLeft, MessageCircle, BookOpen } from "lucide-react";
 import { siteHref } from "@/lib/site-url";
 import { isStudentView, loadCourseAula } from "@/features/aula/load";
 import { CourseContent } from "@/features/aula/components/course-content";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export default async function CampusClassroomPage({ params }: PageProps) {
             </Link>
 
             <a
-              href={`https://wa.me/51987654321?text=${encodeURIComponent(
+              href={`${AVALA_SUPPORT.whatsappHref}?text=${encodeURIComponent(
                 `Hola, acabo de matricularme en ${classroomData.course.title} y quiero coordinar la validación de mi pago.`,
               )}`}
               target="_blank"

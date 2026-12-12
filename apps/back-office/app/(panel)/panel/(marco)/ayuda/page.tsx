@@ -8,10 +8,18 @@ import {
   PanelGroup,
 } from "@/features/teacher-panel/components/panel-ui";
 import { listHelpQuestions } from "@/server/services/teacher-panel.service";
+import { OrgHelpView } from "@/features/teacher-panel/components/org-help";
+import { ago } from "@/lib/panel-format";
+import { isOrgAdmin } from "@/server/policies";
+import { getOrgName, listHelpTickets } from "@/server/services/org-help.service";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 export const metadata = { title: "Ayuda · Panel" };
 
-/** P17d · Ayuda: consultas de contenido de sus alumnos y soporte de Avala. */
+/**
+ * P17 (organización): todas las consultas con la hoja de respuesta y «Soporte de Avala» (P17s).
+ * P17d (docente): consultas de contenido de sus alumnos.
+ */
 export default async function AyudaPage({
   searchParams,
 }: {
@@ -20,6 +28,35 @@ export default async function AyudaPage({
   const { access } = await requirePanelAccess();
   const { vista } = await searchParams;
   const support = vista === "soporte";
+  if (isOrgAdmin(access)) {
+    const now = new Date();
+    const [tickets, orgName] = await Promise.all([
+      support ? Promise.resolve([]) : listHelpTickets(access, now),
+      getOrgName(access.organizationId),
+    ]);
+    return (
+      <OrgHelpView
+        support={support}
+        orgName={orgName}
+        tickets={tickets.map((t) => ({
+          id: t.id,
+          studentName: t.studentName,
+          courseTitle: t.courseTitle,
+          subject: t.subject,
+          message: t.message,
+          owner: t.owner,
+          received: ago(t.createdAt, now),
+          status: t.status,
+          answer: t.answer,
+          categoryLabel: t.categoryLabel,
+          enrollmentText: t.enrollmentText,
+          groupText: t.groupText,
+          tip: t.tip,
+          canAnswer: t.canAnswer,
+        }))}
+      />
+    );
+  }
   const questions = support ? [] : await listHelpQuestions(access);
   const open = questions.filter((q) => q.status === "open").length;
 
@@ -54,8 +91,11 @@ export default async function AyudaPage({
               Los pagos, matrículas y certificados los gestiona tu organización: consúltalos con
               ella.
             </p>
-            <a href="mailto:soporte@avala.pe" className="text-foreground font-medium underline">
-              soporte@avala.pe
+            <a
+              href={`mailto:${AVALA_SUPPORT.email}`}
+              className="text-foreground font-medium underline"
+            >
+              {AVALA_SUPPORT.email}
             </a>
           </ListCard>
         </PanelGroup>

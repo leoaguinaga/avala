@@ -125,7 +125,7 @@ export interface RequirementAssessment {
 }
 
 export interface Requirement {
-  key: "lessons" | "quizzes" | "tasks" | "exam";
+  key: "lessons" | "quizzes" | "tasks" | "exam" | "grade";
   label: string;
   done: boolean;
   /** «8 de 12» · «Falta: Tarea 2» */
@@ -140,16 +140,18 @@ export interface CertificateProgress {
 }
 
 /**
- * Requisitos del certificado según la regla del curso (P4). Las tareas que cuentan son las marcadas
- * como obligatorias; quizzes y examen cuentan todos. Un requisito sin elementos (p. ej. un curso sin
- * examen) no se exige.
+ * Requisitos del certificado según la regla del curso (P4 y P3c). Las tareas y quizzes que cuentan
+ * son los marcados como obligatorios; el examen cuenta siempre. Un requisito sin elementos (p. ej. un
+ * curso sin examen) no se exige. Con `grade`, además, la nota final debe llegar a la mínima.
  */
 export function certificateProgress(params: {
   rule: CertificateRule;
   lessons: { total: number; reviewed: number };
   assessments: RequirementAssessment[];
+  /** Nota final mínima del curso (P3c) y la nota final actual (`finalScore`). */
+  grade?: { min: number; value: number | null };
 }): CertificateProgress {
-  const { rule, lessons, assessments } = params;
+  const { rule, lessons, assessments, grade } = params;
   const items: Requirement[] = [];
   const missing: string[] = [];
 
@@ -183,7 +185,7 @@ export function certificateProgress(params: {
     group(
       "quizzes",
       "Aprobar los quizzes",
-      assessments.filter((a) => a.kind === "QUIZ"),
+      assessments.filter((a) => a.kind === "QUIZ" && a.required),
     );
   if (rule.tasks)
     group(
@@ -198,7 +200,52 @@ export function certificateProgress(params: {
       assessments.filter((a) => a.kind === "EXAM"),
     );
 
+  // Nota final: solo si hay algo que califica en la regla (si no, no hay nota que exigir).
+  if (grade && grade.min > 0 && items.some((i) => i.key !== "lessons")) {
+    const done = grade.value != null && grade.value >= grade.min;
+    items.push({
+      key: "grade",
+      label: `Nota final de al menos ${grade.min}`,
+      done,
+      detail: grade.value == null ? "Aún sin nota" : `${grade.value}/20`,
+    });
+    if (!done) missing.push(`llegar a ${grade.min} de nota final`);
+  }
+
   return { items, missing, met: items.every((i) => i.done) };
+}
+
+export interface ScoredAssessment {
+  id: string;
+  kind: AssessmentKind;
+  passingScore: number;
+}
+
+export interface ScoredSubmission {
+  assessmentId: string;
+  score: number | null;
+  status: SubmissionStatus;
+}
+
+/**
+ * Nota final (0–20): la del examen aprobado si hay; si no, el promedio de las evaluaciones
+ * aprobadas con nota (la mejor de cada una). `null` si no hay ninguna.
+ */
+export function finalScore(
+  assessments: ScoredAssessment[],
+  submissions: ScoredSubmission[],
+): number | null {
+  const best = new Map<string, number>();
+  for (const s of submissions) {
+    const a = assessments.find((x) => x.id === s.assessmentId);
+    if (!a || s.score == null || !isApproved(s, a.passingScore)) continue;
+    best.set(a.id, Math.max(best.get(a.id) ?? 0, s.score));
+  }
+  const exam = assessments.find((a) => a.kind === "EXAM" && best.has(a.id));
+  if (exam) return best.get(exam.id)!;
+  if (best.size === 0) return null;
+  const scores = [...best.values()];
+  return Math.round(scores.reduce((t, n) => t + n, 0) / scores.length);
 }
 
 /** «te falta: Tarea 2 y revisar 3 recursos» */

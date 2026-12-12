@@ -12,10 +12,12 @@ import {
   blockStates,
   canSubmit,
   certificateProgress,
+  finalScore,
   isBlockOpen,
   taskDueAt,
 } from "@/lib/aula-rules";
 import { detectProvider, embedUrl, liveState, providerLabel } from "@/lib/resource-links";
+import { buildSessions } from "@/lib/aula-sessions";
 import { cleanRichDoc, richDocFromText } from "@/lib/rich-doc";
 import { dayMonth } from "@/lib/dates-es";
 import { firstNameOf } from "@/lib/first-name";
@@ -30,6 +32,7 @@ import type {
   AulaBlock,
   AulaCourse,
   AulaLive,
+  AulaSession,
   AulaResource,
   AulaShell,
   CertificatesData,
@@ -69,12 +72,18 @@ const enrollmentInclude = {
               questions: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
             },
           },
+          sessions: { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
         },
       },
       assessments: { orderBy: { createdAt: "asc" } },
     },
   },
-  group: { include: { instructor: { select: { name: true } } } },
+  group: {
+    include: {
+      instructor: { select: { name: true } },
+      liveClasses: { orderBy: { startsAt: "asc" } },
+    },
+  },
   progress: { select: { lessonId: true } },
   submissions: true,
   certificate: { select: { code: true, status: true } },
@@ -166,7 +175,7 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
       title: a.title,
       description: a.description,
       kind: a.kind,
-      required: a.kind === "TASK" ? a.required : true,
+      required: a.kind === "EXAM" ? true : a.required,
       passingScore: a.passingScore,
       blockId: a.moduleId,
       blockTitle: block?.title ?? null,
@@ -232,6 +241,22 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
     };
   });
 
+  // Clases en vivo del grupo (D2): una por bloque con el enlace que pegó la organización.
+  const groupLives: AulaLive[] = (e.group?.liveClasses ?? []).map((c) => {
+    const block = c.moduleId ? blockById.get(c.moduleId) : undefined;
+    const open = block ? block.open : true;
+    return {
+      id: c.id,
+      title: block ? `Clase en vivo · ${block.title}` : "Clase en vivo",
+      blockTitle: block?.title ?? e.group?.name ?? "",
+      startsAt: c.startsAt.toISOString(),
+      durationMin: c.durationMin,
+      url: open ? c.url : null,
+      provider: providerLabel(c.url),
+      state: liveState(c.startsAt, c.durationMin, now),
+    };
+  });
+
   const lives: AulaLive[] = course.modules
     .flatMap((m, i) =>
       m.lessons
@@ -249,7 +274,25 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
       provider: providerLabel(l.url),
       state: liveState(l.startsAt, l.durationMin, now),
     }))
+    .concat(groupLives)
     .sort((a, b) => (a.startsAt ?? "9").localeCompare(b.startsAt ?? "9"));
+
+  // Plan 006: sesiones (una página por sesión). Las clases del grupo van a la 1.ª sesión del bloque.
+  const sessions: AulaSession[] = buildSessions(
+    course.modules.map((m) => ({
+      id: m.id,
+      title: m.title,
+      sessions: m.sessions.map((x) => ({ id: x.id, title: x.title })),
+      lessons: m.lessons.map((l) => ({ id: l.id, sessionId: l.sessionId })),
+      assessments: course.assessments
+        .filter((a) => a.moduleId === m.id)
+        .map((a) => ({ id: a.id, sessionId: a.sessionId })),
+      liveIds: [
+        ...m.lessons.filter((l) => l.kind === "LIVE").map((l) => l.id),
+        ...(e.group?.liveClasses ?? []).filter((c) => c.moduleId === m.id).map((c) => c.id),
+      ],
+    })),
+  ).map((x) => ({ ...x, state: states[x.blockIndex] ?? "open" }));
 
   const allResources = course.modules.flatMap((m) => m.lessons.filter((l) => l.kind !== "LIVE"));
   const reviewed = allResources.filter((l) => reviewedSet.has(l.id)).length;
@@ -270,6 +313,7 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
       required: a.required,
       approved: a.state === "approved",
     })),
+    grade: { min: course.certMinGrade, value: finalScore(course.assessments, e.submissions) },
   });
 
   return {
@@ -293,6 +337,7 @@ export function buildCourse(e: LoadedEnrollment, now: Date): AulaCourse {
     where: whereLabel(e, windows, now),
     progress: { reviewed, total, percent: total > 0 ? Math.round((reviewed / total) * 100) : 0 },
     blocks,
+    sessions,
     assessments,
     lives,
     roomUrl: course.liveSessionUrl,

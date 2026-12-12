@@ -38,7 +38,7 @@ export async function loadCertificateC3PropsByCode(
               instructor: true,
               organization: {
                 include: {
-                  signers: { orderBy: { order: "asc" }, take: 2 },
+                  signers: { orderBy: { order: "asc" } },
                 },
               },
             },
@@ -77,10 +77,14 @@ export async function loadCertificateC3PropsByCode(
       : (cert.enrollment.submissions?.[0]?.score ?? null);
 
   // Las firmas viven en el bucket privado: el render las lee con URL firmada breve.
+  // Firmantes del curso (P3c); sin elección, los de la organización. El diseño lleva hasta dos.
+  const chosen = (org?.signers ?? [])
+    .filter((s) => course.certSignerIds.length === 0 || course.certSignerIds.includes(s.id))
+    .slice(0, 2);
   const signers =
-    org?.signers && org.signers.length > 0
+    chosen.length > 0
       ? await Promise.all(
-          org.signers.map(async (s) => ({
+          chosen.map(async (s) => ({
             name: s.name,
             role: s.role,
             signatureImageSrc: s.signatureKey ? await privateMediaUrl(s.signatureKey, 300) : null,

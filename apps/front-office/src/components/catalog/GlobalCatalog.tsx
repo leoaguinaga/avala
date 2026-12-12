@@ -13,7 +13,6 @@ import {
   Empty,
   Highlight,
   IconFilter,
-  IconShield,
   IconX,
   replaceQuery,
   SearchBox,
@@ -458,10 +457,18 @@ function GlobalCatalogView({
                   <span className="font-mono text-base font-medium tabular-nums leading-[normal]">
                     {formatPen(c.pricePen)}
                   </span>
-                  <span className="text-ok flex items-center gap-[5px] text-xs">
-                    <IconShield className="size-[13px] stroke-[2.2]" />
-                    Certificado verificable
-                  </span>
+                  {c.enrollmentOpen ? (
+                    <span className="bg-ink inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium leading-none text-white transition-colors duration-200 group-hover/card:bg-black">
+                      Matricularme
+                    </span>
+                  ) : (
+                    <span
+                      title="Matrícula cerrada"
+                      className="border-line-2 bg-bg-2 text-muted inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full border px-3 text-xs font-medium leading-none"
+                    >
+                      {c.seatsLeft === 0 ? "Sin cupos" : "Cerrado"}
+                    </span>
+                  )}
                 </div>
               </div>
             </a>
@@ -606,9 +613,10 @@ function CardBone({ i, qr }: { i: number; qr: string }) {
           <span className="font-mono text-base font-medium leading-[normal]">
             <InlineBone w="4em" />
           </span>
-          <span className="text-ok flex items-center gap-[5px] text-xs">
-            <IconShield className="size-[13px] stroke-[2.2]" />
-            Certificado verificable
+          <span
+            className={`${bone} inline-flex h-8 flex-none items-center justify-center whitespace-nowrap rounded-full px-3.5 text-xs font-medium leading-none text-transparent`}
+          >
+            Matricularme
           </span>
         </div>
       </div>

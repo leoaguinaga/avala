@@ -108,6 +108,115 @@ export async function deleteBlock(session: SessionContext | null | undefined, mo
   return course;
 }
 
+// -----------------------------------------------------------------------------
+// Plan 006 · Sesiones dentro de un bloque (una página por sesión en el aula)
+// -----------------------------------------------------------------------------
+
+/**
+ * Agrega una sesión al bloque. Si es la primera, los recursos y evaluaciones del bloque pasan a ella
+ * (antes el bloque era una sola sesión implícita y así no cambia lo que ve el alumno).
+ */
+export async function addSession(
+  session: SessionContext | null | undefined,
+  moduleId: string,
+  title: string,
+) {
+  const { mod, course } = await editableModule(session, moduleId);
+  const clean = cleanTitle(title, 3, "El nombre de la sesión");
+  await db.$transaction(async (tx) => {
+    const count = await tx.blockSession.count({ where: { moduleId: mod.id } });
+    const created = await tx.blockSession.create({
+      data: { moduleId: mod.id, title: clean, order: count + 1 },
+      select: { id: true },
+    });
+    if (count === 0) {
+      await tx.lesson.updateMany({ where: { moduleId: mod.id }, data: { sessionId: created.id } });
+      await tx.assessment.updateMany({
+        where: { moduleId: mod.id },
+        data: { sessionId: created.id },
+      });
+    }
+  });
+  return course;
+}
+
+async function editableSession(session: SessionContext | null | undefined, sessionId: string) {
+  const s = await db.blockSession.findUnique({
+    where: { id: sessionId },
+    select: { id: true, moduleId: true, order: true, title: true },
+  });
+  if (!s) throw new AuthorizationError("Sesión no encontrada", 404);
+  const ctx = await editableModule(session, s.moduleId);
+  return { ...ctx, blockSession: s };
+}
+
+export async function renameSession(
+  session: SessionContext | null | undefined,
+  sessionId: string,
+  title: string,
+) {
+  const { blockSession, course } = await editableSession(session, sessionId);
+  await db.blockSession.update({
+    where: { id: blockSession.id },
+    data: { title: cleanTitle(title, 3, "El nombre de la sesión") },
+  });
+  return course;
+}
+
+/**
+ * Borra una sesión. Sus recursos y evaluaciones pasan a la sesión anterior (o a la siguiente si era
+ * la primera); si era la única, el bloque vuelve a ser una sola sesión implícita.
+ */
+export async function deleteSession(session: SessionContext | null | undefined, sessionId: string) {
+  const { blockSession, course } = await editableSession(session, sessionId);
+  await db.$transaction(async (tx) => {
+    const siblings = await tx.blockSession.findMany({
+      where: { moduleId: blockSession.moduleId },
+      orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+      select: { id: true },
+    });
+    const i = siblings.findIndex((x) => x.id === blockSession.id);
+    const rest = siblings.filter((x) => x.id !== blockSession.id);
+    const target = rest.length === 0 ? null : (siblings[i - 1] ?? siblings[i + 1])!.id;
+    await tx.lesson.updateMany({
+      where: { sessionId: blockSession.id },
+      data: { sessionId: target },
+    });
+    await tx.assessment.updateMany({
+      where: { sessionId: blockSession.id },
+      data: { sessionId: target },
+    });
+    await tx.blockSession.delete({ where: { id: blockSession.id } });
+    for (const [k, x] of rest.entries()) {
+      await tx.blockSession.update({ where: { id: x.id }, data: { order: k + 1 } });
+    }
+  });
+  return course;
+}
+
+/** Pasa un recurso o una evaluación a otra sesión de su mismo bloque. */
+export async function moveToSession(
+  session: SessionContext | null | undefined,
+  item: { kind: "lesson" | "assessment"; id: string },
+  sessionId: string,
+) {
+  const { blockSession, course } = await editableSession(session, sessionId);
+  if (item.kind === "lesson") {
+    const n = await db.lesson.updateMany({
+      where: { id: item.id, moduleId: blockSession.moduleId },
+      data: { sessionId: blockSession.id },
+    });
+    if (n.count === 0) throw new AuthorizationError("El recurso no es de este bloque", 400);
+  } else {
+    const n = await db.assessment.updateMany({
+      where: { id: item.id, moduleId: blockSession.moduleId },
+      data: { sessionId: blockSession.id },
+    });
+    if (n.count === 0) throw new AuthorizationError("La evaluación no es de este bloque", 400);
+  }
+  return course;
+}
+
 /** Sube o baja un recurso dentro de su bloque. */
 export async function moveResource(
   session: SessionContext | null | undefined,

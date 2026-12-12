@@ -8,9 +8,9 @@ const { finalGrade } = await import("../server/services/org-certificates.service
 
 const course = {
   assessments: [
-    { id: "t1", kind: "TASK", passingScore: 14 },
-    { id: "t2", kind: "TASK", passingScore: 14 },
-    { id: "ex", kind: "EXAM", passingScore: 14 },
+    { id: "t1", kind: "TASK" as const, passingScore: 14 },
+    { id: "t2", kind: "TASK" as const, passingScore: 14 },
+    { id: "ex", kind: "EXAM" as const, passingScore: 14 },
   ],
 };
 

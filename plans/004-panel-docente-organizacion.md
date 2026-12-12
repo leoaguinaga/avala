@@ -118,6 +118,17 @@ Docente:
 3. P7 clases en vivo · P16d · P17d Ayuda (preguntas de sus cursos).
 4. P18/P18s «Ver como alumno».
 
+**Avance pantallas de la organización (11 dic 2026).** Hecho en código, con skeleton 1:1:
+P2/P2a Cursos (borradores con «Faltan: …», asignar docente), P3i Información, P3c Certificado
+(pestaña solo org), D2 Grupos con ediciones y formulario de edición (`grupos/nueva`, `grupos/[id]`:
+calendario, clases recurrentes con enlace por clase, checklist), P5 lista de alumnos con «Todos los
+grupos», filtros, selección y acciones por lote, P6 importar CSV / invitar (revisión y errores
+descargables), P16/P16f Alumnos de la organización con ficha lateral, P17/P17r/P17s Ayuda con hoja de
+respuesta y Soporte de Avala, y recibo PDF (`/api/recibos/[enrollmentId]`, alumno u org).
+Desviaciones: la apertura «Manual» de semanas no está modelada (siempre «Automática»); los datos de
+Soporte de Avala son provisionales (`lib/avala-support.ts`); «Importar CSV / Invitar alumnos» van en la
+cabecera del grupo, no del título; sin contadores en las pestañas del curso.
+
 ## 5. «Ver como alumno»
 
 - Vista previa de un grupo concreto: bloques según las fechas del grupo, sin guardar progreso ni

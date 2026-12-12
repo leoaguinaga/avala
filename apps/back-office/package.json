@@ -10,6 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e:seed": "tsx e2e/seed-e2e.ts",
+    "test:e2e": "playwright test --grep-invert @skeletons",
+    "test:e2e:skeletons": "AVALA_E2E_DB_DELAY_MS=250 playwright test e2e/skeletons.spec.ts",
     "postinstall": "prisma generate",
     "db:status": "prisma migrate status",
     "make-instructor": "tsx scripts/make-instructor.ts"
@@ -43,14 +46,18 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^20",
+    "@types/pngjs": "^6.0.5",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "eslint-plugin-better-tailwindcss": "^4.12.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "prisma": "6.4.0",
     "tailwindcss": "4.3.5",
     "tsx": "^4.23.15",

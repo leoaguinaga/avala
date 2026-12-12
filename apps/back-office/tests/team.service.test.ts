@@ -57,7 +57,9 @@ describe("P15 · Equipo", () => {
 
   it("no invita a quien ya es parte del equipo", async () => {
     db.organizationMember.findFirst.mockResolvedValue({ id: "m1" });
-    await expect(inviteTeamMember(access("OWNER"), invite)).rejects.toMatchObject({ statusCode: 409 });
+    await expect(inviteTeamMember(access("OWNER"), invite)).rejects.toMatchObject({
+      statusCode: 409,
+    });
   });
 
   it("no quita a un docente que aún es responsable de un curso", async () => {
@@ -67,13 +69,17 @@ describe("P15 · Equipo", () => {
       userId: "u2",
     });
     db.course.count.mockResolvedValue(2);
-    await expect(removeTeamMember(access("ADMIN"), "m2")).rejects.toMatchObject({ statusCode: 409 });
+    await expect(removeTeamMember(access("ADMIN"), "m2")).rejects.toMatchObject({
+      statusCode: 409,
+    });
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("el administrador no puede quitar a otro administrador ni cambiar roles", async () => {
     db.organizationMember.findFirst.mockResolvedValue({ id: "m3", role: "ADMIN", userId: "u3" });
-    await expect(removeTeamMember(access("ADMIN"), "m3")).rejects.toMatchObject({ statusCode: 403 });
+    await expect(removeTeamMember(access("ADMIN"), "m3")).rejects.toMatchObject({
+      statusCode: 403,
+    });
     await expect(changeTeamRole(access("ADMIN"), "m3", "INSTRUCTOR")).rejects.toMatchObject({
       statusCode: 403,
     });
@@ -81,6 +87,8 @@ describe("P15 · Equipo", () => {
 
   it("nadie se cambia su propio acceso", async () => {
     db.organizationMember.findFirst.mockResolvedValue({ id: "m0", role: "ADMIN", userId: "me" });
-    await expect(removeTeamMember(access("OWNER"), "m0")).rejects.toMatchObject({ statusCode: 400 });
+    await expect(removeTeamMember(access("OWNER"), "m0")).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });

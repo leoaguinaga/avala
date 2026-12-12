@@ -14,7 +14,7 @@ const envSchema = z.object({
   // se lee solo con URL firmada de corta duración.
   R2_PRIVATE_BUCKET: z.string().optional().default("certifox-private"),
   NEXT_PUBLIC_MEDIA_URL: z.string().default("https://media.certifox.edu"),
-  NEXT_PUBLIC_PAYMENT_WHATSAPP: z.string().default("51999999999"),
+  NEXT_PUBLIC_PAYMENT_WHATSAPP: z.string().default("51960606442"),
   // WhatsApp de Soporte de Avala (Cuenta · Obtener ayuda del panel). Vacío = la tarjeta no enlaza.
   NEXT_PUBLIC_SUPPORT_WHATSAPP: z.string().optional().default(""),
   // Correo transaccional (Resend). Sin clave, en desarrollo el correo se imprime en consola.

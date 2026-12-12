@@ -260,6 +260,14 @@ model Course {
   certRequireQuizzes Boolean  @default(true)
   certRequireTasks   Boolean  @default(true)
   certRequireExam    Boolean  @default(true)
+  /// Certificado (P3c): nota final mínima (0–20), vigencia en meses (nulo = no vence), emisión
+  /// automática al cumplir la regla y firmantes elegidos entre los de la organización (OrgSigner.id).
+  certMinGrade       Int      @default(14)
+  certValidityMonths Int?     @default(24)
+  certAutoIssue      Boolean  @default(false)
+  certSignerIds      String[] @default([])
+  /// Cupos con los que nace cada grupo nuevo (P3i «Vacantes por grupo»). Nulo = sin límite.
+  defaultSeats       Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
@@ -304,6 +312,8 @@ model CourseGroup {
   instructor   User?   @relation("GroupInstructor", fields: [instructorId], references: [id], onDelete: SetNull)
 
   enrollments Enrollment[]
+  liveClasses GroupLiveClass[]
+  invitations Invitation[]
 
   @@index([courseId, startsAt])
   @@map("course_groups")
@@ -321,8 +331,50 @@ model Module {
 
   lessons     Lesson[]
   assessments Assessment[]
+  sessions    BlockSession[]
+  liveClasses GroupLiveClass[]
 
   @@map("modules")
+}
+
+/// Sesión dentro de un bloque (plan 006): un bloque/semana puede tener varias sesiones, cada una con
+/// sus materiales y su quiz, y el alumno la ve en una sola página. Un bloque sin sesiones cuenta como
+/// una sola sesión con todo su contenido.
+model BlockSession {
+  id        String   @id @default(cuid())
+  title     String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  moduleId String
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  lessons     Lesson[]
+  assessments Assessment[]
+
+  @@index([moduleId, order])
+  @@map("block_sessions")
+}
+
+/// Clase en vivo de un grupo (D2): fecha, duración y enlace de Zoom/Meet/Teams. Avala no crea la sala
+/// ni graba; el alumno ve «Unirse» 15 min antes. El bloque es opcional (la semana en que cae).
+model GroupLiveClass {
+  id          String   @id @default(cuid())
+  startsAt    DateTime
+  durationMin Int      @default(90)
+  url         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  groupId String
+  group   CourseGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  moduleId String?
+  module   Module? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, startsAt])
+  @@map("group_live_classes")
 }
 
 // Una semana (Module) agrupa recursos. Avala no aloja video: cada recurso
@@ -352,6 +404,10 @@ model Lesson {
 
   moduleId String
   module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  /// Sesión del bloque (plan 006). Nulo: el bloque no tiene sesiones o el recurso aún no tiene una.
+  sessionId String?
+  session   BlockSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
 
   progress    LessonProgress[]
   attachments LessonAttachment[]
@@ -484,6 +540,10 @@ model Assessment {
   moduleId String?
   module   Module? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
 
+  /// Quiz de una sesión (plan 006): se abre cuando el alumno ve todos los materiales de la sesión.
+  sessionId String?
+  session   BlockSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
   submissions Submission[]
 
   @@map("assessments")
@@ -615,6 +675,9 @@ model Invitation {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   courseId       String?
   course         Course?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  /// Grupo del curso al que entra el alumno invitado (P6 importar CSV, P5 «Invitar alumnos»).
+  groupId        String?
+  group          CourseGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   expiresAt      DateTime
   acceptedAt     DateTime?
   createdAt      DateTime     @default(now())

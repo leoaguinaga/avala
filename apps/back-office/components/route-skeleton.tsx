@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AulaSidebar } from "@/features/aula/components/aula-sidebar";
 import { AulaFrame } from "@/features/aula/components/aula-frame";
@@ -14,6 +15,7 @@ import {
   EvaluationsSkeleton,
   GradesSkeleton,
   LiveSkeleton,
+  SessionSkeleton,
   TasksSkeleton,
 } from "@/features/aula/skeletons";
 import { PanelFrame } from "@/features/teacher-panel/components/panel-frame";
@@ -32,6 +34,8 @@ import {
   OrgPendientesSkeleton,
   PagosSkeleton,
   CertificadosSkeleton,
+  CertificadoSkeleton,
+  EdicionSkeleton,
   ConfiguracionSkeleton,
   EquipoSkeleton,
   PendientesSkeleton,
@@ -64,9 +68,26 @@ export interface AuthHints {
  *
  * Al agregar una página con datos: su skeleton va en el `skeletons.tsx` de su feature y se registra aquí.
  */
-export function RouteSkeleton({ level, hints }: { level: SkeletonLevel; hints: AuthHints }) {
-  const pathname = usePathname();
+type SkeletonProps = { level: SkeletonLevel; hints: AuthHints };
+const NO_PARAMS = new URLSearchParams();
+
+export function RouteSkeleton(props: SkeletonProps) {
+  // `useSearchParams` exige un límite de Suspense para prerenderizar las rutas estáticas: mientras
+  // no hay parámetros, el mismo skeleton sale sin ellos.
+  return (
+    <Suspense fallback={<SkeletonFor {...props} sp={NO_PARAMS} />}>
+      <SkeletonWithParams {...props} />
+    </Suspense>
+  );
+}
+
+function SkeletonWithParams(props: SkeletonProps) {
   const sp = useSearchParams();
+  return <SkeletonFor {...props} sp={sp} />;
+}
+
+function SkeletonFor({ level, hints, sp }: SkeletonProps & { sp: Pick<URLSearchParams, "get"> }) {
+  const pathname = usePathname();
   const param = (k: string) => sp.get(k);
   const seg = pathname.split("/").filter(Boolean);
   const panelHints = usePanelHints();
@@ -155,6 +176,8 @@ function aulaPage(seg: string[], level: SkeletonLevel) {
       return <AulaHelpSkeleton />;
     case "cursos": {
       if (!slug) return <AulaCoursesSkeleton />;
+      // Plan 006: la sesión tiene su propia cabecera (sin la del curso ni sus pestañas).
+      if (tab === "sesion") return <SessionSkeleton slug={slug} />;
       const body =
         tab === undefined ? (
           <CourseContentSkeleton />
@@ -183,7 +206,7 @@ function panelPage(
   param: (k: string) => string | null,
   hints: PanelHints | null,
 ) {
-  const [, section, slug, tab] = seg;
+  const [, section, slug, tab, sub] = seg;
   switch (section) {
     case undefined:
       return hints?.role === "org" ? (
@@ -215,13 +238,16 @@ function panelPage(
         />
       );
     case "alumnos":
-      return <AlumnosSkeleton vista={param("vista")} q={param("q")} />;
+      return <AlumnosSkeleton vista={param("vista")} q={param("q")} pagina={param("pagina")} />;
     case "calificar":
       return <CalificarSkeleton />;
     case "ayuda":
       return <PanelHelpSkeleton vista={param("vista")} />;
     case "cursos": {
-      if (!slug) return <CursosSkeleton estado={param("estado")} />;
+      if (!slug)
+        return (
+          <CursosSkeleton estado={param("estado")} org={hints?.role === "org" ? hints : null} />
+        );
       // P3r · /panel/cursos/[slug]/recursos/[id]: página propia, sin la cabecera de la ficha.
       if (tab === "recursos") return <RecursoSkeleton slug={slug} />;
       // /panel/cursos/[slug] redirige a Contenido.
@@ -232,8 +258,14 @@ function panelPage(
           <InformacionSkeleton slug={slug} />
         ) : tab === "evaluaciones" ? (
           <PanelEvaluationsSkeleton slug={slug} />
+        ) : tab === "certificado" ? (
+          <CertificadoSkeleton slug={slug} />
         ) : tab === "grupos" ? (
-          <GruposSkeleton estado={param("estado")} q={param("q")} />
+          sub ? (
+            <EdicionSkeleton slug={slug} isNew={sub === "nueva"} />
+          ) : (
+            <GruposSkeleton slug={slug} />
+          )
         ) : null;
       if (!body) return null;
       return level === "course" ? (

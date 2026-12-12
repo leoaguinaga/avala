@@ -23,6 +23,16 @@ export interface PanelHints {
   isOwner: boolean;
   signers: number;
   accentColor: string;
+  /** Nombre de la organización (eyebrow de Cursos y Alumnos). */
+  orgName: string;
+  /** Quien entra (vista previa del certificado). */
+  userName: string;
+  /** Cursos no archivados por estado (Cursos de la organización). */
+  courseCounts: { published: number; draft: number };
+  /** Ayuda (organización): consultas listadas y abiertas. */
+  tickets: { total: number; open: number };
+  /** Alumnos (organización): personas con alguna matrícula. */
+  students: number;
   /** Equipo: miembros e invitaciones pendientes. */
   team: { members: number; invites: number };
 }

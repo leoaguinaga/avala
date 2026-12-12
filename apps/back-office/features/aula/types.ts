@@ -1,3 +1,4 @@
+import type { SessionCore } from "@/lib/aula-sessions";
 import type {
   AssessmentKind,
   AssessmentState,
@@ -119,6 +120,11 @@ export interface AulaBlock {
   assessments: AulaAssessment[];
 }
 
+/** Plan 006 · Una sesión del curso = una página del aula (`/aula/cursos/[slug]/sesion/[n]`). */
+export interface AulaSession extends SessionCore {
+  state: BlockState;
+}
+
 export interface AulaLive {
   id: string;
   title: string;
@@ -148,6 +154,7 @@ export interface AulaCourse {
   where: string;
   progress: { reviewed: number; total: number; percent: number };
   blocks: AulaBlock[];
+  sessions: AulaSession[];
   assessments: AulaAssessment[];
   lives: AulaLive[];
   /** Sala fija del curso (si el docente la configuró). */

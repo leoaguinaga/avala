@@ -11,7 +11,11 @@ import {
 } from "@/server/services/course-management.service";
 import {
   addQuiz,
+  addSession,
   addTask,
+  deleteSession,
+  moveToSession,
+  renameSession,
   answerTicket,
   deleteAssessment,
   deleteBlock,
@@ -268,4 +272,21 @@ export async function certificateDetailAction(
   } catch (err) {
     return { ok: false, error: actionErrorMessage("panel", err, "No se pudo cargar") };
   }
+}
+
+// Plan 006 · Sesiones del bloque
+export async function addSessionAction(moduleId: string, title: string) {
+  return run(async () => addSession(await session(), moduleId, title));
+}
+export async function renameSessionAction(sessionId: string, title: string) {
+  return run(async () => renameSession(await session(), sessionId, title));
+}
+export async function deleteSessionAction(sessionId: string) {
+  return run(async () => deleteSession(await session(), sessionId));
+}
+export async function moveToSessionAction(
+  item: { kind: "lesson" | "assessment"; id: string },
+  sessionId: string,
+) {
+  return run(async () => moveToSession(await session(), item, sessionId));
 }

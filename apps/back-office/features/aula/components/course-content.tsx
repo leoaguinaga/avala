@@ -7,6 +7,7 @@ import {
   Paperclip,
   Check,
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   FileText,
   Link2,
@@ -24,7 +25,7 @@ import { RichView } from "@/components/rich/rich-view";
 import { reportResourceAction, setReviewedAction } from "../actions";
 import { ReviewQuiz } from "./review-quiz";
 import { ASSESSMENT_KIND_LABEL, ASSESSMENT_STATE_BADGE } from "../labels";
-import type { AulaAssessment, AulaBlock, AulaCourse, AulaResource } from "../types";
+import type { AulaAssessment, AulaBlock, AulaCourse, AulaResource, AulaSession } from "../types";
 
 const KIND_ICON: Record<ResourceKind, typeof Video> = {
   VIDEO: PlayCircle,
@@ -107,6 +108,7 @@ export function CourseContent({ course }: { course: AulaCourse }) {
           block={b}
           noun={course.blockNoun.one}
           slug={course.slug}
+          sessions={course.sessions.filter((x) => x.blockId === b.id)}
           open={open.has(b.id)}
           onToggle={() =>
             setOpen((prev) => {
@@ -136,6 +138,7 @@ function BlockCard({
   block,
   noun,
   slug,
+  sessions,
   open,
   onToggle,
   expanded,
@@ -145,6 +148,7 @@ function BlockCard({
   block: AulaBlock;
   noun: string;
   slug: string;
+  sessions: AulaSession[];
   open: boolean;
   onToggle: () => void;
   expanded: string | null;
@@ -239,6 +243,27 @@ function BlockCard({
             </p>
           ) : (
             <ul className="divide-border border-border divide-y border-t">
+              {sessions.map((x) => (
+                <li key={x.id}>
+                  <Link
+                    href={`/aula/cursos/${slug}/sesion/${x.n}`}
+                    className="bg-muted/40 hover:bg-muted flex items-center gap-3 py-2.5 pl-4 pr-4 transition-colors sm:pl-5"
+                  >
+                    <span className="text-muted-foreground w-[78px] shrink-0 font-mono text-[12px]">
+                      {sessions.length > 1 ? `Sesión ${x.indexInBlock + 1}` : "Sesión"}
+                    </span>
+                    <span className="text-foreground min-w-0 flex-1 truncate text-[14px] font-medium">
+                      {sessions.length > 1
+                        ? x.title
+                        : `Ver ${noun.toLowerCase()} ${noun.toLowerCase() === "módulo" ? "completo" : "completa"}`}
+                    </span>
+                    <span className="text-muted-foreground shrink-0 text-[12px]">
+                      {x.lessonIds.length} {x.lessonIds.length === 1 ? "material" : "materiales"}
+                    </span>
+                    <ChevronRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                  </Link>
+                </li>
+              ))}
               {block.resources.map((r) => (
                 <ResourceRow
                   key={r.id}

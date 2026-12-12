@@ -1,11 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ClipboardCheck, Info, Layers, Users } from "lucide-react";
+import { Award, ClipboardCheck, Info, Layers, Users } from "lucide-react";
 import { LinkTabs } from "./panel-ui";
 
-/** Pestañas de la ficha de curso: Información, Contenido, Evaluaciones, Grupos. */
-export function CourseTabs({ slug }: { slug: string }) {
+/**
+ * Pestañas de la ficha de curso: Información, Contenido, Evaluaciones, Grupos y, para la
+ * organización, Certificado (P3c).
+ */
+export function CourseTabs({ slug, org = false }: { slug: string; org?: boolean }) {
   const pathname = usePathname();
   const base = `/panel/cursos/${slug}`;
   const tabs = [
@@ -13,6 +16,7 @@ export function CourseTabs({ slug }: { slug: string }) {
     { href: `${base}/contenido`, label: "Contenido", icon: Layers },
     { href: `${base}/evaluaciones`, label: "Evaluaciones", icon: ClipboardCheck },
     { href: `${base}/grupos`, label: "Grupos", icon: Users },
+    ...(org ? [{ href: `${base}/certificado`, label: "Certificado", icon: Award }] : []),
   ];
   return (
     <LinkTabs

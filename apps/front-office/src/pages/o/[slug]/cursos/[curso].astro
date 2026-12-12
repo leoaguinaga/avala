@@ -27,10 +27,12 @@ const { slug = "", curso = "" } = Astro.params;
   // Secciones que entran al llegar y acordeones <details> con altura animada. Corre cuando llega
   // la server island (antes solo está el skeleton).
   import { wireAccordions, wireReveal } from "../../../../lib/accordion";
+  import { wireCertZoom } from "../../../../lib/cert-zoom";
   import { onIsland } from "../../../../lib/island";
 
   onIsland("#buy", () => {
     wireReveal("[data-sec]");
     wireAccordions();
+    wireCertZoom();
   });
 </script>

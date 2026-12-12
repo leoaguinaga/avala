@@ -244,6 +244,33 @@ export async function seedAulaDemo(prisma: PrismaClient) {
     }),
   ]);
 
+  // Plan 006: la semana 2 tiene dos sesiones (una página cada una); las demás son una sola sesión.
+  const [s1, s2] = await Promise.all([
+    prisma.blockSession.create({
+      data: { moduleId: modules[1].id, title: "Equipos y anclajes", order: 1 },
+    }),
+    prisma.blockSession.create({
+      data: { moduleId: modules[1].id, title: "Práctica guiada de nudos", order: 2 },
+    }),
+  ]);
+  const secondHalf = modules[1].lessons.filter((l) => l.title.startsWith("Clase 3"));
+  await prisma.lesson.updateMany({
+    where: { moduleId: modules[1].id, id: { notIn: secondHalf.map((l) => l.id) } },
+    data: { sessionId: s1.id },
+  });
+  await prisma.lesson.updateMany({
+    where: { id: { in: secondHalf.map((l) => l.id) } },
+    data: { sessionId: s2.id },
+  });
+  await prisma.assessment.updateMany({
+    where: { moduleId: modules[1].id, kind: "TASK" },
+    data: { sessionId: s1.id },
+  });
+  await prisma.assessment.updateMany({
+    where: { moduleId: modules[1].id, kind: "QUIZ" },
+    data: { sessionId: s2.id },
+  });
+
   const group = await prisma.courseGroup.create({
     data: {
       courseId: course.id,

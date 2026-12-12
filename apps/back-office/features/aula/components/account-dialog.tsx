@@ -33,6 +33,7 @@ import {
   updateAccountAction,
 } from "../actions";
 import type { AccountData, AccountSession } from "../types";
+import { AVALA_SUPPORT } from "@/lib/avala-support";
 
 export type AccountTab = "general" | "seguridad" | "ayuda";
 const TABS: { key: AccountTab; label: string; icon: LucideIcon }[] = [
@@ -652,10 +653,10 @@ function HelpTab({ onNavigate }: { onNavigate: () => void }) {
         hint="Respondemos en horario de oficina (lun a vie, 9:00 a 6:00 p. m.)."
       >
         <a
-          href="mailto:soporte@avala.pe"
+          href={`mailto:${AVALA_SUPPORT.email}`}
           className="text-foreground text-[14px] underline-offset-4 hover:underline"
         >
-          soporte@avala.pe
+          {AVALA_SUPPORT.email}
         </a>
       </SettingRow>
       <SettingRow

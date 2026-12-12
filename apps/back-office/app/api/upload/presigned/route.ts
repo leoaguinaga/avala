@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/server/auth";
 import { requireActiveOrgRole } from "@/server/org-access";
 import { AuthorizationError, ORG_ADMIN_ROLES, ORG_STAFF_ROLES } from "@/server/policies";
-import {
-  generatePresignedUploadUrl,
-  type UploadType,
-} from "@/server/services/storage.service";
+import { generatePresignedUploadUrl, type UploadType } from "@/server/services/storage.service";
 
 /**
  * Qué puede subir quién desde el panel. El comprobante no sale de aquí: lo sube el alumno con el

@@ -10,3 +10,7 @@ pnpm-lock.yaml
 **/node_modules/
 **/AGENTS.md
 **/.vercel/
+**/playwright-report/
+**/test-results/
+**/e2e/.auth/
+**/e2e/.skeleton-diffs/

@@ -24,6 +24,8 @@ const SKIP_DIRS = new Set([
   ".vercel",
   ".turbo",
   "coverage",
+  "playwright-report",
+  "test-results",
 ]);
 // @react-pdf y Satori (imágenes OG) usan objetos de estilo propios, no CSS del navegador;
 // los correos llevan estilos en línea porque los clientes de correo ignoran las hojas de estilo.

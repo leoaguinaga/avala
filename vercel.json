@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "back-office": {
+      "root": "apps/back-office",
+      "framework": "nextjs"
+    },
+    "front-office": {
+      "root": "apps/front-office",
+      "framework": "astro",
+      "bindings": [
+        { "type": "service", "service": "back-office", "format": "url", "env": "AVALA_API_URL" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": { "service": "back-office" } },
+    { "source": "/api/v1/:path*", "destination": { "service": "back-office" } },
+    { "source": "/api/recibos/:path*", "destination": { "service": "back-office" } },
+    { "source": "/api/upload/:path*", "destination": { "service": "back-office" } },
+    { "source": "/_next/:path*", "destination": { "service": "back-office" } },
+    { "source": "/aula/:path*", "destination": { "service": "back-office" } },
+    { "source": "/panel/:path*", "destination": { "service": "back-office" } },
+    { "source": "/cuenta/:path*", "destination": { "service": "back-office" } },
+    { "source": "/ingresar/:path*", "destination": { "service": "back-office" } },
+    { "source": "/registrate/:path*", "destination": { "service": "back-office" } },
+    { "source": "/recuperar/:path*", "destination": { "service": "back-office" } },
+    { "source": "/elegir-espacio/:path*", "destination": { "service": "back-office" } },
+    { "source": "/invitacion/:path*", "destination": { "service": "back-office" } },
+    { "source": "/brand/:path*", "destination": { "service": "back-office" } },
+    { "source": "/images/:path*", "destination": { "service": "back-office" } },
+    { "source": "/icon.svg", "destination": { "service": "back-office" } },
+    { "source": "/apple-icon.png", "destination": { "service": "back-office" } },
+    { "source": "/(.*)", "destination": { "service": "front-office" } }
+  ]
+}

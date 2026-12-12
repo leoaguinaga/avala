@@ -3,7 +3,13 @@ import "server-only";
 import type { SubmissionStatus } from "@prisma/client";
 import { db } from "@/server/db";
 import { assertOrgAdmin, type OrgAccess } from "@/server/policies";
-import { certificateProgress, isApproved, type CertificateProgress } from "@/lib/aula-rules";
+import {
+  certificateProgress,
+  finalScore,
+  isApproved,
+  type AssessmentKind,
+  type CertificateProgress,
+} from "@/lib/aula-rules";
 import { deriveCertificateState } from "@/lib/certificate-code";
 import { maskedDni } from "@/lib/panel-format";
 import { printedVerifyUrl } from "@/server/certificate-qr";
@@ -53,6 +59,7 @@ const progressInclude = {
       certRequireQuizzes: true,
       certRequireTasks: true,
       certRequireExam: true,
+      certMinGrade: true,
       modules: { select: { lessons: { select: { id: true, kind: true } } } },
       assessments: {
         select: { id: true, title: true, kind: true, required: true, passingScore: true },
@@ -69,7 +76,7 @@ type GradedSubmission = {
 
 type GradeInput = {
   submissions: GradedSubmission[];
-  course: { assessments: { id: string; kind: string; passingScore: number }[] };
+  course: { assessments: { id: string; kind: AssessmentKind; passingScore: number }[] };
 };
 
 type ProgressEnrollment = {
@@ -80,6 +87,7 @@ type ProgressEnrollment = {
     certRequireQuizzes: boolean;
     certRequireTasks: boolean;
     certRequireExam: boolean;
+    certMinGrade: number;
     modules: { lessons: { id: string; kind: string }[] }[];
     assessments: {
       id: string;
@@ -112,25 +120,13 @@ function progressOf(e: ProgressEnrollment): CertificateProgress {
       required: a.required,
       approved: e.submissions.some((s) => s.assessmentId === a.id && isApproved(s, a.passingScore)),
     })),
+    grade: { min: e.course.certMinGrade, value: finalScore(e.course.assessments, e.submissions) },
   });
 }
 
-/**
- * Nota final (0–20): la del examen aprobado si hay; si no, el promedio de las evaluaciones
- * aprobadas con nota. `null` si no hay ninguna.
- */
+/** Nota final (0–20) de una matrícula: ver `finalScore` en lib/aula-rules.ts. */
 export function finalGrade(e: GradeInput): number | null {
-  const best = new Map<string, number>();
-  for (const s of e.submissions) {
-    const a = e.course.assessments.find((x) => x.id === s.assessmentId);
-    if (!a || s.score == null || !isApproved(s, a.passingScore)) continue;
-    best.set(a.id, Math.max(best.get(a.id) ?? 0, s.score));
-  }
-  const exam = e.course.assessments.find((a) => a.kind === "EXAM" && best.has(a.id));
-  if (exam) return best.get(exam.id)!;
-  if (best.size === 0) return null;
-  const scores = [...best.values()];
-  return Math.round(scores.reduce((t, n) => t + n, 0) / scores.length);
+  return finalScore(e.course.assessments, e.submissions);
 }
 
 // -----------------------------------------------------------------------------

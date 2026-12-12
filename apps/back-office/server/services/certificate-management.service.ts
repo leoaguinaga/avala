@@ -12,7 +12,8 @@ import {
 import { requireActiveOrgRole, requireOrgRole } from "@/server/org-access";
 import crypto from "crypto";
 import { generateAvalaCode } from "@/lib/certificate-code";
-import { finalGrade } from "@/server/services/org-certificates.service";
+import type { AssessmentKind, SubmissionStatus } from "@prisma/client";
+import { finalScore } from "@/lib/aula-rules";
 
 export interface IssueCertificateResult {
   success: boolean;
@@ -75,7 +76,41 @@ export async function issueCertificate(
     );
   }
 
-  // Idempotencia: si ya tiene certificado válido
+  return createCertificate(enrollment, user.id, false);
+}
+
+type IssuableEnrollment = {
+  id: string;
+  userId: string;
+  courseId: string;
+  status: string;
+  user: { name: string };
+  certificate: { code: string; sha256: string } | null;
+  submissions: { assessmentId: string; score: number | null; status: SubmissionStatus }[];
+  course: {
+    title: string;
+    hours: number | null;
+    organizationId: string;
+    certValidityMonths: number | null;
+    organization: { city: string | null } | null;
+    assessments: { id: string; kind: AssessmentKind; passingScore: number }[];
+  };
+};
+
+/** Fecha de vencimiento según la vigencia del curso (P3c). `null` = no vence. */
+export function certificateExpiry(issuedAt: Date, validityMonths: number | null): Date | null {
+  if (validityMonths == null || validityMonths <= 0) return null;
+  const d = new Date(issuedAt);
+  d.setMonth(d.getMonth() + validityMonths);
+  return d;
+}
+
+/** Crea el certificado (código único, hash y auditoría). Idempotente. */
+async function createCertificate(
+  enrollment: IssuableEnrollment,
+  actorId: string,
+  automatic: boolean,
+): Promise<IssueCertificateResult> {
   if (enrollment.certificate) {
     return {
       success: true,
@@ -94,8 +129,7 @@ export async function issueCertificate(
   }
 
   const issuedAt = new Date();
-  const expiresAt = new Date();
-  expiresAt.setFullYear(expiresAt.getFullYear() + 2); // Vigencia de 2 años estándar
+  const expiresAt = certificateExpiry(issuedAt, enrollment.course.certValidityMonths);
 
   const sha256 = generateCertificateSha256({
     code,
@@ -104,7 +138,7 @@ export async function issueCertificate(
     issuedAt,
   });
 
-  const approvedScore = finalGrade(enrollment);
+  const approvedScore = finalScore(enrollment.course.assessments, enrollment.submissions);
 
   const certificate = await prisma.certificate.create({
     data: {
@@ -122,8 +156,8 @@ export async function issueCertificate(
 
   // Registro de Auditoría
   await recordAudit({
-    actorId: user.id,
-    action: "ISSUE_CERTIFICATE",
+    actorId,
+    action: automatic ? "AUTO_ISSUE_CERTIFICATE" : "ISSUE_CERTIFICATE",
     target: { type: "Certificate", id: certificate.code },
     organizationId: enrollment.course.organizationId,
     metadata: {
@@ -132,6 +166,7 @@ export async function issueCertificate(
       studentName: enrollment.user.name,
       sha256,
       issuedAt: issuedAt.toISOString(),
+      automatic,
     },
   });
 
@@ -141,6 +176,34 @@ export async function issueCertificate(
     sha256: certificate.sha256,
     isAlreadyIssued: false,
   };
+}
+
+/**
+ * Emisión automática (P3c «Emisión: automática al aprobar»): la llama el cierre del curso cuando la
+ * matrícula pasa a COMPLETED. Sin sesión: el actor del registro es el propio alumno. Devuelve el
+ * código, o `null` si el curso no emite solo o ya tenía certificado.
+ */
+export async function autoIssueCertificate(enrollmentId: string): Promise<string | null> {
+  const enrollment = await prisma.enrollment.findUnique({
+    where: { id: enrollmentId },
+    include: {
+      course: {
+        include: {
+          organization: true,
+          assessments: { select: { id: true, kind: true, passingScore: true } },
+        },
+      },
+      user: true,
+      certificate: true,
+      submissions: { select: { assessmentId: true, score: true, status: true } },
+    },
+  });
+  if (!enrollment || enrollment.status !== "COMPLETED" || !enrollment.course.certAutoIssue) {
+    return null;
+  }
+  if (enrollment.certificate) return null;
+  const res = await createCertificate(enrollment, enrollment.userId, true);
+  return res.code;
 }
 
 /**

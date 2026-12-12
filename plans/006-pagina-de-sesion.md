@@ -1,6 +1,6 @@
 # 006 · Página única por sesión (aula del alumno)
 
-> Estado: **diseño listo para revisión (Figma)** · 9 dic 2026
+> Estado: **aprobado e implementado** · 11 dic 2026 (diseño del 9 dic)
 > Figma: https://www.figma.com/design/0PyiPkJIb10pFSET6gpJ0M, página **«11 · Aula por bloques»** (id `76:2671`).
 > Orden de trabajo: idea → Figma → código. No se toca código hasta revisar las pantallas.
 
@@ -10,8 +10,8 @@ Hoy el contenido del curso es un acordeón (`/aula/cursos/[slug]`) con el video 
 lista, y A5b es una página **por recurso**. Pasamos a **una página por sesión** (= bloque/semana):
 todo lo de la semana vive en una sola página, en orden, y el alumno avanza bajando.
 
-Interpretación tomada: «sesión» = bloque (Semana N). Confirmar con el usuario si se refería a otra cosa
-(p. ej. la clase en vivo).
+**Decidido (11 dic):** «sesión» ≠ bloque. Un bloque/semana puede tener **varias sesiones**; un bloque sin
+sesiones definidas cuenta como una sola sesión implícita.
 
 ### Reglas
 
@@ -22,8 +22,8 @@ Interpretación tomada: «sesión» = bloque (Semana N). Confirmar con el usuari
   de repaso que A5b).
 - Al final de la página, el **Quiz de la semana** (calificado): bloqueado hasta que los N materiales
   estén vistos («Llevas 1 de 3»). «Empezar quiz» lleva a A11.
-- «Desmarcar» vuelve a cerrar el repaso? → **pendiente de decidir** (propuesta: el repaso respondido se
-  conserva; solo cambia el estado visto).
+- «Desmarcar» **no** vuelve a cerrar el repaso (decidido 11 dic): el repaso respondido se conserva;
+  solo cambia el estado visto.
 - Lateral: índice «En esta sesión» (materiales, clase en vivo, tarea, quiz) con «x de 3 vistos»;
   sirve de navegación por anclas dentro de la página.
 - Cabecera: ruta, «Semana 2 · 13 – 17 ene · sesión 2 de 6», título del bloque, botones
@@ -82,8 +82,7 @@ Decisiones tomadas al diseñar (revisar):
 - En los componentes `Repaso bloqueado` y `Quiz de la sesión` los textos ahora envuelven (FILL + alto
   automático), sin cambio visual en desktop.
 
-Sigue pendiente de decidir: ¿«Desmarcar» vuelve a cerrar el repaso? (propuesta: no; el repaso respondido se
-conserva). Y confirmar que «sesión» = bloque/semana.
+Decidido el 11 dic: «Desmarcar» no cierra el repaso; un bloque puede tener varias sesiones.
 
 ## Después del diseño (código, cuando se apruebe)
 
@@ -92,3 +91,24 @@ conserva). Y confirmar que «sesión» = bloque/semana.
   está marcado como visto.
 - El quiz del bloque (`Assessment` con `blockId`) se habilita cuando todos los recursos del bloque
   tienen marca de revisado del alumno (validar también en el servidor).
+
+## Implementado (11 dic 2026)
+
+- **Modelo:** `BlockSession` dentro de `Module`; `Lesson.sessionId` y `Assessment.sessionId` opcionales
+  (migración `20261216000000_sesiones_grupos_certificado`). Un bloque sin sesiones = una sesión implícita.
+  Los ítems sin sesión (o con una que no existe) van a la **última** sesión de su bloque; las clases en
+  vivo del grupo, a la **primera**. Lógica pura en `lib/aula-sessions.ts` (`buildSessions`,
+  `sessionQuizUnlocked`).
+- **Ruta:** `/aula/cursos/[slug]/sesion/[n]` (n global, desde 1) con `loading.tsx` (`frame`) y
+  `SessionSkeleton`. Las pestañas del curso se movieron al grupo `[cursoSlug]/(pestanas)/` para que la
+  sesión tenga su propia cabecera. El staff que entra a la ruta vuelve a la ficha del curso.
+- **Vista:** `features/aula/components/session-view.tsx` y `features/aula/session-data.ts`. Repaso
+  visible si el material está visto **o** tiene respuestas (por eso desmarcar no lo cierra);
+  respuestas en `localStorage` (`avala:repaso:{lessonId}`). El quiz se habilita con todos los
+  materiales de la sesión vistos. Contenido del curso enlaza a cada sesión de los bloques abiertos.
+- **Constructor (panel):** «Dividir en sesiones», «Agregar sesión», renombrar/eliminar sesión y
+  «Mover a sesión N» en recursos y evaluaciones (`course-builder.service.ts`).
+- **No incluido:** tarjeta «Indicaciones de la semana» (no hay modelo), la hora «Lo marcaste hoy
+  10:42», y el quiz se rinde en Evaluaciones (el botón enlaza allí). La validación de desbloqueo del
+  quiz en el servidor queda pendiente. El seed (`prisma/seed-aula.ts`) divide la semana 2 en dos
+  sesiones, pero no se ha corrido.

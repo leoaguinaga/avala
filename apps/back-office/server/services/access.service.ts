@@ -201,6 +201,8 @@ export async function acceptInvitationToken(
       create: {
         userId: user.id,
         courseId: invitation.courseId,
+        // P6: el grupo elegido al importar o invitar.
+        groupId: invitation.groupId ?? null,
         status: "ACTIVE",
         activatedAt: now,
       },
