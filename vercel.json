@@ -14,6 +14,11 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": { "pre": "aula." } }],
+      "destination": { "service": "back-office" }
+    },
     { "source": "/api/auth/:path*", "destination": { "service": "back-office" } },
     { "source": "/api/v1/:path*", "destination": { "service": "back-office" } },
     { "source": "/api/recibos/:path*", "destination": { "service": "back-office" } },
